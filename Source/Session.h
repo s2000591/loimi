@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Arrangement.h"
-#include "Bench.h"
+#include "Automation.h"
 #include <sstream>
 namespace loimi::tracker {
 struct Session {
@@ -83,6 +83,16 @@ struct Session {
         }
         edit().restartPlayback();
     }
+    template<class F> void visitAutomation(F fn){
+        auto visit=[&](te::Plugin& plugin){
+            for(auto* p:plugin.getAutomatableParameters())if(p->hasAutomationPoints())fn(*p);
+        };
+        for(int i=-1;i<grid.count();++i){
+            visit(*fader(i));
+            for(auto* plugin:chain(i).getPlugins())
+                if(auto* ext=dynamic_cast<te::ExternalPlugin*>(plugin))visit(*ext);
+        }
+    }
     void setLoop(){
         int start=grid.offset(grid.part);
         auto pos=[&](int row){return te::TimePosition::fromSeconds(grid.song.seconds(row));};
@@ -96,7 +106,14 @@ struct Session {
         bool range=timing||syncedFrom!=from||syncedLength!=pattern.length;
         if(timing){
             transport().stop(false,false);
-            edit().tempoSequence.getTempo(0)->setBpm(pattern.bpm);
+            auto* tempo=edit().tempoSequence.getTempo(0);
+            const double oldBpm=tempo->getBpm();
+            tempo->setBpm(pattern.bpm);
+            if(oldBpm!=pattern.bpm)visitAutomation([&](Parameter& p){
+                if(!p.automatableEditElement.remapOnTempoChange)
+                    p.getCurve().rescaleAllPositions(oldBpm/pattern.bpm,nullptr);
+                p.curveHasChanged();p.updateStream();
+            });
             auto end=te::TimePosition::fromSeconds(pattern.seconds(rows));
             for(auto* c:clips)c->setEnd(end,true);
         }
@@ -156,6 +173,7 @@ struct Session {
             }
         }
         sync(true);
+        visitAutomation(prepareAutomation);
     }
     void render(const File& dest){
         sync();

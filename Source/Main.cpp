@@ -6,6 +6,13 @@ using namespace juce;
 
 struct EditorWindow : DocumentWindow, private AudioProcessorListener {
     std::atomic<bool> edited{false};
+    inline static std::atomic<unsigned> gestureSerial{0};
+    std::atomic<unsigned> gesture{0};
+    std::atomic<int> touched{-1};
+    void audioProcessorParameterChangeGestureBegin(AudioProcessor*,int index) override {
+        touched.store(index);
+        gesture.store(++gestureSerial);
+    }
     void audioProcessorParameterChanged(AudioProcessor*,int,float) override {edited.store(true);}
     void audioProcessorChanged(AudioProcessor*,const ChangeDetails& c) override {
         if(c.programChanged||c.nonParameterStateChanged)edited.store(true);
@@ -191,7 +198,7 @@ struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
     const String getApplicationName()override{return "Loimi";}
-    const String getApplicationVersion()override{return "0.4.0";}
+    const String getApplicationVersion()override{return "0.5.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
         const bool testing=args.contains("--editor-test")||args.contains("--check")||args.contains("--reload");

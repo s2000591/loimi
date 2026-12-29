@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "../Source/TrackerView.h"
+#include "AutomationTest.h"
 namespace loimi::tracker {
 inline void editorTest(te::Engine& engine,const File& vst,const File& effect,const File& dir,std::ostream& log){
     const auto file=dir.getChildFile("test.loimi");
@@ -82,6 +83,7 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     loaded.render(wav);
     validateWav(wav,log);
     log<<"Editor VST3 render OK"<<std::endl;
+    automationTest(engine,dir,log);
     loaded.resizeTracks();loaded.resizeTracks();loaded.resizeTracks(2);
     check(loaded.grid.count()==5&&loaded.plugins[0],"insert/delete track");
     loaded.install(0,effect,false);

@@ -131,6 +131,11 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
     }
     void timerCallback()override{
         if(!isShowing()){meter.attach(nullptr);return;}
+        auto* f=s.fader(index);
+        if(!volume.isMouseButtonDown()&&f->volParam->hasAutomationPoints())
+            volume.setValue(f->getSliderPos(),dontSendNotification);
+        if(!pan.isMouseButtonDown()&&f->panParam->hasAutomationPoints())
+            pan.setValue(f->getPan()*100,dontSendNotification);
         te::LevelMeasurer* source=nullptr;
         if(index<0){
             if(auto* context=s.transport().getCurrentPlaybackContext())source=&context->masterLevels;

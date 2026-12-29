@@ -1,26 +1,28 @@
-LOIMI 0.4.0   /   Kokeilumuistio
+LOIMI 0.5.0   /   Kokeilumuistio
 
-Uutta     F3 avaa valitun raidan kuvion pianorullassa. F2 palaa.
-          Tracker, pianorulla, VST3 ja WAV käyttävät samaa ajoitusta.
-Huomaa    Tallenna vanha projekti eri nimellä Ctrl+Shift+S.
-          L4-tiedosto ei aukea Loimissa 0.3.
+Uutta     F4 avaa automaation. F2 tracker, F3 pianorulla.
+          Automaatio on kappaleen aikajanalla. Linkitetyt kuviot
+          voivat soida eri kohdissa eri säädöillä.
+Huomaa    Tallenna koekappale eri nimellä Ctrl+Shift+S.
+          Tyhjennä poistaa valitun parametrin pisteet koko kappaleesta.
+          Kumoaminen koskee avoinna olevaa käyrää.
 
-[ ] Lataa Muuntaja. Alt+4 ja B Q E Q. Aloita F6:lla ja paina F3.
-    Jatkuuko toisto? Palaako soittoviiva alkuun kierroksen vaihtuessa?
-[ ] Kokeile sohvalla pelkällä hiirellä. Oikea painike avaa paletin.
-    Piirrä sointu, venytä keskimmäistä säveltä ja muuta velocityä.
-    Päättyykö esikuuntelu myös kun vapautat hiiren ikkunan ulkopuolella?
-[ ] Valitse Vapaa. Siirrä nuotti rivien väliin. Tarkista alku ja kesto.
-    F2, valitse solu, kokeile Insert ja palaa F3:lla. Siirtyikö alku
-    tasan 240 pulssia? Pysyivätkö kesto ja voimakkuus ennallaan?
-[ ] Tee lyhyt kuvio linkitettynä kahteen osaan. Kuuluuko sama muutos
-    molemmissa? Kokeile myös Ctrl+Shift+D ennen muokkausta.
-[ ] Tallenna, sulje, avaa ja vie WAV. Kuuntele myös efekti ja master.
+[ ] Lataa Muuntaja. Alt+4 ja B Q E Q. Aloita F6 ja avaa F4.
+    Valitse vasemmalta Muuntaja / Hehku tai käännä soittimen ikkunassa
+    Hehkua ja paina Viimeisin, jos soitin ilmoittaa säätöeleen.
+[ ] Napsauta alussa alas, keskellä ylös, lopussa alas.
+    Kuuluuko muutos? Ohita käyrä ja kytke takaisin.
+[ ] Vedä pistettä. Vaihda ruudukkoa tai pidä Shift pohjassa.
+    Poista piste oikealla, kokeile Ctrl+Z ja Ctrl+Y.
+[ ] F2 ja Ctrl+D. Avaa F4 ja vaihda osa-napista koko kappaleeseen.
+    Tee toiseen osaan erilainen käyrä. Kuuntele F5:llä.
+[ ] Automatisoi efektin säädin ja kokeile myös raidan panorointia.
+    Muuta tempoa. Pysyivätkö pisteet samoilla riveillä?
+[ ] Tallenna, avaa ja vie WAV. Kuuluuko sama kaari kuin toistossa?
 
-Muista     +2 tarkoittaa kahta lisänuottia samassa solussa.
-           Piste poistaa koko solun. Yksittäistä ääntä voi muokata F3:ssa.
-           Toisto katkaisee nuotit kierron tai osan rajalla.
-Päätettävä Miten saman sävelen päällekkäiset nuotit käsitellään?
-           Tarvitaanko useampia näkyviä sarakkeita soinnuille?
-Myöhemmin  Isompi käyttöliittymäremontti 0.7.5.
+Muista     Käyrän ensimmäinen ja viimeinen arvo jatkuvat reunoille.
+           Osa- ja raitarakenteen muutoksia ei kumota F4:stä.
+           Osan siirto ei siirrä aikajanalle piirrettyä automaatiota.
+Päätettävä Tarvitaanko kuviokohtainen automaatio tai nupin liikkeen
+           nauhoitus seuraavaksi? UI-remontti on sovittu kohtaan 0.7.5.
 Huomiot ____________________________________________________________

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Mixer.h"
+#include "AutomationView.h"
 #include "RollDocument.h"
 #include "Roll/PianoRoll.h"
 namespace loimi::tracker {
@@ -21,6 +22,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     std::unique_ptr<Mixer> mixer;
     std::unique_ptr<RollDocument> document;
     std::unique_ptr<roll::PianoRoll> piano;
+    std::unique_ptr<AutomationView> automation;
     File folder,project;
     bool dirty=false,help=false,follow=true;
     int first=0,playing=-1,playingPart=-1,previewTrack=-1,previewKey=0;
@@ -47,9 +49,42 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     }
     int colWidth()const{return (getWidth()-left-16)/(visibleTracks()*voices);}
     void resized()override{
+        if(automation)automation->setBounds(0,56,getWidth(),getHeight()-56);
         if(piano)piano->setBounds(0,56,getWidth(),getHeight()-56);
     }
+    void selectTouched(){
+        unsigned latest=0;
+        int param=-1;
+        te::ExternalPlugin* owner=nullptr;
+        auto inspect=[&](te::ExternalPlugin* plugin,EditorWindow* editor){
+            if(editor&&editor->gesture.load()>latest){
+                latest=editor->gesture.load();param=editor->touched.load();owner=plugin;
+            }
+        };
+        inspect(session->plugins[active()],windows[active()].get());
+        if(mixer)for(auto& [plugin,editor]:mixer->editors)inspect(plugin,editor.get());
+        if(!owner||!automation->useGesture(*owner,param)){
+            automation->hint=tr("Käännä valitun raidan tai masterin VST3-nuppia ja yritä uudelleen, tai valitse parametri luettelosta.");
+            automation->repaint();
+        }
+    }
+    void toggleAutomation(){
+        release();
+        if(automation){
+            automation.reset();
+            if(isShowing())grabKeyboardFocus();
+            reveal(grid().cursor.y);return;
+        }
+        if(piano)toggleRoll();
+        automation=std::make_unique<AutomationView>(*session,active(),dirty);
+        automation->selectPart=[this](int part){switchPart(part);};
+        automation->lastTouched=[this]{selectTouched();};
+        addAndMakeVisible(*automation);resized();
+        if(isShowing())automation->grabKeyboardFocus();
+        repaint();
+    }
     void toggleRoll(){
+        if(automation)toggleAutomation();
         release();
         if(piano){
             piano->cancel();
@@ -188,10 +223,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(playingPart!=section||playing!=y){
             bool boundary=playingPart!=section;
             playingPart=section;playing=y;
-            if(!piano&&boundary&&follow&&section>=0&&section!=m.part&&!t.looping.get()){
+            if(!piano&&!automation&&boundary&&follow&&section>=0&&section!=m.part&&!t.looping.get()){
                 m.selectPart(section);blockStart.reset();
             }
-            if(piano)return;
+            if(piano||automation)return;
             if(playing<0||follow)reveal(playing<0?m.cursor.y:std::min(y,m.song.length-1));
             else repaint();
         }
@@ -292,7 +327,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             dest=chooser.getResult();next->restore(dest);
         }
         next->grid.clipboard=grid().clipboard;
-        piano.reset();document.reset();mixer.reset();windows={};session=std::move(next);project=dest;
+        automation.reset();piano.reset();document.reset();mixer.reset();windows={};session=std::move(next);project=dest;
         blockStart.reset();dirty=false;first=0;info(fresh?"Uusi patterni":dest.getFileName());
         session->host.connectMidi(active());grabKeyboardFocus();
     }
@@ -382,7 +417,19 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         int code=k.getKeyCode();
         int ch=int(k.getTextCharacter());
         if(help){help=false;repaint();if(code!=KeyPress::F8Key)return;}
+        if(code==KeyPress::F4Key){toggleAutomation();return;}
         if(k.isKeyCode(KeyPress::F3Key)){if(!piano)toggleRoll();return;}
+        if(automation){
+            if(code==KeyPress::F2Key||code==KeyPress::escapeKey){toggleAutomation();return;}
+            if(ctrl&&(code=='Z'||code=='Y')){automation->undo(shift||code=='Y');return;}
+            if(ctrl&&code=='S'){save(shift);return;}
+            if(ctrl&&code=='M'){showMixer();return;}
+            if(code==KeyPress::deleteKey){automation->remove(automation->selected);return;}
+            if(code==KeyPress::pageUpKey||code==KeyPress::pageDownKey){
+                automation->part(code==KeyPress::pageUpKey?-1:1);return;
+            }
+            if(code!=KeyPress::F5Key&&code!=KeyPress::F6Key&&code!=KeyPress::F7Key&&code!=KeyPress::F8Key)return;
+        }
         if(piano){
             if(code==KeyPress::F2Key||code==KeyPress::escapeKey){toggleRoll();return;}
             if(ctrl&&code=='Z'&&!shift){piano->view.undo();return;}
@@ -493,18 +540,18 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     bool keyPressed(const KeyPress& k)override{run([&]{handle(k);});return true;}
     int laneAt(int x)const{return firstTrack()*voices+std::clamp((x-left)/colWidth(),0,visibleTracks()*voices-1);}
     int rowAt(int y){return std::clamp(first+(y-top)/rh,0,grid().song.length-1);}
-    bool isInterestedInFileDrag(const StringArray& f)override{return !piano&&f.size()==1&&f[0].endsWithIgnoreCase(".vst3");}
+    bool isInterestedInFileDrag(const StringArray& f)override{return !piano&&!automation&&f.size()==1&&f[0].endsWithIgnoreCase(".vst3");}
     void filesDropped(const StringArray& f,int x,int y)override{
         run([&]{loadSynth(y>=140?laneAt(x)/voices:active(),File(f[0]));});
     }
     void mouseWheelMove(const MouseEvent& e,const MouseWheelDetails& w)override{
-        if(piano||help||w.deltaY==0)return;
+        if(piano||automation||help||w.deltaY==0)return;
         int d=w.deltaY>0?1:-1;
         if(e.y>=56&&e.y<100&&e.x>=16&&e.x<672)adjust((e.x-16)/164,d);
         else{first=std::clamp(first-d*3,0,std::max(0,grid().song.length-visibleRows()));repaint();}
     }
     void mouseDrag(const MouseEvent& e)override{
-        if(piano||help||e.getMouseDownY()<top||e.getMouseDownY()>=getHeight()-61)return;
+        if(piano||automation||help||e.getMouseDownY()<top||e.getMouseDownY()>=getHeight()-61)return;
         int before=active();
         grid().move(laneAt(e.x),rowAt(e.y),true);
         run([&]{route(before);});
@@ -515,21 +562,22 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(help){help=false;repaint();return;}
         run([&]{
             if(e.y<56){
-                if(e.x<148){if(!piano){help=true;repaint();}return;}
-                if(piano){
-                    switch((e.x-148)/85){
+                if(e.x<148){if(!piano&&!automation){help=true;repaint();}return;}
+                if(piano||automation){
+                    switch((e.x-148)/77){
                         case 0:start(0,true);break;
                         case 1:stop();break;
-                        case 2:toggleRoll();break;
+                        case 2:if(automation)toggleAutomation();else toggleRoll();break;
                         case 3:save(false);break;
                         case 4:render();break;
                         case 5:panel(active());break;
                         case 6:showMixer();break;
                         case 7:start(0,false,true);break;
+                        case 8:if(automation)toggleRoll();else toggleAutomation();break;
                     }
                     return;
                 }
-                switch((e.x-148)/85){
+                switch((e.x-148)/77){
                     case 0:start(0,true);break;
                     case 1:stop();break;
                     case 2:open(false);break;
@@ -539,10 +587,11 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                     case 6:toggleRoll();break;
                     case 7:open(true);break;
                     case 8:showMixer();break;
+                    case 9:toggleAutomation();break;
                 }
                 return;
             }
-            if(piano)return;
+            if(piano||automation)return;
             if(e.y<102){
                 if(e.x>=16&&e.x<672){
                     int offset=(e.x-16)%164;
@@ -586,24 +635,24 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             g.setColour(c);g.drawText(s,x,y,w,h,Justification(align),true);
         };
         g.setFont(FontOptions(25,Font::bold));label(17,5,118,32,"LOIMI",paper,Justification::centredLeft);
-        g.setFont(13.f);label(18,34,124,14,piano?"PIANORULLA  0.4":"TRACKER   0.4.0",muted,Justification::centredLeft);
+        g.setFont(13.f);label(18,34,124,14,automation?"AUTOMAATIO  0.5":piano?"PIANORULLA  0.5":"TRACKER   0.5.0",muted,Justification::centredLeft);
         g.setFont(FontOptions(15,Font::bold));
-        if(piano){
-            const char* actions[]={"F6  Soita","F8  Stop","F2  Track","Tallenna","Vie WAV","Soitin","Mikseri","F5  Alusta"};
-            for(int i=0;i<8;i++){
-                int x=148+i*85;
-                rect(x,10,81,35,i==0?mint:Colour(0xff2b3c44));
-                label(x,10,81,35,actions[i],i?paper:ink);
+        if(piano||automation){
+            const char* actions[]={"F6  Soita","F8  Stop","F2  Track","Tallenna","Vie WAV","Soitin","Mikseri","F5 Alusta",automation?"F3 Rulla":"F4 Auto"};
+            for(int i=0;i<9;i++){
+                int x=148+i*77;
+                rect(x,10,73,35,i==0?mint:Colour(0xff2b3c44));
+                label(x,10,73,35,actions[i],i?paper:ink);
             }
             label(833,8,getWidth()-838,20,"Raita "+pad(active()+1)+(dirty?" *":""),mint);
             label(833,28,getWidth()-838,20,"Kuvio "+pad(m.id(active())+1),paper);
             return;
         }
-        const char* buttons[]={"F6  Soita","F8  Stop","Avaa","Tallenna","Vie WAV","Audio","F3  Rulla","Uusi","Mikseri"};
-        for(int i=0;i<9;i++){
-            int x=148+i*85;
-            rect(x,10,81,35,i==0?mint:Colour(0xff2b3c44));
-            label(x,10,81,35,buttons[i],i?paper:ink);
+        const char* buttons[]={"F6  Soita","F8  Stop","Avaa","Tallenna","Vie WAV","Audio","F3 Rulla","Uusi","Mikseri","F4 Auto"};
+        for(int i=0;i<10;i++){
+            int x=148+i*77;
+            rect(x,10,73,35,i==0?mint:Colour(0xff2b3c44));
+            label(x,10,73,35,buttons[i],i?paper:ink);
         }
         const String params[]={"BPM   "+String(m.song.bpm),"Rivit   "+String(m.song.length),
             "Okt   "+String(m.octave),"Askel   "+String(m.step)};
