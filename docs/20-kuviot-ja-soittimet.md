@@ -15,7 +15,7 @@ Uusiin nuotteihin käytetään oletuksena oman raidan soitinta. Olemassa olevan 
 - Ctrl+G avaa sovituksen. Kirjoita edelleen kaikki yhteen osaan, jos haluat. Ctrl+D tekee osan loppuun linkitetyn toiston normaalille osaruudukolle.
 - Vedä MIDI-kuviota vaakasuunnassa tai käytä Shift+vasen/oikea yhden rivin askelin. Alku @ on kiinnitetty kappaleen riville, joten kuvio voi ylittää osarajan. F5 soittaa loppuun. F6 kierrättää valittua sijoitusta. F7 aloittaa kursorista.
 - Napsauta ensimmäistä kuviota ja lisää muita Shift+napsautuksella. G ryhmittää valitut myös eri osista. Siirrä jostakin jäsenestä. Shift+G purkaa ryhmän ja säilyttää sijainnit. Ryhmittely kiinnittää jäsenten aloitukset nykyisille riveille.
-- Ryhmä / kesto avaa myös sijoituksen pituudet ja palautuksen osan alkuun. Pituus rajaa vain tämän esiintymän. Kierto muuttaa linkitetyn lähdekuvion jaksoa. Pura loop avaa lyhyet kierrot erikseen muokattaviksi.
+- Ryhmä avaa myös sijoituksen pituudet ja palautuksen osan alkuun. Pituus rajaa vain tämän esiintymän. Kierto muuttaa linkitetyn lähdekuvion jaksoa. Pura loop avaa lyhyet kierrot erikseen muokattaviksi.
 - Ctrl+veto linkittää lähdekuvion saman raidan toiseen osaan. Kohde pitää oman paikkansa. Irrota tekee itsenäisen kopion. Alt+napsautus avaa päällekkäisten kuvioiden valinnan. Ctrl+Z ja Ctrl+Y kumoavat ja palauttavat.
 - Ctrl+rulla zoomaa, Shift+rulla selaa aikaa ja rulla selaa raitoja. Kaksoisnapsautus avaa lähteen. Enter avaa valitun kuvion.
 - Jokaisella osalla on yksi sijoitus raitaa kohden. Voit siirtää sen vapaasti riville 0–8191 ja lyhentää sitä. Uuden sijoituksen saat lisäämällä osan. Ryhmä sitoo MIDI-sijoitusten liikkeen, ei WAV-klippejä eikä automaatiota. WAV-äänet pysyvät sekunneissa.

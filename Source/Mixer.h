@@ -169,13 +169,16 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
 
 struct Mixer final:DocumentWindow {
     std::map<te::ExternalPlugin*,std::unique_ptr<EditorWindow>> editors;
-    Component body;
+    struct Body final:Component {
+        std::function<void()> widthChanged;
+        void resized()override{if(widthChanged)widthChanged();}
+    } body;
     TextButton prev{"<"},next{">"};
     Label caption;
     std::vector<std::unique_ptr<Strip>> strips;
     Session& session;
     bool& dirty;
-    int page=0;
+    int page=0,channels=4;
     Mixer(Session& s,bool& modified,int active):DocumentWindow("Loimi  /  Mikseri",Colour(0xff121c22),closeButton),
         session(s),dirty(modified),page(active/4){
         setUsingNativeTitleBar(true);
@@ -183,20 +186,29 @@ struct Mixer final:DocumentWindow {
         body.addAndMakeVisible(prev);body.addAndMakeVisible(next);body.addAndMakeVisible(caption);
         prev.setBounds(10,8,42,30);next.setBounds(58,8,42,30);caption.setBounds(113,8,730,30);
         prev.onClick=[this]{--page;refresh();};next.onClick=[this]{++page;refresh();};
+        setResizable(true,true);
+        setResizeLimits(872,520,188+171*maxTracks,520);
+        body.widthChanged=[this]{
+            int nextCount=std::clamp((body.getWidth()-188)/171,4,int(maxTracks));
+            if(nextCount==channels)return;
+            page=page*channels/nextCount;
+            channels=nextCount;
+            refresh();
+        };
         refresh();centreWithSize(getWidth(),getHeight());
     }
     void refresh(){
         strips.clear();
-        int n=session.grid.count(),end=std::min(n,page*4+4);
+        int n=session.grid.count(),end=std::min(n,page*channels+channels);
         prev.setEnabled(page>0);next.setEnabled(end<n);
-        caption.setText("RAIDAT   "+String(page*4+1)+String::fromUTF8(" – ")+String(end)+"   /   "+String(n)
+        caption.setText("RAIDAT   "+String(page*channels+1)+String::fromUTF8(" – ")+String(end)+"   /   "+String(n)
             +String::fromUTF8("        Pudota efekti kanavalle     •     Kaksoisnapsautus palauttaa 0 dB tai keskikohdan"),dontSendNotification);
         auto add=[&](int i,int x){
             auto& strip=strips.emplace_back(std::make_unique<Strip>(session,i,dirty,editors));
             body.addAndMakeVisible(*strip);strip->setTopLeftPosition(x,47);
         };
-        for(int i=page*4;i<end;++i)add(i,10+(i%4)*171);
-        add(-1,696);
+        for(int i=page*channels;i<end;++i)add(i,10+(i%channels)*171);
+        add(-1,12+171*channels);
     }
     std::function<bool(const KeyPress&)> transportKey;
     bool keyPressed(const KeyPress& key)override{
@@ -208,7 +220,7 @@ struct Mixer final:DocumentWindow {
             return transportKey(key);
         return DocumentWindow::keyPressed(key);
     }
-    ~Mixer()override{clearContentComponent();}
+    ~Mixer()override{body.widthChanged=nullptr;clearContentComponent();}
     void closeButtonPressed()override{setVisible(false);}
 };
 }

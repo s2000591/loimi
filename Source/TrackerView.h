@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Mixer.h"
+#include "WorkspaceBar.h"
 #include "MidiRecording.h"
 #include "WaveView.h"
 #include "Arranger.h"
@@ -35,7 +36,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     String message;
     double showUntil=0;
     std::optional<Point> blockStart;
-    static constexpr int top=230,left=64,rh=23;
+    using Bar=WorkspaceBar;
+    static constexpr int top=Bar::grid,left=64,rh=Bar::row;
     explicit View(te::Engine& e):engine(e),session(std::make_unique<Session>(e)),
         folder(File::getSpecialLocation(File::userMusicDirectory).getChildFile("Loimi")){
         folder.createDirectory();
@@ -48,7 +50,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     ~View()override{stopTimer();recording.reset();stop();piano.reset();}
     Grid& grid(){return session->grid;}
     int active(){return grid().cursor.x/voices;}
-    int visibleRows()const{return std::max(1,(getHeight()-top-61)/rh);}
+    int visibleRows()const{return Bar::rows(getHeight());}
     struct Layout {
         int begin=0,end=0;
         std::array<int,maxTracks+1> x{};
@@ -95,10 +97,11 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         m.remember();m.columns[t]=n;m.move(t*voices,m.cursor.y);dirty=true;repaint();
     }
     void resized()override{
-        if(arranger)arranger->setBounds(0,56,getWidth(),getHeight()-56);
-        if(wave)wave->setBounds(0,56,getWidth(),getHeight()-56);
-        if(automation)automation->setBounds(0,56,getWidth(),getHeight()-56);
-        if(piano)piano->setBounds(0,56,getWidth(),getHeight()-56);
+        reveal(grid().cursor.y);
+        if(arranger)arranger->setBounds(0,Bar::height,getWidth(),getHeight()-Bar::height);
+        if(wave)wave->setBounds(0,Bar::height,getWidth(),getHeight()-Bar::height);
+        if(automation)automation->setBounds(0,Bar::height,getWidth(),getHeight()-Bar::height);
+        if(piano)piano->setBounds(0,Bar::height,getWidth(),getHeight()-Bar::height);
     }
     void selectTouched(){
         unsigned latest=0;
@@ -182,7 +185,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         for(int i=0;i<m.count();++i)
             options.addItem(i+3,pad(i+1)+"   "+(session->plugins[i]?session->plugins[i]->getName():session->audio(i).empty()?tr("Tyhjä"):"WAV "+session->audio(i).front()->getName()),true,i==active());
         auto result=options.showMenu(PopupMenu::Options().withTargetScreenArea(
-            localAreaToGlobal(juce::Rectangle<int>{654,60,102,32})));
+            localAreaToGlobal(juce::Rectangle<int>{Bar(getWidth()).controls[5].x,Bar::height,78,32})));
         if(!result)return;
         int old=active();
         if(result>=3){
@@ -278,7 +281,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             options.addItem(5,tr("Hylkää odottava otto"));
         }
         auto result=options.showMenu(PopupMenu::Options().withTargetComponent(this)
-            .withTargetScreenArea(localAreaToGlobal(juce::Rectangle<int>{760,60,78,32})));
+            .withTargetScreenArea(localAreaToGlobal(juce::Rectangle<int>{Bar(getWidth()).controls[6].x,Bar::height,54,32})));
         if(result==1){
             engine.getDeviceManager().rescanMidiDeviceList();retries=5;
             info(tr("Avaa MIDI uudelleen ja valitse koskettimisto."));
@@ -512,7 +515,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             for(int j=0;j<paths.size();++j)
                 menu.addItem(j+2,File(paths[j]).getRelativePathFrom(root));
             int chosen=menu.showMenu(PopupMenu::Options().withTargetScreenArea(
-                localAreaToGlobal(juce::Rectangle<int>{layout().x[i],140,layout().width[i]*grid().columns[i],35})));
+                localAreaToGlobal(juce::Rectangle<int>{layout().x[i],Bar::tracks,layout().width[i]*grid().columns[i],26})));
             if(!chosen)return;
             if(chosen>1){loadSynth(i,File(paths[chosen-2]));return;}
         }
@@ -579,7 +582,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(cell.instrument>=0)cell.instrument=-2;
             for(auto& n:cell.extra)if(n.instrument>=0)n.instrument=-2;
         }
-        automation.reset();piano.reset();document.reset();mixer.reset();windows={};session=std::move(next);project=dest;
+        arranger.reset();wave.reset();automation.reset();piano.reset();document.reset();mixer.reset();windows={};session=std::move(next);project=dest;
         blockStart.reset();dirty=false;first=0;info(fresh?"Uusi patterni":dest.getFileName());
         routeKeyboard(active());grabKeyboardFocus();
         for(int i=0;i<grid().count();++i)for(auto* w:session->audio(i)){
@@ -591,11 +594,6 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         stop();
         auto dest=folder.getNonexistentChildFile(project==File{}?"Loimi":project.getFileNameWithoutExtension(),".wav",false);
         session->render(dest);info("WAV   /   "+dest.getFullPathName());
-    }
-    int partSlots()const{return std::max(3,(getWidth()-544)/46);}
-    int firstPart(){
-        auto& m=grid();
-        return std::clamp(m.part-partSlots()/2,0,std::max(0,int(m.order.size())-partSlots()));
     }
     void switchPart(int number){
         auto& m=grid();
@@ -643,7 +641,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             }
         }
         int result=menu.showMenu(PopupMenu::Options().withTargetScreenArea(
-            localAreaToGlobal(arranger?juce::Rectangle<int>{366,60,90,35}:juce::Rectangle<int>{layout().x[t],177,layout().width[t]*m.columns[t],28})));
+            localAreaToGlobal(arranger?juce::Rectangle<int>{366,Bar::height+6,90,32}:juce::Rectangle<int>{layout().x[t],Bar::phrases,layout().width[t]*m.columns[t],22})));
         if(!result)return;
         if(length){
             m.cycle(t,result-1);changed();
@@ -737,7 +735,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 m.groupClips(arranger->marked);
             }else if(code==16)m.ungroup(arranger->current());
             arranger->clearSelection();changed();arranger->reveal();
-            info(tr("Alkurivi ")+String(m.startRow(m.part,t))+tr("   /   Kesto ")+String(m.clipRows(m.part,t))+tr("   /   Ctrl+Z kumoaa"));
+            info(tr("Sovitus päivitetty. Ctrl+Z kumoaa."));
             return;
         }
         if(code==11){
@@ -843,6 +841,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             return;
         }
         if(ctrl&&code=='G'){toggleArranger();return;}
+        if(code==KeyPress::F3Key&&wave){navigate(Bar::roll);return;}
         if(arranger){arrangementKey(code,ctrl,shift,alt);return;}
         if(code==KeyPress::F9Key){if(wave)closeWave();else openWave(active());return;}
         if(wave){
@@ -991,149 +990,140 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(f[0].endsWithIgnoreCase(".wav")){
             run([&]{
                 if(arranger){
-                    int local=y-56-Arranger::top,i=arranger->first+local/Arranger::height;
+                    int local=y-Bar::height-Arranger::top,i=arranger->first+local/Arranger::height;
                     if(local<0||i>=grid().count()||local/Arranger::height>=arranger->rows())return;
                     check(!session->plugins[i],"Valitse WAV-tiedostolle raita ilman soitinta.");
                     stop();addWave(session->track(i),File(f[0]),grid().song.seconds(std::max(0,arranger->rowAt(x))));
                     dirty=true;info("WAV   /   "+File(f[0]).getFileName());return;
                 }
                 if(!wave){
-                    int i=y>=140&&x>=left?laneAt(x)/voices:active();
+                    int i=y>=Bar::tracks&&x>=left?laneAt(x)/voices:active();
                     openWave(i);
-                    if(wave&&y>=top&&y<getHeight()-61)
+                    if(wave&&y>=top&&y<getHeight()-Bar::footer)
                         wave->cursor=grid().song.seconds(grid().offset(grid().part)+rowAt(y));
                 }
                 if(wave)wave->add(File(f[0]));
             });return;
         }
-        run([&]{loadSynth(y>=140?laneAt(x)/voices:active(),File(f[0]));});
+        run([&]{loadSynth(y>=Bar::tracks?laneAt(x)/voices:active(),File(f[0]));});
     }
     void mouseWheelMove(const MouseEvent& e,const MouseWheelDetails& w)override{
         if(arranger||wave||recording||piano||automation||help||w.deltaY==0)return;
         int d=w.deltaY>0?1:-1;
-        if(e.y>=56&&e.y<100&&e.x>=16&&e.x<552)adjust((e.x-16)/134,d);
+        int item=Bar::hit(Bar(getWidth()).controls,e.x);
+        if(e.y>=Bar::height&&e.y<Bar::tracks&&item>=0&&item<4)adjust(item,d);
         else{first=std::clamp(first-d*3,0,std::max(0,grid().song.length-visibleRows()));repaint();}
     }
     void mouseDrag(const MouseEvent& e)override{
-        if(arranger||wave||recording||piano||automation||help||e.getMouseDownY()<top||e.getMouseDownY()>=getHeight()-61)return;
+        if(arranger||wave||recording||piano||automation||help||e.getMouseDownY()<top||e.getMouseDownY()>=top+visibleRows()*rh)return;
         int before=active();
         grid().move(laneAt(e.x),rowAt(e.y),true);
         run([&]{route(before);});
         reveal(grid().cursor.y);
     }
+    int currentView()const{
+        return arranger?Bar::arrange:wave?Bar::audio:piano?Bar::roll:automation?Bar::automation:Bar::tracker;
+    }
+    void navigate(int target){
+        if(target==currentView())return;
+        if(arranger)closeArranger();
+        if(wave)closeWave();
+        if(piano)toggleRoll();
+        if(automation)toggleAutomation();
+        if(target==Bar::roll)toggleRoll();
+        if(target==Bar::automation)toggleAutomation();
+        if(target==Bar::arrange)toggleArranger();
+        if(target==Bar::audio)openWave(active());
+        repaint();
+    }
+    void workspaceAction(int action){
+        switch(action){
+            case Bar::file:{
+                PopupMenu menu;
+                menu.addItem(1,"Uusi");menu.addItem(2,tr("Avaa…"));
+                menu.addItem(3,tr("Tallenna nimellä…"));menu.addItem(4,"Vie WAV");
+                menu.addSeparator();menu.addItem(5,tr("Näppäinohje   F1"));
+                int k=menu.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
+                    juce::Rectangle<int>{78,4,70,34})));
+                if(k==1||k==2)open(k==1);
+                if(k==3)save(true);
+                if(k==4)render();
+                if(k==5){navigate(Bar::tracker);help=true;repaint();}
+                break;
+            }
+            case Bar::save:save(false);break;
+            case Bar::song:if(wave)session->setLoop();start(0,false,true);break;
+            case Bar::loop:if(wave)session->setLoop();start(0,true);break;
+            case Bar::stop:stop();break;
+            case Bar::mixer:showMixer();break;
+            case Bar::device:settings();break;
+            default:if(action>=Bar::tracker&&action<=Bar::audio)navigate(action);
+        }
+    }
+    void partMenu(){
+        PopupMenu menu;
+        menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,tr("Toista linkitettynä   Ctrl+D"));
+        menu.addItem(3,"Poista osa",grid().order.size()>1);
+        menu.addItem(4,tr("Siirrä vasemmalle"),grid().part>0);
+        menu.addItem(5,tr("Siirrä oikealle"),grid().part+1<int(grid().order.size()));
+        menu.addSeparator();
+        for(int i=0;i<int(grid().order.size());++i)
+            menu.addItem(100+i,"Osa "+pad(i+1)+"    /    "+String(grid().order[i].length)+tr(" riviä"),true,i==grid().part);
+        int n=menu.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
+            juce::Rectangle<int>{Bar(getWidth()).controls[9].x,Bar::height,100,30})));
+        if(n>=100)switchPart(n-100);
+        else if(n)arrange(n-1);
+    }
+    void controlAction(int x,bool shift){
+        Bar bar(getWidth());
+        int i=Bar::hit(bar.controls,x);
+        if(i<0)return;
+        if(i<4){
+            auto item=bar.controls[i];
+            int pos=x-item.x;
+            if(pos<22||pos>=item.w-22)adjust(i,(pos<22?-1:1)*(shift?4:1));
+        }else if(i==4){follow=!follow;repaint();}
+        else if(i==5)trackMenu();
+        else if(i==6)midiMenu();
+        else if(i==7)beginRecording();
+        else if(i==9)partMenu();
+        else if(i==11)arrange(1);
+        else{
+            int n=grid().part+(i==8?-1:1);
+            if(n>=0&&n<int(grid().order.size()))switchPart(n);
+        }
+    }
     void mouseDown(const MouseEvent& e)override{
         grabKeyboardFocus();
         if(help){help=false;repaint();return;}
         run([&]{
-            if(recording){
-                if(e.y>=10&&e.y<45){
-                    if(e.x>=148&&e.x<303)finishRecording();
-                    else if(e.x>=310&&e.x<430)finishRecording(true);
+            if(recording||capture){
+                if(e.y>=5&&e.y<37&&((e.x>=88&&e.x<248)||(e.x>=256&&e.x<371))){
+                    if(recording)finishRecording(e.x>=256);else endAudio(e.x>=256);
                 }
                 return;
             }
-            if(arranger){
-                if(e.y>=56||e.x<148)return;
-                switch((e.x-148)/77){
-                    case 0:start(0,true);break;
-                    case 1:stop();break;
-                    case 2:closeArranger();break;
-                    case 3:save(false);break;
-                    case 4:render();break;
-                    case 5:closeArranger();openWave(active());break;
-                    case 6:showMixer();break;
-                    case 7:start(0,false,true);break;
-                    case 8:closeArranger();toggleAutomation();break;
-                }
+            if(e.y<Bar::height){
+                if(e.x<78&&currentView()==Bar::tracker){help=true;repaint();}
+                else if(e.y>=5&&e.y<37)workspaceAction(Bar::hit(Bar(getWidth()).buttons,e.x));
                 return;
             }
-            if(wave){
-                if(e.y>=56||e.x<148)return;
-                if(capture){
-                    if(e.x<303)endAudio();
-                    else if(e.x>=310&&e.x<430)endAudio(true);
-                    return;
-                }
-                switch((e.x-148)/77){
-                    case 0:session->setLoop();start(0,true);break;
-                    case 1:stop();break;
-                    case 2:closeWave();break;
-                    case 3:save(false);break;
-                    case 4:render();break;
-                    case 5:wave->action(3);break;
-                    case 6:showMixer();break;
-                    case 7:start(0,false,true);break;
-                    case 8:closeWave();toggleAutomation();break;
-                }
-                return;
-            }
-            if(e.y<56){
-                if(e.x<148){if(!piano&&!automation){help=true;repaint();}return;}
-                if(piano||automation){
-                    switch((e.x-148)/77){
-                        case 0:start(0,true);break;
-                        case 1:stop();break;
-                        case 2:if(automation)toggleAutomation();else toggleRoll();break;
-                        case 3:save(false);break;
-                        case 4:render();break;
-                        case 5:panel(active());break;
-                        case 6:showMixer();break;
-                        case 7:start(0,false,true);break;
-                        case 8:if(automation)toggleRoll();else toggleAutomation();break;
-                    }
-                    return;
-                }
-                switch((e.x-148)/77){
-                    case 0:start(0,true);break;
-                    case 1:stop();break;
-                    case 2:open(false);break;
-                    case 3:save(false);break;
-                    case 4:render();break;
-                    case 5:openWave(active());break;
-                    case 6:toggleRoll();break;
-                    case 7:open(true);break;
-                    case 8:showMixer();break;
-                    case 9:toggleAutomation();break;
-                }
-                return;
-            }
-            if(piano||automation)return;
-            if(e.y<102){
-                if(e.x>=16&&e.x<552){
-                    int offset=(e.x-16)%134;
-                    if(offset<26||offset>=102)adjust((e.x-16)/134,(offset<26?-1:1)*(e.mods.isShiftDown()?4:1));
-                }else if(e.x>=842&&e.x<914)beginRecording();
-                else if(e.x>=760&&e.x<838)midiMenu();
-                else if(e.x>=654&&e.x<756)trackMenu();
-                else if(e.x>=552&&e.x<650){follow=!follow;repaint();}
-                return;
-            }
-            if(e.y<140){
-                if(e.x<106){toggleArranger();return;}
-                int x=e.x-(getWidth()-426);
-                if(x>=0){
-                    if(x>=326)start(0,false,true);
-                    else arrange(x/66);
-                }else if(e.x>=110){
-                    int j=(e.x-110)/46;
-                    if(j<partSlots()&&firstPart()+j<int(grid().order.size()))switchPart(firstPart()+j);
-                }
-                return;
-            }
-            if(e.y>=getHeight()-61||e.x<left)return;
+            if(currentView()!=Bar::tracker)return;
+            if(e.y<Bar::tracks){controlAction(e.x,e.mods.isShiftDown());return;}
+            if(e.y>=top+visibleRows()*rh||e.x<left)return;
             auto l=layout();int x=laneAt(e.x),i=x/voices,old=active();
-            if(e.y<174){
+            if(e.y<Bar::phrases){
                 grid().move(x,grid().cursor.y);route(old);repaint();
                 if(!session->audio(i).empty())openWave(i);
-                else if(e.x>=l.x[i+1]-32)columnMenu(i);
+                else if(e.x>=l.x[i+1]-36)columnMenu(i);
                 else if(e.mods.isRightButtonDown()&&session->plugins[i]){
                     PopupMenu menu;
                     menu.addItem(1,"Avaa soitin");menu.addItem(2,tr("Vaihda soitin…"));
                     int k=menu.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
-                        juce::Rectangle<int>{l.x[i],140,l.x[i+1]-l.x[i],34})));
+                        juce::Rectangle<int>{l.x[i],Bar::tracks,l.x[i+1]-l.x[i],26})));
                     if(k==1)panel(i);else if(k==2)browse(i);
                 }else panel(i);
-            }else if(e.y<205){
+            }else if(e.y<Bar::headings){
                 grid().move(x,grid().cursor.y);route(old);repaint();
                 selectPhrase(i,e.x>=(l.x[i]+l.x[i+1])/2);
             }else if(e.y>=top){
@@ -1155,96 +1145,83 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         auto label=[&](int x,int y,int w,int h,String s,Colour c,int align=Justification::centred){
             g.setColour(c);g.drawText(s,x,y,w,h,Justification(align),true);
         };
-        g.setFont(FontOptions(25,Font::bold));label(17,5,118,32,"LOIMI",paper,Justification::centredLeft);
-        g.setFont(13.f);label(18,34,124,14,arranger?"SOVITUS  0.7.3":wave?"AUDIO  0.7.3":automation?"AUTOMAATIO  0.7.3":piano?"PIANORULLA  0.7.3":"TRACKER   0.7.3",muted,Justification::centredLeft);
-        g.setFont(FontOptions(15,Font::bold));
-        if(capture){
-            rect(148,10,155,35,mint);label(148,10,155,35,"F8  Lopeta otto",ink);
-            rect(310,10,120,35,Colour(0xff30434d));label(310,10,120,35,"Esc  Peru",paper);
-            label(440,10,460,35,"REC    /    "+wave->controls[2].getButtonText(),Colour(0xffff8580));return;
-        }
-        if(arranger||wave||piano||automation){
-            const char* actions[]={"F6  Soita","F8  Stop","F2  Track","Tallenna","Vie WAV",arranger?"F9 WAV":wave?"Laite":"Soitin","Mikseri","F5 Alusta",automation?"F3 Rulla":"F4 Auto"};
-            for(int i=0;i<9;i++){
-                int x=148+i*77;
-                rect(x,10,73,35,i==0?mint:Colour(0xff2b3c44));
-                label(x,10,73,35,actions[i],i?paper:ink);
+        Bar bar(getWidth());
+        rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
+        g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.7.5 *":"0.7.5",dirty?amber:muted);
+        if(capture||recording){
+            g.setFont(FontOptions(15,Font::bold));
+            rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);
+            rect(256,5,115,32,Colour(0xff30434d));label(256,5,115,32,"Esc  Peru",paper);
+            if(capture){
+                label(388,4,510,34,"REC    /    "+wave->controls[2].getButtonText(),Colour(0xffff8580));return;
             }
-            label(833,8,getWidth()-838,20,"Raita "+pad(active()+1)+(dirty?" *":""),mint);
-            label(833,28,getWidth()-838,20,"Kuvio "+pad(m.id(active())+1),paper);
-            return;
-        }
-        if(recording){
             auto& rec=*recording;
             bool practice=rec.progress<0;
             auto colour=practice?amber:Colour(0xffff8580);
-            rect(148,10,155,35,mint);label(148,10,155,35,"F8  Lopeta otto",ink);
-            rect(310,10,120,35,Colour(0xff30434d));label(310,10,120,35,"Esc  Peru",paper);
-            label(440,10,470,35,String(practice?"HARJOITUS":"REC")+"    Raita "+pad(rec.track+1)
+            label(385,4,520,34,String(practice?"HARJOITUS":"REC")+"    Raita "+pad(rec.track+1)
                   +"    "+String(rec.take.started)+" nuottia    "+String(((practice?-rec.progress:rec.take.length-rec.progress)+rowTicks-1)/rowTicks)+tr(" riviä"),colour);
-            rect(16,65,898,16,Colour(0xff30434d));
-            rect(16,65,int(898.*(rec.progress+(practice?rec.take.length:0))/rec.take.length),16,colour);
+            rect(10,51,getWidth()-20,14,Colour(0xff30434d));
+            rect(10,51,int(double(getWidth()-20)*(rec.progress+(practice?rec.take.length:0))/rec.take.length),14,colour);
         }else{
-            const char* buttons[]={"F6  Soita","F8  Stop","Avaa","Tallenna","Vie WAV","F9 WAV","F3 Rulla","Uusi","Mikseri","F4 Auto"};
-            for(int i=0;i<10;i++){
-                int x=148+i*77;
-                rect(x,10,73,35,i==0?mint:Colour(0xff2b3c44));
-                label(x,10,73,35,buttons[i],i?paper:ink);
+            const char* names[]={"Projekti","Tallenna","F5 Alku","F6 Osa","F8 Seis","Tracker","Rulla","Sovitus","Automaatio","Audio","Mikseri","Laite"};
+            const char* wide[]={"Projekti","Tallenna","F5 Alusta","F6 Toista","F8 Seis","F2 Tracker","F3 Rulla","Sovitus","Automaatio","F9 Audio","Mikseri","Laite"};
+            g.setFont(FontOptions(getWidth()<1050?14.f:15.f,Font::bold));
+            for(int i=0;i<Bar::count;++i){
+                auto [x,w]=bar.buttons[i];
+                bool selected=i==currentView();
+                Colour bg=selected?Colour(0xff31584e):i==Bar::loop?mint:i==Bar::song?Colour(0xff23443f):Colour(0xff23333c);
+                g.setColour(bg);g.fillRoundedRectangle(float(x),5.f,float(w),32.f,4.f);
+                if(selected)rect(x+4,35,w-8,2,mint);
+                label(x,5,w,32,getWidth()>=1120?wide[i]:names[i],i==Bar::loop?ink:selected||i==Bar::song?mint:paper);
             }
-            const String params[]={"BPM   "+String(m.song.bpm),"Rivit   "+String(m.song.length),
-                "Okt   "+String(m.octave),"Askel   "+String(m.step)};
-            for(int i=0;i<4;i++){
-                int x=16+i*134;
-                rect(x,60,128,32,Colour(0xff223139));label(x,60,26,32,"-",mint);
-                label(x+26,60,76,32,params[i],paper);label(x+102,60,26,32,"+",mint);
+            auto last=bar.buttons.back();
+            int right=last.x+last.w+12;
+            if(getWidth()-right>90)
+                label(right,4,getWidth()-right-12,34,"Raita "+pad(active()+1)+"    /    Kuvio "+pad(m.id(active())+1),muted);
+            if(currentView()!=Bar::tracker)return;
+            rect(0,Bar::height,getWidth(),32,Colour(0xff1a282f));
+            String controls[]={"BPM "+String(m.song.bpm),"Rivit "+String(m.song.length),
+                "Okt "+String(m.octave),"Askel "+String(m.step),"Seuraa","Raidat +","MIDI","REC","<",
+                "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),">","Toista"};
+            for(int i=0;i<12;++i){
+                auto [x,w]=bar.controls[i];
+                int y=Bar::height+2;
+                rect(x,y,w,27,Colour(i==7?0xff813d48:i==4&&follow?0xff31584e:0xff253640));
+                if(i<4){
+                    label(x,y,22,27,"-",mint);label(x+w-22,y,22,27,"+",mint);
+                }
+                bool disabled=(i==8&&m.part==0)||(i==10&&m.part+1==int(m.order.size()));
+                label(x,y,w,27,controls[i],disabled?muted:i==9||i==5||(i==4&&follow)?mint:paper);
             }
-            label(552,60,98,32,follow?"Seuranta ON":"Seuranta OFF",follow?mint:muted);
-            rect(654,60,102,32,Colour(0xff30434d));
-            label(654,60,102,32,"Raidat   "+String(m.count())+"   +",mint);
-            rect(760,60,78,32,Colour(0xff30434d));label(760,60,78,32,"MIDI",paper);
-            rect(842,60,72,32,Colour(0xff933b40));label(842,60,72,32,"REC",paper);
         }
         auto l=layout();
         int startTrack=l.begin,endTrack=l.end;
-        rect(12,102,92,30,Colour(0xff30594f));label(12,102,92,30,"SOVITUS",mint);
-        for(int j=0;j<partSlots();j++){
-            int n=firstPart()+j;
-            if(n>=int(m.order.size()))break;
-            int x=110+46*j;
-            rect(x,102,42,30,n==m.part?mint:Colour(0xff30434a));
-            label(x,102,42,30,pad(n+1),n==m.part?ink:paper);
-            if(n==playingPart)rect(x,132,42,3,amber);
-        }
-        const char* actions[]={"+ Uusi","Toista","Poista","<",">","F5  Kappale"};
-        for(int j=0;j<6;j++){
-            int x=getWidth()-426+j*66;
-            if(j==5)x-=4;
-            int w=j==5?88:62;
-            rect(x,102,w,30,Colour(0xff2b3c44));label(x,102,w,30,actions[j],j==5?mint:paper);
-        }
-        label(0,141,left,34,pad(m.part+1),mint);label(0,206,left,24,"RIVI",muted);
+        g.setFont(FontOptions(14,Font::bold));
+        label(0,Bar::tracks,left,26,"RAITA",muted);
+        label(0,Bar::phrases,left,22,"OSA "+pad(m.part+1),mint);
+        label(0,Bar::headings,left,18,"RIVI",muted);
         for(int i=startTrack;i<endTrack;++i){
             int x=l.x[i],w=l.x[i+1]-x,cw=w/2;
-            rect(x,140,w-4,34,i==active()?Colour(0xff30594f):Colour(0xff2c3b43));
+            auto accent=Colour::fromHSV(std::fmod(.43f+.119f*i,1.f),.48f,.91f,1.f);
+            rect(x,Bar::tracks,w-4,26,i==active()?Colour(0xff30594f):Colour(0xff2c3b43));
+            rect(x,Bar::tracks,3,26,accent);
             auto* p=session->plugins[i];
             auto audio=session->audio(i);
-            label(x+5,140,w-74,34,pad(i+1)+" "+(p?p->getName():audio.empty()?tr("+ VST3"):audio.front()->getName()),paper,Justification::centredLeft);
-            if(audio.empty()){
-                label(x+w-68,140,36,34,"UI",mint);
-                label(x+w-32,140,28,34,String(m.columns[i])+"+",amber);
-            }else label(x+w-66,140,62,34,"WAV",mint);
-            rect(x,176,cw-2,28,Colour(0xff233940));
-            rect(x+cw,176,cw-4,28,Colour(0xff233940));
+            label(x+7,Bar::tracks,w-44,26,pad(i+1)+"   "+(p?p->getName():audio.empty()?tr("+ VST3"):audio.front()->getName()),paper,Justification::centredLeft);
+            label(x+w-36,Bar::tracks,32,26,audio.empty()?String(m.columns[i])+"+":String("WAV"),amber);
+            rect(x,Bar::phrases,cw-2,22,Colour(0xff233940));
+            rect(x+cw,Bar::phrases,cw-4,22,Colour(0xff233940));
             auto name=(cw<100?"K ":"Kuvio ")+pad(m.id(i)+1);
             if(m.linked(i)>1)name+=tr(" ×")+String(m.linked(i));
-            label(x,176,cw-2,28,name,m.linked(i)>1?amber:paper);
-            label(x+cw,176,cw-4,28,m.source(i).loop?"Kierto "+String(m.source(i).loop):String("Koko osa"),muted);
+            label(x,Bar::phrases,cw-2,22,name,m.linked(i)>1?amber:paper);
+            label(x+cw,Bar::phrases,cw-4,22,m.source(i).loop?"Kierto "+String(m.source(i).loop):String("Koko osa"),muted);
         }
         g.setFont(13.f);
         for(int i=startTrack*voices;i<endTrack*voices;i++){
             if(i%voices>=m.columns[i/voices])continue;
             int x=l.laneX(i),cw=l.width[i/voices];
-            label(x,206,cw/2,22,"NUOTTI",muted);label(x+cw/2,206,cw/4,22,"INS",amber);label(x+cw*3/4,206,cw/4,22,"VOL",muted);
+            label(x,Bar::headings,cw/2,18,"NUOTTI",muted);label(x+cw/2,Bar::headings,cw/4,18,"INS",amber);label(x+cw*3/4,Bar::headings,cw/4,18,"VOL",muted);
         }
         auto mono=Font::getDefaultMonospacedFontName();
         g.setFont(FontOptions(mono,16.f,Font::bold));
@@ -1277,24 +1254,33 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 String vol=c.note>=0?pad(c.volume):"..";
                 if(cursor&&m.volume&&m.volumeDigit>=0)vol=String(m.volumeDigit)+"_";
                 label(x+cw*3/4,py,cw/4-2,rh,vol,cursor&&m.volume?ink:c.note<0?Colour(0xff657982):paper);
-                if(local!=y&&!cursor&&!m.anchor)rect(x,py,cw-1,rh-1,ink.withAlpha(.52f));
+                if(cursor){
+                    g.setColour(paper);g.drawRect(x+(m.volume?cw*3/4:0),py,(m.volume?cw/4:nw)-2,rh-1,1);
+                }
+                if(y>=m.clipRows(m.part,i/voices)&&!cursor)rect(x,py,cw-1,rh-1,ink.withAlpha(.66f));
+                else if(local!=y&&!cursor&&!m.anchor)rect(x,py,cw-1,rh-1,ink.withAlpha(.52f));
                 int border=i%voices+1==m.columns[i/voices]?4:1;rect(x+cw-border,py,border,rh,ink);
             }
         }
-        int base=getHeight()-59;
-        rect(0,base,getWidth(),59,Colour(0xff213037));
+        int base=getHeight()-Bar::footer;
+        rect(0,base,getWidth(),Bar::footer,Colour(0xff213037));
         g.setFont(15.f);
         auto title=project==File{}?String("Uusi patterni"):project.getFileName();
-        label(16,base+3,getWidth()-32,25,(dirty?"*  ":"")+title+"     /     "+pad(active()+1)+"    "+pad(m.cursor.y,3)
-            +tr("       INS   Alt+I    /    Alt+↑↓   Soitin     Ctrl+G   Sovitus     Ctrl+M   Mikseri     F1   Ohje"),paper,Justification::centredLeft);
+        int tw=std::min(250,getWidth()/5);
+        label(12,base,tw-16,32,(dirty?"*  ":"")+title,paper,Justification::centredLeft);
         auto& current=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
-        String detail=message;
-        if(showUntil==0&&current.note>=0&&(current.gate||current.delay||!current.extra.empty())){
-            detail=tr("Viive +")+String(current.delay)+"   /   Kesto "+(current.gate?String(current.gate):String("auto"))
-                +tr(" pulssia   /   Velocity ")+String(current.velocity())+tr("   /   Solussa ")+String(int(current.extra.size()+1))+tr("   /   F3  Pianorulla");
+        String routeText=pad(active()+1)+"   /   "+pad(m.cursor.y,3);
+        if(current.note>=0){
+            bool mixed=std::any_of(current.extra.begin(),current.extra.end(),[&](auto& n){return n.instrument!=current.instrument;});
+            routeText+=tr("   →   ")+(mixed?tr("Useita soittimia"):instrumentName(current.instrument==-1?active():current.instrument));
         }
-        if(showUntil==0&&current.note>=0)detail=instrumentName(current.instrument==-1?active():current.instrument)+tr("    Alt+I   Soitin    /    ")+detail;
-        label(16,base+28,getWidth()-32,24,detail,muted,Justification::centredLeft);
+        label(tw,base,250,32,routeText,current.instrument>=0?amber:mint,Justification::centredLeft);
+        String detail=tr("Alt+I  Soitin      Ctrl+G  Sovitus      Ctrl+M  Mikseri      F1  Ohje");
+        if(showUntil>0)detail=message;
+        else if(current.note>=0&&(current.gate||current.delay||!current.extra.empty()))
+            detail=tr("Viive +")+String(current.delay)+"   /   Kesto "+(current.gate?String(current.gate):String("auto"))
+                +tr("   /   Velocity ")+String(current.velocity())+tr("   /   Solussa ")+String(int(current.extra.size()+1));
+        label(tw+260,base,getWidth()-tw-270,32,detail,showUntil>0?paper:muted,Justification::centredLeft);
         if(help){
             rect(0,0,getWidth(),getHeight(),Colours::black.withAlpha(.65f));
             int x=getWidth()/2-394,y=getHeight()/2-266;

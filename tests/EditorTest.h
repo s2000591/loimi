@@ -11,6 +11,12 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         auto key=[&](int k,int mods=0){view.handle(KeyPress(k,ModifierKeys(mods),0));};
         constexpr int alt=ModifierKeys::altModifier,ctrl=ModifierKeys::ctrlModifier;
         auto& m=view.grid();
+        view.setSize(1480,760);
+        check(view.visibleRows()==28&&view.rowAt(View::top+27*View::rh)==27,"laptop row geometry");
+        for(int target:{WorkspaceBar::arrange,WorkspaceBar::roll,WorkspaceBar::automation,WorkspaceBar::audio,WorkspaceBar::tracker}){
+            view.workspaceAction(target);
+            check(view.currentView()==target,"shared navigation");
+        }
         key('4',alt);
         key(KeyPress::downKey);key(KeyPress::downKey);
         for(char note:std::string_view("BQEQ"))key(note);
@@ -49,6 +55,7 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         juce::FileOutputStream stream(dir.getChildFile("Loimi.png"));
         check(stream.openedOk()&&PNGImageFormat().writeImageToStream(image,stream),"tracker snapshot");
         log<<"Editor key simulation and snapshot OK"<<std::endl;
+        view.setSize(1120,728);
         const auto initial=storeGrid(m);
         key(KeyPress::F3Key);
         check(view.piano&&view.document->notes().size()==4,"F3 opens selected phrase");
@@ -188,6 +195,8 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     }
     panel.page=1;panel.refresh();
     check(panel.strips.size()==2&&panel.strips.back()->index==-1,"master on last page");
+    panel.body.setSize(1385,520);
+    check(panel.channels==7&&panel.page==0&&panel.strips.size()==6&&panel.strips.back()->index==-1,"wide mixer with master");
     Session ordered(engine);
     ordered.restore(dir.getChildFile("order.loimi"));
     auto& song=ordered.grid;

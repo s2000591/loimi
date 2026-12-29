@@ -16,6 +16,7 @@ struct Arranger final:Component,private ChangeListener {
     std::function<void(int,int,int)> select;
     std::function<void(int)> command;
     String hint;
+    bool multi=false;
     static String utf(const char* x){return String::fromUTF8(x);}
     static String num(int n){return String(n+1).paddedLeft('0',2);}
     explicit Arranger(Session& session):s(session),g(s.grid){
@@ -44,7 +45,12 @@ struct Arranger final:Component,private ChangeListener {
     void resized()override{reveal();}
     void mouseWheelMove(const MouseEvent& e,const MouseWheelDetails& w)override{
         int d=w.deltaY>0?-1:1;
-        if(e.mods.isCtrlDown()){zoom=std::clamp(d<0?zoom*2:zoom/2,1,512);reveal();return;}
+        if(e.mods.isCtrlDown()){
+            int before=rowAt(e.x);
+            zoom=std::clamp(d<0?zoom*2:zoom/2,1,512);
+            if(e.x>=head)origin+=before-rowAt(e.x);
+            origin=std::clamp(origin,0,extent()-spanRows());repaint();return;
+        }
         if(e.mods.isShiftDown()||std::abs(w.deltaX)>std::abs(w.deltaY)){
             if(std::abs(w.deltaX)>std::abs(w.deltaY))d=w.deltaX>0?-1:1;
             origin=std::clamp(origin+d*std::max(1,spanRows()/6),0,extent()-spanRows());
@@ -64,6 +70,7 @@ struct Arranger final:Component,private ChangeListener {
     void groupMenu(){
         auto key=current();
         PopupMenu options;
+        options.addItem(5,utf("Valitse useita hiirellä"),true,multi);
         options.addItem(1,utf("Ryhmitä valitut   G"),marked.size()>1);
         options.addItem(2,utf("Pura ryhmä   Shift+G"),g.placement(key).group!=0);
         options.addItem(3,utf("Palauta osan alkuun"));
@@ -73,7 +80,8 @@ struct Arranger final:Component,private ChangeListener {
             options.addItem(100+n,String(n)+utf(" riviä"),true,g.placement(key).length==n);
         auto k=options.showMenu(PopupMenu::Options().withTargetComponent(this)
             .withTargetScreenArea(localAreaToGlobal(juce::Rectangle<int>{270,8,84,32})));
-        if(k==1||k==2)command(k==1?15:16);
+        if(k==5){multi=!multi;if(!multi)clearSelection();repaint();return;}
+        if(k==1||k==2){multi=false;command(k==1?15:16);}
         else if(k==3){g.resetPosition(key);command(17);}
         else if(k>=4){g.commit();g.remember();g.placement(key).length=k==4?0:k-100;command(17);}
     }
@@ -117,18 +125,43 @@ struct Arranger final:Component,private ChangeListener {
         }
         auto prev=current();
         select(part,track,(audioRow-(midi?g.startRow(part,track):g.offset(part)))%g.order[part].length);
-        if(midi&&e.mods.isShiftDown()){
+        if(midi&&(multi||e.mods.isShiftDown())&&!e.mods.isPopupMenu()){
             if(marked.empty()&&s.audio(prev.second).empty())marked.push_back(prev);
             auto it=std::find(marked.begin(),marked.end(),current());
             if(it==marked.end())marked.push_back(current());else marked.erase(it);
             hint=String(int(marked.size()))+utf(" valittu. G ryhmittää, Shift+G purkaa ryhmän.");repaint();return;
+        }
+        if(midi&&e.mods.isPopupMenu()){
+            PopupMenu options;
+            options.addItem(1,"Vaihda kuviota");
+            options.addItem(2,utf("Irrota omaksi kopioksi"),g.linked(track)>1);
+            options.addItem(3,utf("Ryhmä ja kesto"));
+            PopupMenu targets,overlap;
+            for(int k=0;k<int(g.order.size());++k){
+                if(k!=part)targets.addItem(100+k,"Osa "+num(k));
+                int start=g.startRow(k,track);
+                if(start<=audioRow&&audioRow<start+g.clipRows(k,track))
+                    overlap.addItem(200+k,"Osa "+num(k)+"    /    Kuvio "+num(g.order[k].ids[track]),true,k==part);
+            }
+            if(targets.getNumItems())options.addSubMenu(utf("Linkitä osaan"),targets);
+            if(overlap.getNumItems()>1)options.addSubMenu(utf("Päällekkäiset kuviot"),overlap);
+            int k=options.showMenu(PopupMenu::Options().withTargetScreenArea({e.getScreenX(),e.getScreenY(),1,1}));
+            if(k==1)command(4);
+            else if(k==2)command(6);
+            else if(k==3)groupMenu();
+            else if(k>=200)select(k-200,track,audioRow-g.startRow(k-200,track));
+            else if(k>=100){
+                int source=g.order[part].ids[track];
+                select(k-100,track,0);g.choose(track,source);command(12);
+            }
+            return;
         }
         marked.clear();
         if(e.mods.isPopupMenu()){command(e.y<top?10:4);return;}
         if(midi){dragPart=part;dragTrack=track;grabRow=audioRow;link=e.mods.isCtrlDown();}
     }
     void mouseDoubleClick(const MouseEvent& e)override{
-        if(e.y<44||e.mods.isPopupMenu()||e.mods.isShiftDown()||e.mods.isAltDown())return;
+        if(multi||e.y<44||e.mods.isPopupMenu()||e.mods.isShiftDown()||e.mods.isAltDown())return;
         Component::SafePointer<Arranger> safe(this);
         MessageManager::callAsync([safe]{if(safe){auto invoke=safe->command;invoke(11);}});
     }
@@ -175,10 +208,10 @@ struct Arranger final:Component,private ChangeListener {
         auto label=[&](int x,int y,int w,int h,String str,Colour c){
             gr.setColour(c);gr.drawText(str,x,y,w,h,Justification::centredLeft,true);
         };
-        const char* tools[]={"+ Osa","Toista","Poista osa","Ryhmä / kesto","Kuvio","Kierto","Irrota","Pura loop","− Zoom","+ Zoom"};
+        const char* tools[]={"+ Osa","Toista","Poista osa",multi?"Valitaan +":"Ryhmä","Kuvio","Kierto","Irrota","Pura loop","− Zoom","+ Zoom"};
         for(int i=0;i<10;++i){
             box(10+i*90,6,86,32,Colour(i<4?0xff30434d:i<8?0xff30594f:0xff293a42));
-            gr.setFont(i==3?12.f:14.f);label(14+i*90,6,81,32,utf(tools[i]),paper);
+            gr.setFont(14.f);label(14+i*90,6,81,32,utf(tools[i]),i==3&&multi?amber:paper);
         }
         label(14,47,146,19,"OSA "+num(g.part)+" / "+String(int(g.order.size())),mint);
         label(14,68,146,20,"RIVI "+String(origin)+"   "+String(zoom)+"x",muted);
@@ -228,16 +261,20 @@ struct Arranger final:Component,private ChangeListener {
                     for(auto& lane:phrase.data)for(int r=0;r<std::min(period,section.length);++r)
                         if(lane[r].note>=0){lo=std::min(lo,lane[r].note);hi=std::max(hi,lane[r].note);}
                     auto col=Colour::fromHSV(std::fmod(.43f+.119f*i+.065f*id,1.f),.55f,.52f,1.f);
+                    int links=int(std::count_if(g.order.begin(),g.order.end(),[&](const auto& a){return a.ids[i]==id;}));
+                    box(pos(start)+1,y+3,std::max(1,pos(end)-pos(start)-2),height-6,hi<0?Colour(0xff273942):col);
                     for(int base=start;base<end;base+=period){
                         int limit=std::min(end,base+period);
                         if(limit<=origin||base>=origin+span)continue;
-                        int x=pos(base),right=pos(limit);
-                        box(x+1,y+3,std::max(1,right-x-2),height-6,hi<0?Colour(0xff273942):col);
-                        if(right-x>24){
+                        int x=pos(base);
+                        if(base!=start)for(int dy=6;dy<height-5;dy+=7)box(x,y+dy,1,4,paper.withAlpha(.56f));
+                        if(base==start||base-period<origin){
                             String title=num(id);
                             if(place.group)title+="  G"+String(place.group);
-                            else if(place.start>=0)title+="  @"+String(start);
-                            label(x+5,y+4,right-x-6,17,title,hi<0?muted:paper);
+                            if(links>1)title+=utf("  ×")+String(links);
+                            if(place.start>=0)title+="  @"+String(start);
+                            int left=std::max(head,pos(start));
+                            if(pos(end)-left>26)label(left+5,y+4,pos(end)-left-8,17,title,hi<0?muted:paper);
                         }
                         for(auto& lane:phrase.data)visitLane(lane,limit-base,[&](const Tone& n,int,int,int tick,int len){
                             int xx=pos(base+double(tick)/rowTicks);
@@ -255,7 +292,10 @@ struct Arranger final:Component,private ChangeListener {
             double row=t.isPlaying()?t.getPosition().inSeconds()/seconds:g.startRow(g.part,active())+g.cursor.y;
             box(pos(row),44,2,rows()*height+48,amber);
         }
-        label(14,getHeight()-44,getWidth()-28,22,hint,paper);
+        auto summary=s.audio(active()).empty()?utf("Alku ")+String(g.startRow(g.part,active()))+
+            "    Kesto "+String(g.clipRows(g.part,active()))+"    Linkit "+String(g.linked(active())):String("WAV");
+        label(14,getHeight()-44,264,22,summary,mint);
+        label(280,getHeight()-44,getWidth()-292,22,hint,paper);
         label(14,getHeight()-23,getWidth()-28,21,utf("Shift+klikkaus   Valitse    G   Ryhmä    Shift+G   Pura    Ctrl+veto   Linkitä    Ctrl+rulla   Zoom    Shift+rulla   Aika"),muted);
     }
 };

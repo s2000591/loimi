@@ -1,3 +1,25 @@
+LOIMI 0.7.5   /   Käyttöliittymän kokeilu
+
+[ ] Kokeile ensin läppärillä 125 % skaalauksella. Saatko nuoteista
+    selvää? 1480 × 760 sisältöalalla näkyy 28 kokonaista riviä.
+[ ] Lataa kaksi soitinta. Kirjoita yhdelle raidalle, vaihda yksittäisen
+    nuotin INS. Näkyykö alareunasta heti, mikä soitin vastaa?
+[ ] Kokeile näkymien vaihtoa kesken toiston. Löydätkö kohdan,
+    johon jäit? F5 aloittaa kappaleen ja F6 kierrättää valintaa.
+[ ] Osa-numerosta avautuvat kaikki osat ja niiden muokkaus.
+    Toista tekee linkitetyn toiston. Tarkista keltainen ×2.
+[ ] Sovitus pelkällä hiirellä. Napsauta kuviota, valitse Ryhmä >
+    Valitse useita hiirellä, napsauta toista ja valitse Ryhmä >
+    Ryhmitä valitut. Vedä ryhmää. Oikealla painikkeella saat
+    linkityksen ja oman kopion. Pystyitkö jättämään näppiksen rauhaan?
+[ ] Lisää vähintään viisi raitaa. Levennä mikseriä ja avaa soitin
+    viereen. Tarkista kanavien määrä, master ja mittarit.
+[ ] Projekti > Tallenna nimellä. Avaa uudelleen ja vie WAV.
+    Pidä alkuperäinen tallessa. WAV-muokkauksissa ei ole kumoamista.
+
+Kirjaa     Missä etsit toimintoa väärästä paikasta?
+           Mikä on liian pientä ja mitä pitäisi saada yhdellä klikkauksella?
+
 LOIMI 0.7.3   /   Kokeilumuistio
 
 [ ] Lataa Muuntaja ja SID-X eri raidoille. Kirjoita kaikki nuotit
