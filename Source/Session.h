@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "Tracker.h"
+#include "Arrangement.h"
 #include "Bench.h"
 #include <sstream>
 namespace loimi::tracker {
@@ -9,7 +9,8 @@ struct Session {
     Grid grid;
     std::array<te::MidiClip*,tracks> clips{};
     std::array<te::ExternalPlugin*,tracks> plugins{};
-    Pattern synced;
+    std::array<std::vector<Event>,tracks> compiled;
+    int syncedRows=0,syncedFrom=0,syncedLength=0,syncedBpm=0;
     explicit Session(te::Engine& e):host(e){}
     te::Edit& edit(){return *host.edit;}
     te::TransportControl& transport(){return edit().getTransport();}
@@ -42,41 +43,51 @@ struct Session {
         plugins[i]=next;
         edit().restartPlayback();
     }
+    void setLoop(){
+        int start=grid.offset(grid.part);
+        auto pos=[&](int row){return te::TimePosition::fromSeconds(grid.song.seconds(row));};
+        transport().setLoopRange({pos(start),pos(start+grid.song.length)});
+    }
     void sync(bool force=false){
-        auto& pattern=grid.song;
-        bool timing=force||synced.length!=pattern.length||synced.bpm!=pattern.bpm;
+        grid.commit();
+        const auto& pattern=grid.song;
+        const int rows=grid.total(),from=grid.offset(grid.part);
+        bool timing=force||syncedRows!=rows||syncedBpm!=pattern.bpm;
+        bool range=timing||syncedFrom!=from||syncedLength!=pattern.length;
         if(timing){
             transport().stop(false,false);
             edit().tempoSequence.getTempo(0)->setBpm(pattern.bpm);
-            auto end=te::TimePosition::fromSeconds(pattern.seconds(pattern.length));
+            auto end=te::TimePosition::fromSeconds(pattern.seconds(rows));
             for(auto* c:clips)c->setEnd(end,true);
-            transport().setLoopRange(span(pattern.seconds(pattern.length)));
         }
-        for(int i=0;i<tracks;i++){
-            int x=i*voices;
-            if(!timing && synced.data[x]==pattern.data[x] && synced.data[x+1]==pattern.data[x+1])continue;
+        if(range){
+            setLoop();
+            if(!timing&&transport().looping.get()&&transport().isPlaying())
+                transport().setPosition(te::TimePosition::fromSeconds(pattern.seconds(from)));
+        }
+        for(int i=0;i<tracks;++i){
+            auto next=grid.timeline(i);
+            if(!force&&next==compiled[i])continue;
             auto& seq=clips[i]->getSequence();
             seq.clear(nullptr);
-            pattern.events(i,[&](int note,int row,int duration,int vel){
-                seq.addNote(note,te::BeatPosition::fromBeats(row*.25),
-                    te::BeatDuration::fromBeats(duration*.25),vel,0,nullptr);
-            });
+            for(auto n:next)
+                seq.addNote(n.note,te::BeatPosition::fromBeats(n.row*.25),
+                    te::BeatDuration::fromBeats(n.duration*.25),n.velocity,0,nullptr);
+            compiled[i]=std::move(next);
         }
-        synced=pattern;
+        syncedRows=rows;syncedFrom=from;syncedLength=pattern.length;syncedBpm=pattern.bpm;
     }
-    void start(int row,bool loop){
+    void start(int row,bool loop,bool beginning=false){
         sync();
         auto& t=transport();
         t.looping=loop;
-        t.setPosition(te::TimePosition::fromSeconds(grid.song.seconds(row)));
+        int target=beginning?0:grid.offset(grid.part)+row;
+        t.setPosition(te::TimePosition::fromSeconds(grid.song.seconds(target)));
         t.play(false);
     }
     void save(const File& f){
         sync();
-        std::ostringstream stream;
-        stream<<"L1 "<<grid.song.length<<' '<<grid.song.bpm<<' '<<grid.step<<' '<<grid.octave;
-        for(auto& col:grid.song.data)for(auto c:col)stream<<' '<<c.note<<' '<<c.volume;
-        edit().state.setProperty("loimiGrid",String(stream.str()),nullptr);
+        edit().state.setProperty("loimiGrid",String(storeGrid(grid)),nullptr);
         for(auto* p:plugins)if(p)p->flushPluginStateToValueTree();
         juce::TemporaryFile temp(f);
         check(te::EditFileOperations(edit()).writeToFile(temp.getFile(),false)
@@ -86,14 +97,7 @@ struct Session {
         check(f.existsAsFile(),"File missing");
         host.edit=te::loadEditFromFile(host.engine,f);
         check(host.edit && te::getAudioTracks(edit()).size()>=tracks,"Invalid Loimi project");
-        auto& s=grid.song;
-        std::istringstream input(edit().state.getProperty("loimiGrid").toString().toStdString());
-        std::string version;
-        check((input>>version>>s.length>>s.bpm>>grid.step>>grid.octave)&&version=="L1"&&
-            s.length>=1&&s.length<=capacity&&s.bpm>=30&&s.bpm<=300&&grid.step>=0&&grid.step<=9&&
-            grid.octave>=0&&grid.octave<=7,"Unsupported Loimi pattern");
-        for(auto& col:s.data)for(auto& c:col)
-            check((input>>c.note>>c.volume)&&c.note>=cut&&c.note<=119&&c.volume>=0&&c.volume<=64,"Invalid cell");
+        grid=readGrid(edit().state.getProperty("loimiGrid").toString().toStdString());
         for(int i=0;i<tracks;++i){
             for(auto* c:track(i).getClips())if(auto* mc=dynamic_cast<te::MidiClip*>(c))clips[i]=mc;
             check(clips[i]!=nullptr,"Missing MIDI clip");
@@ -107,8 +111,8 @@ struct Session {
     }
     void render(const File& dest){
         sync();
-        host.render(dest,grid.song.seconds(grid.song.length)+2.);
-        transport().setLoopRange(span(grid.song.seconds(grid.song.length)));
+        host.render(dest,grid.song.seconds(grid.total())+2.);
+        setLoop();
     }
 };
 }

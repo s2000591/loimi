@@ -2,7 +2,9 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista patterneista.
 
-**0.1.0 · Windows x64** — [Trackerin käyttö ja näppäimet](docs/09-tracker.md). Ensimmäinen versio tukee yhtä patternia, neljää VST3-soitinta ja kahdeksaa nuottisaraketta. Pianorulla ja sovitus ovat suunnitteilla.
+**0.2.0 · Windows x64** — [Sovitus ja kuviot](docs/11-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
+
+Neljä VST3-raitaa, kahdeksan nuottisaraketta ja enintään 64 osaa. Kokeile Ctrl+D, Ctrl+Shift+D ja F5. Vanhoja 0.1.0-tiedostoja voi avata. Tallenna ensimmäinen kokeilu eri nimellä, sillä uusi L2-muoto ei avaudu vanhassa versiossa. Pianorulla on suunnitteilla.
 
 ## Ensimmäinen minuutti
 

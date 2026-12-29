@@ -167,7 +167,7 @@ struct Window final: DocumentWindow {
         else{
             view=new tracker::View(engine);
             setContentOwned(view,true);
-            setResizable(true,true);setResizeLimits(930,560,5000,3000);
+            setResizable(true,true);setResizeLimits(930,580,5000,3000);
         }
         centreWithSize(getWidth(),getHeight());setVisible(true);if(view)view->grabKeyboardFocus();
     }
@@ -184,7 +184,7 @@ struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
     const String getApplicationName()override{return "Loimi";}
-    const String getApplicationVersion()override{return "0.1.0";}
+    const String getApplicationVersion()override{return "0.2.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
         const bool testing=args.contains("--editor-test")||args.contains("--check")||args.contains("--reload");

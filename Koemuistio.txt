@@ -1,0 +1,17 @@
+LOIMI 0.2.0   /   Kokeilumuistio
+
+[ ] Avaa vanha .loimi ja tallenna eri nimellä Ctrl+Shift+S.
+    Aiempi versio ei avaa uutta tiedostomuotoa.
+[ ] Tee pitkä sointu ja toiselle raidalle 16 rivin rumpukierto.
+[ ] Ctrl+D toistaa osan. Ctrl+Shift+D irrottaa rumpukuvion.
+    Muuta iskua jälkimmäisessä. Pysyikö ensimmäinen ennallaan?
+[ ] F6. Vaihda rumpuja Alt+vasen/oikea kesken soinnun.
+    Katkeaako sointu tai kuuluuko naksahdus?
+[ ] F5 soittaa koko kappaleen. Kokeile järjestyksen vaihtoa
+    Ctrl+Shift+Page Up/Down ja kumoa Ctrl+Z:lla.
+[ ] Tallenna, avaa ja vie WAV. Kuuluvatko molemmat osat oikein?
+
+Äänilaite __________  Hz ________  Puskuri ________  VST3 __________
+Huomiot ____________________________________________________________
+Päätettävä   Vaihdetaanko kuviota heti vai seuraavalla iskulla?
+Myöhemmin    Pituuden vaihto toiston aikana ja osarajan yli soivat nuotit.

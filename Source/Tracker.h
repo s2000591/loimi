@@ -2,6 +2,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <deque>
 #include <optional>
 #include <string_view>
@@ -40,7 +41,90 @@ struct Pattern {
         }
     }
 };
-struct State {Pattern song;Point cursor;};
+using Lane=std::array<Cell,capacity>;
+struct Phrase {
+    int loop=0; // 0 follows the section length
+    std::array<Lane,voices> data{};
+    bool operator==(const Phrase&)const=default;
+};
+constexpr int maxParts=64;
+struct Part {
+    int length=64;
+    std::array<int,tracks> ids{};
+};
+struct Event {
+    int note,row,duration,velocity;
+    bool operator==(const Event&)const=default;
+};
+struct State {
+    Pattern song; // Working copy of the active section
+    Point cursor;
+    int part=0;
+    std::vector<Part> order{Part{}};
+    // Share unchanged phrases across undo snapshots. Every replacement is immutable.
+    std::array<std::vector<std::shared_ptr<const Phrase>>,tracks> bank;
+    State(){
+        for(auto& row:bank)row.push_back(std::make_shared<const Phrase>());
+    }
+    int id(int t)const{return order[part].ids[t];}
+    const Phrase& source(int t)const{return *bank[t][id(t)];}
+    int loopLength(int t)const{
+        int n=source(t).loop;
+        return n>0?std::min(n,song.length):song.length;
+    }
+    int linked(int t)const{
+        return int(std::count_if(order.begin(),order.end(),[&](const Part& p){return p.ids[t]==id(t);}));
+    }
+    void commit(){
+        order[part].length=song.length;
+        for(int t=0;t<tracks;t++){
+            auto& ptr=bank[t][id(t)];
+            if(ptr->data[0]==song.data[2*t]&&ptr->data[1]==song.data[2*t+1])continue;
+            ptr=std::make_shared<const Phrase>(Phrase{ptr->loop,{song.data[2*t],song.data[2*t+1]}});
+        }
+    }
+    void readPart(){
+        song.length=order[part].length;
+        for(int t=0;t<tracks;t++)
+            for(int v=0;v<voices;v++)song.data[2*t+v]=source(t).data[v];
+        cursor.y=std::min(cursor.y,song.length-1);
+    }
+    int offset(int index)const{
+        int row=0;
+        for(int k=0;k<index;k++)row+=order[k].length;
+        return row;
+    }
+    int total()const{return offset(int(order.size()));}
+    int sectionAt(int row)const{
+        for(int k=0;k<int(order.size());++k)
+            if((row-=order[k].length)<0)return k;
+        return int(order.size())-1;
+    }
+    std::vector<Event> timeline(int t)const{
+        std::vector<Event> result;
+        int offsetRows=0;
+        for(const auto& section:order){
+            const auto& phrase=*bank[t][section.ids[t]];
+            int size=phrase.loop?phrase.loop:section.length;
+            for(int base=0;base<section.length;base+=size){
+                const int count=std::min(size,section.length-base);
+                for(const auto& lane:phrase.data){
+                    int end=count;
+                    for(int y=count-1;y>=0;--y){
+                        const auto c=lane[y];
+                        if(c.note==empty)continue;
+                        if(c.note>=0&&c.volume>0)
+                            result.push_back({c.note,offsetRows+base+y,end-y,std::min(127,c.volume*2)});
+                        end=y;
+                    }
+                }
+            }
+            offsetRows+=section.length;
+        }
+        return result;
+    }
+};
+
 struct Grid : State {
     int step=1,octave=4,mark=-1,volumeDigit=-1;
     bool volume=false;
@@ -48,6 +132,58 @@ struct Grid : State {
     std::optional<Point> anchor;
     std::vector<std::vector<Cell>> clipboard;
     std::deque<State> past,future;
+    void resetSelection(){
+        anchor.reset();volumeDigit=-1;mark=-1;readPart();
+    }
+    void selectPart(int n){
+        commit();
+        part=std::clamp(n,0,int(order.size())-1);
+        resetSelection();
+    }
+    bool insertPart(bool blank){
+        if(order.size()>=maxParts)return false;
+        if(blank)for(auto& b:bank)if(b.size()>=maxParts)return false;
+        commit();remember();
+        Part next=order[part];
+        if(blank)for(int t=0;t<tracks;t++){
+            next.ids[t]=int(bank[t].size());
+            bank[t].push_back(std::make_shared<const Phrase>());
+        }
+        order.insert(order.begin()+part+1,next);
+        ++part;cursor.y=0;resetSelection();
+        return true;
+    }
+    void removePart(){
+        if(order.size()==1)return;
+        commit();remember();
+        order.erase(order.begin()+part);
+        part=std::min(part,int(order.size())-1);
+        resetSelection();
+    }
+    void movePart(int d){
+        if(part+d<0||part+d>=int(order.size()))return;
+        commit();remember();
+        std::swap(order[part],order[part+d]);part+=d;
+        resetSelection();
+    }
+    void choose(int t,int n){
+        if(n<0||n>=int(bank[t].size())||n==id(t))return;
+        commit();remember();order[part].ids[t]=n;resetSelection();
+    }
+    bool fork(int t,bool blank){
+        if(bank[t].size()>=maxParts)return false;
+        commit();remember();
+        auto src=bank[t][id(t)];
+        bank[t].push_back(blank?std::make_shared<const Phrase>():src);
+        order[part].ids[t]=int(bank[t].size())-1;resetSelection();
+        return true;
+    }
+    void cycle(int t,int n){
+        commit();remember();
+        auto p=source(t);p.loop=std::clamp(n,0,capacity);
+        bank[t][id(t)]=std::make_shared<const Phrase>(p);
+        resetSelection();
+    }
     Box box()const{
         auto a=anchor.value_or(cursor);
         return {std::min(cursor.x,a.x),std::min(cursor.y,a.y),
@@ -61,7 +197,7 @@ struct Grid : State {
     }
     void advance(){
         if(step==0)move((cursor.x+1)%lanes,cursor.y);
-        else move(cursor.x,(cursor.y+step)%song.length);
+        else move(cursor.x,(cursor.y+step)%loopLength(cursor.x/voices));
     }
     void selectAll(){anchor=Point{};cursor={lanes-1,song.length-1};}
     void selectColumn(){
@@ -94,17 +230,17 @@ struct Grid : State {
     }
     void put(Cell c){
         remember();last=c;
-        song.data[cursor.x][cursor.y]=c;advance();
+        song.data[cursor.x][cursor.y%loopLength(cursor.x/voices)]=c;advance();
     }
     void digit(int v){
-        auto& c=song.data[cursor.x][cursor.y];
+        auto& c=song.data[cursor.x][cursor.y%loopLength(cursor.x/voices)];
         if(c.note<0)return;
         if(volumeDigit<0){volumeDigit=v;return;}
         remember();c.volume=std::min(64,10*volumeDigit+v);advance();
     }
     template<class Fn> void each(Fn fn){
         auto r=box();remember();
-        for(int x=r.left;x<=r.right;x++)for(int y=r.top;y<=r.bottom;y++)fn(song.data[x][y]);
+        for(int x=r.left;x<=r.right;x++)for(int y=r.top;y<=r.bottom && y<r.top+loopLength(x/voices);y++)fn(song.data[x][y%loopLength(x/voices)]);
     }
     void erase(){
         bool single=!anchor;
@@ -118,7 +254,8 @@ struct Grid : State {
         auto r=box();clipboard.clear();
         for(int x=r.left;x<=r.right;++x){
             auto& lane=song.data[x];
-            clipboard.emplace_back(lane.begin()+r.top,lane.begin()+r.bottom+1);
+            clipboard.emplace_back();
+            for(int y=r.top;y<=r.bottom;y++)clipboard.back().push_back(lane[y%loopLength(x/voices)]);
         }
         if(remove)each([](Cell& c){c={};});
     }
@@ -127,8 +264,8 @@ struct Grid : State {
         remember();
         const auto r=box();
         for(int x=0;x<int(clipboard.size())&&r.left+x<lanes;x++)
-            for(int y=0;y<int(clipboard[x].size())&&r.top+y<song.length;y++){
-                auto& dest=song.data[r.left+x][r.top+y];
+            for(int y=0;y<int(clipboard[x].size())&&r.top+y<song.length&&y<loopLength((r.left+x)/voices);y++){
+                auto& dest=song.data[r.left+x][(r.top+y)%loopLength((r.left+x)/voices)];
                 if(!mix||dest.note==empty)dest=clipboard[x][y];
             }
         move(r.left,r.top);
@@ -136,13 +273,14 @@ struct Grid : State {
     void shift(bool insert,bool all){
         remember();
         for(int x=0;x<lanes;++x)if(all||x==cursor.x){
+            const int limit=loopLength(x/voices),at=cursor.y%limit;
             auto& lane=song.data[x];
             if(insert){
-                for(int y=song.length-1;y>cursor.y;y--)lane[y]=lane[y-1];
-                lane[cursor.y]={};
+                for(int y=limit-1;y>at;y--)lane[y]=lane[y-1];
+                lane[at]={};
             }else{
-                for(int y=cursor.y;y<song.length-1;y++)lane[y]=lane[y+1];
-                lane[song.length-1]={};
+                for(int y=at;y<limit-1;y++)lane[y]=lane[y+1];
+                lane[limit-1]={};
             }
         }
     }
