@@ -2,16 +2,17 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista patterneista.
 
-**0.3.0 · Windows x64** — [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus ja kuviot](docs/11-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
+**0.4.0 · Windows x64** — [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus](docs/11-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
 
-Ctrl+M avaa mikserin, Ctrl+T raitavalikon. Käytössä on 1–32 VST3-raitaa, kaksi nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata 0.1- ja 0.2-projektit. Tallenna ensimmäinen kokeilu eri nimellä, sillä uusi L3-muoto ei avaudu vanhoissa versioissa. Pianorulla on suunnitteilla.
+F3 avaa valitun kuvion pianorullassa ja F2 palauttaa trackeriin. Ctrl+M avaa mikserin ja Ctrl+T raitavalikon. Käytössä on 1–32 VST3-raitaa, kaksi näkyvää nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata 0.1–0.3-projektit. Tallenna ensimmäinen kokeilu eri nimellä, sillä uusi L4-muoto ei avaudu vanhoissa versioissa.
 
 ## Ensimmäinen minuutti
 
 1. Avaa Loimi. Tyhjä kappale, ensimmäinen raita ja nuottikursori ovat jo valmiina.
 2. Valitse raidan otsikosta **+ Lisää VST3 → Muuntaja** tai pudota .vst3-kansio raidalle.
 3. Paina Alt+4 ja kirjoita B Q E Q eli G–C–E–C. Piste tyhjentää virheen paikallaan. F6 käynnistää patternin.
-4. Muuta sointia, tallenna ja avaa kappale uudelleen. Sama soitin, säädöt, rivit ja ajoitus palaavat.
+4. Paina F3. Valitse oikealla painikkeella kynä ja piirrä sointu. Palaa trackeriin F2:lla.
+5. Muuta sointia, tallenna ja avaa kappale uudelleen. Sama soitin, säädöt, rivit ja ajoitus palaavat.
 
 Ensimmäisen testin mittari on, onnistuuko tämä ilman ohjeita. Ensimmäinen skannaus ja äänilaitteen mahdollinen valinta mitataan erikseen.
 
