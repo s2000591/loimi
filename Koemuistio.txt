@@ -1,3 +1,19 @@
+LOIMI 0.6.0   /   Kokeilumuistio
+
+[ ] Lataa Muuntaja. Avaa MIDI ja valitse Launchkeyn kosketintulo.
+    Kuuluuko soitto heti? Kokeile vaihtaa raitaa kesken pitkän nuotin.
+[ ] Laita harjoituskierros päälle. Paina REC tai Ctrl+R.
+    Keltainen on harjoittelua, punainen tallentaa yhden kierron.
+    Soita sointuja eri voimakkuuksilla ja kokeile sustain-pedaalia.
+[ ] F3 näyttää ajoituksen. Kokeile F6. Tuntuuko toisto samalta
+    kuin soittaessa vai tulevatko nuotit liian aikaisin tai myöhään?
+[ ] F2 ja Ctrl+Z kumoaa oton. Ctrl+Y palauttaa.
+    Kokeile toista ottoa päälle. F8 lopettaa kesken, Esc peruu.
+[ ] Tallenna eri nimellä, avaa uudelleen ja vertaa WAV-vientiin.
+
+Huomaa    Linkitetyn kuvion kaikki toistot muuttuvat.
+Päätä     Riittääkö yksi kierros vai haluatko kerrostaa pysähtymättä?
+
 LOIMI 0.5.0   /   Kokeilumuistio
 
 Uutta     F4 avaa automaation. F2 tracker, F3 pianorulla.

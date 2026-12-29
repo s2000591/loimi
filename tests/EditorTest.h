@@ -75,6 +75,36 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         log<<"Roll 257 ticks, onset "<<onset<<" samples"<<std::endl;
         check(onset>=6424&&onset<6725,"off-grid onset");
     }
+    {
+        View view(engine);
+        view.session->install(0,vst);
+        auto inbox=std::make_unique<MidiInbox>();
+        view.pending=std::make_unique<MidiTake>(view.grid().loopLength(0)*rowTicks);
+        inbox->push({8.+257./1920,144,60,91});
+        inbox->push({8.+770./1920,128,60,0});
+        inbox->drain(*view.pending,[](double sec){return MidiTake::tick(sec,8.,120);});
+        view.pending->finish(960);
+        view.applyTake();
+        check(!view.pending&&view.dirty,"MIDI commit");
+        view.session->save(dir.getChildFile("midi.loimi"));
+    }
+    {
+        Session midi(engine);
+        midi.restore(dir.getChildFile("midi.loimi"));
+        auto events=midi.grid.timeline(0);
+        check(events.size()==1&&events.front().startTick()==257&&events.front().ticks==513
+              &&events.front().velocity==91,"MIDI recall");
+        auto path=dir.getChildFile("midi.wav");
+        midi.render(path);
+        juce::WavAudioFormat format;
+        std::unique_ptr<juce::AudioFormatReader> reader(format.createReaderFor(path.createInputStream().release(),true));
+        juce::AudioBuffer<float> data(2,12000);
+        check(reader&&reader->read(&data,0,12000,0,true,true),"read MIDI render");
+        int onset=0;
+        while(onset<12000&&std::abs(data.getSample(0,onset))<1.e-5f)++onset;
+        log<<"MIDI take 257 ticks, onset "<<onset<<" samples"<<std::endl;
+        check(onset>=6424&&onset<6725,"MIDI off-grid onset");
+    }
     Session loaded(engine);
     loaded.restore(file);
     check(loaded.grid.song.data[0][2].note==55&&loaded.grid.song.data[0][18].note==cut&&

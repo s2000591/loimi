@@ -2,9 +2,9 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista patterneista.
 
-**0.5.0 · Windows x64** — [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus](docs/11-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
+**0.6.0 · Windows x64** — [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus](docs/11-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
 
-F2 avaa trackerin, F3 pianorullan ja F4 automaation. Voit piirtää VST3-soittimien, efektien ja mikserin säätöjä kappaleen aikajanalle. Ctrl+M avaa mikserin ja Ctrl+T raitavalikon. Käytössä on 1–32 VST3-raitaa, kaksi näkyvää nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata 0.1–0.4-projekteja. Tallenna ensimmäinen kokeilu eri nimellä. Nuotit käyttävät edelleen 0.4:n L4-muotoa. Käyrät tallentuvat projektin mukana.
+REC tai Ctrl+R tallentaa MIDI-soiton valitun raidan kuvioon. MIDI-valikosta valitset tulon, metronomin ja harjoituskierroksen. F2 avaa trackerin, F3 pianorullan ja F4 automaation. Voit piirtää VST3-soittimien, efektien ja mikserin säätöjä kappaleen aikajanalle. Ctrl+M avaa mikserin ja Ctrl+T raitavalikon. Käytössä on 1–32 VST3-raitaa, kaksi näkyvää nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata 0.1–0.5-projekteja. Tallenna ensimmäinen kokeilu eri nimellä. Nuotit käyttävät edelleen 0.4:n L4-muotoa. Käyrät tallentuvat projektin mukana.
 
 ## Ensimmäinen minuutti
 

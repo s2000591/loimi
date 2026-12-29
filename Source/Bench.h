@@ -83,19 +83,35 @@ struct Bench {
         edit->state.setProperty("loimiB",alternate,nullptr);
         // Keep the existing transport and the long note on lane 2.
     }
-    void connectMidi(int index=0){
+    bool connectMidi(int index=0,const String& deviceID={}){
+        bool routed=false,modified=false;
         for(auto& input:engine.getDeviceManager().getMidiInDevices()){
             if(input->getDeviceType()!=te::InputDevice::physicalMidiDevice) continue;
+            if(deviceID.isNotEmpty()&&input->getDeviceID()!=deviceID)continue;
             input->setEnabled(true);
             input->setMonitorMode(te::InputDevice::MonitorMode::on);
         }
         edit->getTransport().ensureContextAllocated();
         for(auto* input:edit->getAllInputDevices())
             if(input->getInputDevice().getDeviceType()==te::InputDevice::physicalMidiDevice) {
-                auto result=input->setTarget(te::getAudioTracks(*edit)[index]->itemID,true,&edit->getUndoManager(),0);
-                check(bool(result),"MIDI-reititys epäonnistui.");
+                auto id=te::getAudioTracks(*edit)[index]->itemID;
+                bool selected=deviceID.isEmpty()||input->getInputDevice().getDeviceID()==deviceID;
+                for(auto old:input->getTargets()){
+                    if(selected&&old==id)continue;
+                    auto result=input->removeTarget(old,&edit->getUndoManager());
+                    check(result.wasOk(),result.getErrorMessage());
+                    modified=true;
+                }
+                if(!selected)continue;
+                if(!input->getTargets().contains(id)){
+                    auto result=input->setTarget(id,true,&edit->getUndoManager(),0);
+                    check(bool(result),"MIDI-reititys epäonnistui.");
+                    modified=true;
+                }
+                routed=true;
             }
-        edit->restartPlayback();
+        if(modified)edit->restartPlayback();
+        return routed;
     }
     void save(const File& file) {
         for(auto* plugin:synth) plugin->flushPluginStateToValueTree();
