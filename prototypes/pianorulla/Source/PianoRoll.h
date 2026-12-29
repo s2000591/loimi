@@ -10,6 +10,13 @@ struct PianoRoll final:Component {
     Palette palette;
     static constexpr int statusHeight=32;
 
+    // ---- for the host, message thread only ----
+    // Local time of the pattern in pulses, or nothing when stopped.
+    void setPlayhead(std::optional<double> pulses){view.setPlayhead(pulses);}
+    // Call before changing the track, pattern or view: drops an unfinished drag, ends the preview.
+    void cancel(){palette.close();view.cancel();}
+    // Sound requests come from view.onPreviewStart and view.onPreviewStop.
+
     explicit PianoRoll(Document& doc):view(doc){
         addAndMakeVisible(view);addChildComponent(palette);
         auto add=[this](const String& text,int width,std::function<void()> action,std::optional<Tool> icon={}){
@@ -37,6 +44,7 @@ struct PianoRoll final:Component {
         add(tr("Sävel +"),70,[this,centre]{view.zoomPitch(1.25,centre().y);});
         add("Sovita",66,[this]{view.fit();});
 
+        addAndMakeVisible(follow);
         view.onChange=[this]{refresh();};
         view.onMessage=[this](String s){note=s;repaint();};
         view.onPalette=[this](Point<int> p){palette.open(p+view.getPosition(),view.tool,view.tuning);};
@@ -67,13 +75,14 @@ struct PianoRoll final:Component {
         auto r=getLocalBounds();
         r.removeFromTop(y+height+margin);r.removeFromBottom(statusHeight);
         view.setBounds(r);palette.setBounds(getLocalBounds());
+        follow.setBounds(getWidth()-statusReserve-followWidth,getHeight()-statusHeight,followWidth,statusHeight);
     }
     void paint(Graphics& g)override{
         g.fillAll(colour::ink);
         auto r=getLocalBounds().removeFromBottom(statusHeight);
         g.setColour(colour::panel);g.fillRect(r);
         g.setColour(colour::paper);g.setFont(15.f);
-        g.drawText(status(),r.reduced(12,0).withTrimmedRight(statusReserve),Justification::centredLeft,true);
+        g.drawText(status(),r.reduced(12,0).withTrimmedRight(statusReserve+followWidth),Justification::centredLeft,true);
     }
     int statusReserve=0;    // room for the host's own controls at the right end of the status line
     String status()const{
@@ -95,12 +104,15 @@ private:
     std::vector<size_t> gaps;
     std::vector<FlatButton*> toolButtons,gridButtons;
     FlatButton *undo=nullptr,*redo=nullptr,*duplicate=nullptr,*remove=nullptr;
+    static constexpr int followWidth=96;
+    FlatButton follow{"Seuranta",[this]{view.setFollow(!view.isFollowing());}};
     String note;
     void refresh(){
         note.clear();
         auto light=[](FlatButton* b,bool on){if(b->on!=on){b->on=on;b->repaint();}};
         for(size_t i=0;i<toolButtons.size();++i)light(toolButtons[i],tools[i]==view.tool);
         for(size_t i=0;i<gridButtons.size();++i)light(gridButtons[i],grids[i].second==view.grid);
+        light(&follow,view.isFollowing());
         undo->setEnabled(view.doc.canUndo());redo->setEnabled(view.doc.canRedo());
         duplicate->setEnabled(!view.selection.empty());remove->setEnabled(!view.selection.empty());
         repaint(getLocalBounds().removeFromBottom(statusHeight));

@@ -1,8 +1,8 @@
-# Pianorullan prototyyppi 0.1.0
+# Pianorullan prototyyppi 0.2.0
 
-Hiirellä käytettävä pianorulla [tehtävän 10](../../docs/10-pianorulla-prototyyppi.md) mukaan. Erillinen esikatseluohjelma, esimerkkikuvio muistissa. Ei ääntä, VST3:a eikä tallennusta.
+Hiirellä käytettävä pianorulla [tehtävän 10](../../docs/10-pianorulla-prototyyppi.md) mukaan. Versio 0.2.0 lisää soittokohdan ja esikuuntelupyynnöt (main-haaran `docs/14-pianorulla-toisto.md`). Erillinen esikatseluohjelma, esimerkkikuvio muistissa. Ei ääntä, VST3:a eikä tallennusta.
 
-![Pianorulla 1480 × 760](kuvat/pianorulla-1480x760.png)
+![Soittokohta ja seuranta](kuvat/soittokohta.png)
 
 ## Valmis ohjelma
 
@@ -36,6 +36,10 @@ Pelkät nuottioperaatiot voi testata ilman JUCEa valinnalla `-DPIANORULLA_CORE_O
 | Keskipainike, rulla, vierityspalkit | Näkymän siirto |
 | Aikaviivain | Vedä sivulle: vieritys. Vedä alas tai ylös: zoom. Rulla: zoom. |
 | Rulla koskettimien päällä | Sävelten zoom |
+| Koskettimet | Paina tai liu'uta: esikuuntelupyyntö. Myös piirto ja siirto pyytävät kuuntelua. |
+| Seuranta alareunassa | Näkymä seuraa soittokohtaa. Vedon aikana näkymä ei liiku. |
+| Soita alareunassa | Kokeiluohjelman kiertävä testikohdistin, 120 BPM, ei ääntä. Vieressä näkyy viimeisin kuuntelupyyntö. |
+| Esc | Peruu kesken olevan vedon |
 
 Siirto ja kopiointi liikkuvat ruudun askelin, joten ruudukon väliin soitettu nuotti säilyttää poikkeamansa. Sävelten nimet ovat samat kuin trackerissa: keski-C on C-5.
 
@@ -54,6 +58,30 @@ Siirto ja kopiointi liikkuvat ruudun askelin, joten ruudukon väliin soitettu nu
 
 `PianoRoll` on upotettava komponentti. Se lukee ja muuttaa dataa vain `Document`-rajapinnan kautta. Veto näkyy luonnoksena, ja valmis muutos annetaan yhtenä `Edit`-toimenpiteenä (nuotit ennen ja jälkeen).
 
+## Kytkentä isäntään
+
+Kaikki kutsut tehdään viestiketjussa. Isännän pitää elää pidempään kuin editorin.
+
+```cpp
+loimi::roll::PianoRoll roll(document);              // oma Document-toteutus
+
+roll.view.onPreviewStart = [&](int pitch, int velocity) { synth.guideNoteOn(pitch, velocity); };
+roll.view.onPreviewStop  = [&] { synth.guideNoteOff(); };
+
+// Ajastimessa: paikallinen aika pulsseina, 960 / neljäsosa. Isäntä laskee kierron.
+if (transport.isPlaying()) roll.setPlayhead(std::fmod(songPulses - patternStart, patternLength));
+else                       roll.setPlayhead({});    // piilottaa viivan
+
+// Ennen raidan, kuvion tai näkymän vaihtoa: keskeneräinen veto hylätään ja kuuntelu päättyy.
+roll.cancel();
+```
+
+- Jokaista `onPreviewStart`-kutsua seuraa yksi `onPreviewStop` ennen seuraavaa alkua. Vain yksi nuotti kuuluu kerrallaan.
+- Näkymän tai sen isännän piilotus ja irrotus peruvat vedon. Kohdistuksen kadotessa kuuntelu päättyy, mutta veto jatkuu. Editorin tuhoaminen lähettää tarvittaessa lopun.
+- Keskeytyksen jälkeen sama painallus pysyy hiljaa. Seuraava painallus soi taas.
+- `setPlayhead` ei muuta valintaa eikä nuotteja eikä kutsu `Document::apply`-toimintoa.
+- Seurannan voi asettaa kutsulla `roll.view.setFollow(bool)`.
+
 ## Testitulokset 29.12.2026
 
 Linux x64, GCC 13.3 ja Windows x64, Visual Studio 2022 ([koonti](https://github.com/s2000591/loimi/actions/runs/52499301782)). JUCE 9.0.8 (`f01dd34`), Release.
@@ -62,8 +90,10 @@ Linux x64, GCC 13.3 ja Windows x64, Visual Studio 2022 ([koonti](https://github.
 | --- | --- |
 | core | Kopio 257 → 1217 kestolla 513, siirto 257 → 497, reunat, ryhmän rajat, kumoaminen |
 | view | Tehtävän työnkulku simuloiduilla hiiritapahtumilla: paletti myös nurkissa, kolmen nuotin piirto, venytys molemmista reunoista, siirto, kopio, voimakkuus, vapaa ajoitus, kumi, kumoa ja tee uudelleen. Ruudukko ja zoom eivät muuta nuotteja. |
-| Oikea osoitin (xdotool), vain Linux | Paletti vedolla, piirto, kumi, venytys ja näkymän siirto toimivat avatussa ikkunassa. |
-| Koot | Kuvat 1480 × 760 ja 2700 × 1060 tarkistettu silmämääräisesti |
+| view, toisto | Valeisäntä kirjaa kutsut: koskettimet, piirto, sivuttais- ja pystysiirto, ryhmä, kopio ja hiljaiset toiminnot. Keskeytykset: isännän peruutus, Esc, kohdistus, piilotus, irrotus, kadonnut vapautus ja sulkeminen. Joka kohdassa auki jäi 0 nuottia. |
+| view, soittokohta | Kolme kierrosta, paluu alkuun, pysäytys, seuranta päällä ja pois, ei vieritystä vedon aikana. 257 / 513 säilyy, ei kumottavia muutoksia. |
+| Oikea osoitin (xdotool), vain Linux | Paletti vedolla, piirto, kumi, venytys ja näkymän siirto toimivat avatussa ikkunassa. Samoin testikohdistin, seuranta ja koskettimen vapautus ikkunan ulkopuolella. |
+| Koot | Kuvat 1120 × 500, 1480 × 760 ja 2700 × 1060 tarkistettu silmämääräisesti |
 
 **Testaamatta:** 125 %:n skaalaus ja käyttötuntuma oikealla hiirellä.
 
@@ -75,6 +105,7 @@ Kokeiltavissa säädöistä:
 2. Jääkö kopiotyökalu päälle kopioinnin jälkeen?
 3. Pitäisikö kynän muokata olemassa olevaa nuottia vai aina piirtää uusi?
 4. Vierittääkö vai zoomaako rulla nuottien päällä?
+   Seuraako näkymä sivu kerrallaan vai viiva keskellä? Soiko nuotti jo napautuksesta?
 
 Päätettävä ennen F3-integraatiota:
 

@@ -10,6 +10,7 @@ struct Tuning {
     int grip=9,outerGrip=5,threshold=4;
     int drawOnNote=0,drawLength=0,resizeSnap=0,afterCopy=0;
     int wheel=0,velocityGroup=1,velocityHeight=120,noteNames=1;
+    int followMode=0,tapPreview=0;
 
     struct Field {
         const char *key,*title;
@@ -33,6 +34,8 @@ struct Tuning {
             {"velocityGroup","Voimakkuus valituille",&Tuning::velocityGroup,0,1,{"Vain osuma","Kaikki yhdessä"}},
             {"velocityHeight","Voimakkuuskaista, px",&Tuning::velocityHeight,60,260,{}},
             {"noteNames","Nimet nuoteissa",&Tuning::noteNames,0,1,{"Ei","Kyllä"}},
+            {"followMode","Seuranta",&Tuning::followMode,0,1,{"Sivu kerrallaan","Viiva keskellä"}},
+            {"tapPreview","Nuotin napautus",&Tuning::tapPreview,0,1,{"Hiljaa","Soi"}},
         };
         return all;
     }

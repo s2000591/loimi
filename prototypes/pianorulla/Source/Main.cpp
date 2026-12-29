@@ -54,12 +54,24 @@ private:
     }
 };
 
-struct Preview final:Component {
+struct Preview final:Component,private Timer {
     MemoryDocument doc;
     PianoRoll editor{doc};
     std::unique_ptr<Settings> settings;
     File file;
     FlatButton toggle{tr("Säädöt"),[this]{show(!settings->isVisible());}};
+    // Stands in for the transport: 120 BPM around the pattern.
+    FlatButton play{"Soita",[this]{setPlaying(!isTimerRunning());}};
+    Label heard;
+    double startedAt=0;
+    void setPlaying(bool on){
+        if(on){startedAt=Time::getMillisecondCounterHiRes();startTimerHz(60);timerCallback();}
+        else{stopTimer();editor.setPlayhead({});}
+        play.on=on;play.setName(on?tr("Pysäytä"):String("Soita"));play.repaint();
+    }
+    void timerCallback()override{
+        editor.setPlayhead(std::fmod((Time::getMillisecondCounterHiRes()-startedAt)*2*beat/1000.,double(doc.length())));
+    }
     explicit Preview(File f={}):file(std::move(f)){
         fillExample(doc);
         const auto tuning=file.existsAsFile()?Tuning::fromJson(file.loadFileAsString()):Tuning{};
@@ -69,7 +81,15 @@ struct Preview final:Component {
             if(file!=File{}){file.getParentDirectory().createDirectory();file.replaceWithText(t.toJson());}
         };
         addAndMakeVisible(editor);addChildComponent(*settings);addAndMakeVisible(toggle);
-        editor.statusReserve=100;editor.setTuning(tuning);
+        addAndMakeVisible(play);addAndMakeVisible(heard);
+        heard.setFont(FontOptions(15.f));heard.setColour(Label::textColourId,colour::mint);
+        heard.setInterceptsMouseClicks(false,false);
+        editor.view.onPreviewStart=[this](int pitch,int velocity){
+            heard.setText("Kuuntelu  "+String(editor.view.scale.name(pitch))+" / "+String(velocity),dontSendNotification);
+        };
+        editor.view.onPreviewStop=[this]{heard.setText("Kuuntelu  -",dontSendNotification);};
+        editor.view.onPreviewStop();
+        editor.statusReserve=92+88+160;editor.setTuning(tuning);
         setSize(1480,760);editor.view.fit();
     }
     void show(bool on){settings->setVisible(on);toggle.on=on;resized();repaint();}
@@ -77,7 +97,10 @@ struct Preview final:Component {
         auto r=getLocalBounds();
         if(settings->isVisible())settings->setBounds(r.removeFromRight(400));
         editor.setBounds(r);
-        toggle.setBounds(r.getRight()-92,r.getBottom()-PianoRoll::statusHeight,92,PianoRoll::statusHeight);
+        auto base=r.removeFromBottom(PianoRoll::statusHeight);
+        toggle.setBounds(base.removeFromRight(92));
+        play.setBounds(base.removeFromRight(88).withTrimmedRight(4));
+        heard.setBounds(base.removeFromRight(160));
     }
 };
 

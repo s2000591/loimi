@@ -2,28 +2,11 @@
 // Plays the work flow of docs/10 with mouse events only, then writes pictures of it.
 #pragma once
 #include "../Source/PianoRoll.h"
+#include "Mouse.h"
+#include "PlaybackTest.h"
 #include <iostream>
 
 namespace loimi::roll {
-struct Mouse {
-    Component* target;
-    Point<float> at,pressed;
-    int button=ModifierKeys::leftButtonModifier;
-    MouseEvent event(bool moved)const{
-        const auto now=Time::getCurrentTime();
-        return {Desktop::getInstance().getMainMouseSource(),at,ModifierKeys(button),MouseInputSource::defaultPressure,
-            MouseInputSource::defaultOrientation,MouseInputSource::defaultRotation,MouseInputSource::defaultTiltX,
-            MouseInputSource::defaultTiltY,target,target,now,pressed,now,1,moved};
-    }
-    void down(Point<float> p,int b=ModifierKeys::leftButtonModifier){button=b;at=pressed=p;target->mouseDown(event(false));}
-    void move(Point<float> p){
-        const auto start=at;
-        for(int i=1;i<=8;++i){at=start+(p-start)*(i/8.f);target->mouseDrag(event(true));}
-    }
-    void up(){target->mouseUp(event(at!=pressed));}
-    void drag(Point<float> a,Point<float> b){down(a);move(b);up();}
-    void click(Point<float> p){down(p);up();}
-};
 template<class Preview> int viewTest(const File& dir){
     dir.createDirectory();
     String log;
@@ -152,6 +135,7 @@ template<class Preview> int viewTest(const File& dir){
             const auto back=Tuning::fromJson(t.toJson());
             check(back.grip==13&&back.paletteShape==1&&Tuning::fromJson("{\"grip\":999}").grip==20,"settings file");
         }
+        playbackTest<Preview>(check,picture);
         log<<"View OK"<<newLine;
     }catch(const std::exception& e){log<<e.what()<<newLine;result=1;}
     dir.getChildFile("test.log").replaceWithText(log);

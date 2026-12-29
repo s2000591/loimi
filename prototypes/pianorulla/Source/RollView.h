@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The note area, ruler, keys and velocity lane. Reads the document and gives it finished edits.
-// Sections: view state / coordinates / gestures / mouse / painting.
+// Sections: view state / playhead / preview / coordinates / gestures / painting.
 #pragma once
 #include "Core.h"
 #include "Look.h"
@@ -8,7 +8,7 @@
 #include <set>
 
 namespace loimi::roll {
-struct RollView final:Component,private ScrollBar::Listener {
+struct RollView final:Component,private ScrollBar::Listener,private FocusChangeListener {
     Document& doc;
     Tuning tuning;
     Scale scale;
@@ -19,11 +19,21 @@ struct RollView final:Component,private ScrollBar::Listener {
     std::function<void(Point<int>)> onPalette,onPaletteDrag,onPaletteRelease;
     std::function<void(String)> onMessage;
 
+    // Requests to hear a note. The host makes the sound. Every start is followed by one stop.
+    std::function<void(int pitch,int velocity)> onPreviewStart;
+    std::function<void()> onPreviewStop;
+
     explicit RollView(Document& d):doc(d){
+        Desktop::getInstance().addFocusChangeListener(this);
         setWantsKeyboardFocus(true);
         for(auto* b:{&across,&down}){addAndMakeVisible(*b);b->setAutoHide(false);b->addListener(this);}
         across.setColour(ScrollBar::thumbColourId,colour::barLine);
         down.setColour(ScrollBar::thumbColourId,colour::barLine);
+    }
+
+    ~RollView()override{
+        Desktop::getInstance().removeFocusChangeListener(this);
+        stopPreview();
     }
 
     // ---- view state -------------------------------------------------------------------------
@@ -51,7 +61,7 @@ struct RollView final:Component,private ScrollBar::Listener {
             for(auto& n:notes){low=std::min(low,n.pitch);high=std::max(high,n.pitch);end=std::max(end,n.end());}
         }
         beatWidth=jlimit(12.,1200.,double(roll.getWidth()-12)*beat/end);
-        rowHeight=jlimit(8.,28.,double(roll.getHeight())/(high-low+5));
+        rowHeight=jlimit(14.,28.,double(roll.getHeight())/(high-low+5));
         left=0;top=(scale.rows-1-(low+high)/2.+.5)*rowHeight-roll.getHeight()/2.;scrolled();
     }
     void undo(){finishGesture();doc.undo();selectChanged();}
@@ -70,6 +80,33 @@ struct RollView final:Component,private ScrollBar::Listener {
         commitCopy(moveNotes(source,distance,0,doc.length(),scale.rows));
         reveal();
     }
+
+    // ---- playhead ---------------------------------------------------------------------------
+    // Local time in pulses, or nothing when stopped. The host has already wrapped the loop.
+    // Message thread only. Only ever changes what is shown.
+    void setPlayhead(std::optional<double> pulses){
+        if(pulses==playhead)return;
+        repaintPlayhead();playhead=pulses;
+        if(!followPlayhead())repaintPlayhead();
+    }
+    std::optional<double> getPlayhead()const{return playhead;}
+    void setFollow(bool on){follow=on;followPlayhead();changed();}
+    bool isFollowing()const{return follow;}
+
+    // ---- preview ----------------------------------------------------------------------------
+    std::optional<int> previewing()const{return sounding;}
+    // Drops an unfinished drag without an edit and ends the preview. Safe to call at any time.
+    void cancel(){
+        stopPreview();
+        if(drag==Drag::none)return;
+        drag=Drag::none;draft={};prune();
+        setMouseCursor(toolCursor(tool));changed();
+    }
+    bool keyPressed(const KeyPress& k)override{
+        if(!k.isKeyCode(KeyPress::escapeKey)||drag==Drag::none)return false;
+        cancel();return true;
+    }
+    void focusLost(FocusChangeType)override{hushPreview();}
 
     // ---- coordinates ------------------------------------------------------------------------
     static constexpr int keysWidth=64,rulerHeight=30,bar=16;
@@ -125,7 +162,7 @@ struct RollView final:Component,private ScrollBar::Listener {
 
     // ---- gestures ---------------------------------------------------------------------------
     // A drag never touches the document. It fills "draft", which becomes one edit on release.
-    enum class Drag{none,wait,marquee,move,copy,left,right,draw,erase,velocity,pan,ruler,palette};
+    enum class Drag{none,wait,marquee,move,copy,left,right,draw,erase,velocity,pan,ruler,palette,keys};
     Drag drag=Drag::none;
     Edit draft;
 
@@ -142,7 +179,8 @@ struct RollView final:Component,private ScrollBar::Listener {
     }
 
     void mouseDown(const MouseEvent& e)override{
-        if(drag!=Drag::none)return;
+        if(drag!=Drag::none)cancel();       // the release of the previous press never arrived
+        hushed=false;
         const auto p=e.getPosition();
         from=last=now=e.position;fromTime=timeAt(from.x);fromPitch=pitchAt(from.y);
         fromLeft=left;fromTop=top;fromBeat=beatWidth;crossed=false;draft={};clicked={};
@@ -152,6 +190,7 @@ struct RollView final:Component,private ScrollBar::Listener {
             return;
         }
         if(ruler.contains(p))drag=Drag::ruler;
+        else if(keys.contains(p)){drag=Drag::keys;previewKey();}
         else if(lane.contains(p))startVelocity();
         else if(roll.contains(p))startNotes(e.mods.isShiftDown());
         changed();
@@ -159,6 +198,7 @@ struct RollView final:Component,private ScrollBar::Listener {
     void mouseDrag(const MouseEvent& e)override{
         now=e.position;
         if(drag==Drag::none)return;
+        if(drag==Drag::keys){previewKey();return;}
         if(!crossed&&now.getDistanceFrom(from)<tuning.threshold)return;
         crossed=true;
         if(drag==Drag::wait)drag=pending;
@@ -166,7 +206,7 @@ struct RollView final:Component,private ScrollBar::Listener {
         const auto dt=[&](int g){return roundTo(roundToInt(timeAt(now.x)-fromTime),g);};
         const int dp=pitchAt(now.y)-fromPitch;
         switch(drag){
-            case Drag::none:case Drag::wait:break;
+            case Drag::none:case Drag::wait:case Drag::keys:break;
             case Drag::palette:if(onPaletteDrag)onPaletteDrag(e.getPosition());return;
             case Drag::pan:left=fromLeft-(now.x-from.x);top=fromTop-(now.y-from.y);scrolled();return;
             case Drag::ruler:
@@ -174,9 +214,11 @@ struct RollView final:Component,private ScrollBar::Listener {
                 beatWidth=jlimit(12.,1200.,fromBeat*std::exp2((now.y-from.y)/80.));
                 left=fromTime*beatWidth/beat-(now.x-roll.getX());scrolled();return;
             case Drag::marquee:dragMarquee();break;
-            case Drag::move:draft.after=moveNotes(origin,dt(grid),dp,doc.length(),scale.rows);break;
-            case Drag::copy:
-                draft.after=moveNotes(origin,dt(grid),dp,doc.length(),scale.rows);break;
+            case Drag::move:case Drag::copy:
+                draft.after=moveNotes(origin,dt(grid),dp,doc.length(),scale.rows);
+                // Of a group only the grabbed note is heard.
+                for(auto& n:draft.after)if(n.id==grabbed)preview(n);
+                break;
             case Drag::left:case Drag::right:dragEdge(dt(1));break;
             case Drag::draw:dragDraw();break;
             case Drag::erase:eraseAlong(last,now);break;
@@ -191,6 +233,7 @@ struct RollView final:Component,private ScrollBar::Listener {
     }
     void finishGesture(){
         const auto done=drag;
+        stopPreview();
         drag=Drag::none;
         auto edit=std::move(draft);draft={};
         switch(done){
@@ -256,7 +299,7 @@ struct RollView final:Component,private ScrollBar::Listener {
         auto side=r.removeFromRight(bar);
         auto base=r.removeFromBottom(bar);
         ruler=r.removeFromTop(rulerHeight);ruler.removeFromLeft(keysWidth);
-        lane=r.removeFromBottom(std::min(tuning.velocityHeight,r.getHeight()/2));lane.removeFromLeft(keysWidth);
+        lane=r.removeFromBottom(std::min(tuning.velocityHeight,r.getHeight()*3/10));lane.removeFromLeft(keysWidth);
         r.removeFromBottom(4);
         keys=r.removeFromLeft(keysWidth);roll=r;
         down.setBounds(side.withTop(roll.getY()).withBottom(roll.getBottom()));
@@ -273,9 +316,70 @@ struct RollView final:Component,private ScrollBar::Listener {
             }}
         {Graphics::ScopedSaveState s(g);g.reduceClipRegion(keys);paintKeys(g);}
         {Graphics::ScopedSaveState s(g);g.reduceClipRegion(ruler);paintRuler(g);}
-        paintLane(g);
+        paintLane(g);paintPlayhead(g);
     }
 private:
+    std::optional<double> playhead;
+    bool follow=true;
+    std::optional<int> sounding;
+    bool hushed=false;                      // interrupted: silent until the next press
+    std::uint64_t grabbed=0;
+
+    // Tells when this view or anything around it is hidden or taken off the screen.
+    struct Watcher final:ComponentMovementWatcher {
+        RollView& view;
+        explicit Watcher(RollView& v):ComponentMovementWatcher(&v),view(v){}
+        void componentMovedOrResized(bool,bool)override{}
+        void componentPeerChanged()override{view.cancel();}
+        void componentVisibilityChanged()override{if(!view.isShowing())view.cancel();}
+        using ComponentMovementWatcher::componentMovedOrResized;
+        using ComponentMovementWatcher::componentVisibilityChanged;
+    };
+    Watcher watcher{*this};
+    void globalFocusChanged(Component* now)override{if(now!=this)hushPreview();}
+
+    void preview(const Note& n){
+        if(hushed||sounding==n.pitch)return;
+        stopPreview();
+        sounding=n.pitch;repaint(keys);
+        if(onPreviewStart)onPreviewStart(n.pitch,n.velocity);
+    }
+    void stopPreview(){
+        if(!sounding)return;
+        sounding.reset();repaint(keys);
+        if(onPreviewStop)onPreviewStop();
+    }
+    void hushPreview(){if(sounding){hushed=true;stopPreview();}}
+    void previewKey(){
+        Note n;n.velocity=drawnVelocity;
+        n.pitch=pitchAt(jlimit(float(keys.getY()),float(keys.getBottom()-1),now.y));
+        preview(n);
+    }
+
+    void repaintPlayhead(){
+        if(playhead)repaint(juce::Rectangle<int>(roundToInt(xOf(*playhead))-8,ruler.getY(),17,lane.getBottom()-ruler.getY()));
+    }
+    // True if the view moved. Never moves under the user's hand.
+    bool followPlayhead(){
+        if(!follow||!playhead||roll.isEmpty()||drag!=Drag::none||across.isMouseButtonDown(true)||down.isMouseButtonDown(true))return false;
+        const double x=xOf(*playhead),old=left;
+        if(tuning.followMode==1)left+=x-roll.getCentreX();
+        else if(x<roll.getX()||x>=roll.getRight()-12)left+=x-roll.getX()-24;
+        else return false;
+        scrolled();
+        return left!=old;
+    }
+    void paintPlayhead(Graphics& g)const{
+        if(!playhead)return;
+        const float x=float(xOf(*playhead));
+        Graphics::ScopedSaveState s(g);
+        g.reduceClipRegion(ruler.withBottom(lane.getBottom()));
+        const float y=float(ruler.getY()),h=float(lane.getBottom()-ruler.getY());
+        g.setColour(colour::ink.withAlpha(.6f));g.fillRect(x-2,y,4.f,h);
+        g.setColour(colour::paper);g.fillRect(x-1,y,2.f,h);
+        Path mark;mark.addTriangle(x-7,y,x+7,y,x,y+10);g.fillPath(mark);
+    }
+
     Point<float> from,last,now;
     double fromTime=0,fromLeft=0,fromTop=0,fromBeat=0;
     int fromPitch=0,drawnLength=0,drawnVelocity=100;
@@ -315,6 +419,7 @@ private:
             selection=marqueeBase;marquee={from,from};drag=Drag::marquee;return;
         }
         const auto id=clicked.note.id;
+        grabbed=id;
         if(shift){
             if(selection.erase(id)){drag=Drag::none;return;}
             selection.insert(id);
@@ -324,6 +429,7 @@ private:
             clicked.zone==Zone::right?Drag::right:Drag::move;
         if(pending!=Drag::copy)draft.before=draft.after=origin;
         drag=Drag::wait;
+        if(tuning.tapPreview==1&&(pending==Drag::move||pending==Drag::copy))preview(clicked.note);
         if(shift)clicked={};
     }
     void startDraw(){
@@ -333,6 +439,7 @@ private:
         n.id=doc.nextId();n.start=std::max(0,floorTo(t,grid));n.pitch=fromPitch;n.velocity=drawnVelocity;
         n.length=tuning.drawLength==1&&drawnLength>0?drawnLength:grid>1?grid:trackerRow;
         draft={"Piirto",{},{n}};selection={n.id};drag=Drag::draw;
+        preview(n);
     }
     void dragDraw(){
         auto& n=draft.after[0];
@@ -492,7 +599,7 @@ private:
     void paintKeys(Graphics& g)const{
         for(int p=pitchAt(roll.getBottom());p<=pitchAt(roll.getY());++p){
             const auto r=juce::Rectangle<float>(float(keys.getX()),float(yOf(p)),float(keys.getWidth()-2),float(rowHeight));
-            const bool here=hover.zone!=Zone::none&&hover.note.pitch==p;
+            const bool here=sounding?*sounding==p:hover.zone!=Zone::none&&hover.note.pitch==p;
             g.setColour(here?colour::mint:scale.isDark(p)?colour::ink:colour::button);
             g.fillRect(r.withTrimmedBottom(1));
             if(rowHeight<14&&!scale.isRoot(p))continue;
