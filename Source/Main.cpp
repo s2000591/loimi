@@ -184,7 +184,7 @@ struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
     const String getApplicationName()override{return "Loimi";}
-    const String getApplicationVersion()override{return "0.2.0";}
+    const String getApplicationVersion()override{return "0.3.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
         const bool testing=args.contains("--editor-test")||args.contains("--check")||args.contains("--reload");
@@ -192,7 +192,7 @@ struct App final: JUCEApplication {
         if(!testing){win=std::make_unique<Window>(*engine,args.contains("--bench"));return;}
         std::ofstream log("test.log",std::ios::app);
         try {
-            if(args.contains("--editor-test"))tracker::editorTest(*engine,File(args[1]),File::getCurrentWorkingDirectory(),log);
+            if(args.contains("--editor-test"))tracker::editorTest(*engine,File(args[1]),File(args[2]),File::getCurrentWorkingDirectory(),log);
             else test(*engine,File(args[1]),File::getCurrentWorkingDirectory(),args.contains("--reload"),log);
             log<<"OK"<<std::endl;
         }catch(const std::exception& e){log<<e.what()<<std::endl;setApplicationReturnValue(1);}

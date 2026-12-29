@@ -7,7 +7,7 @@ namespace loimi::tracker {
 inline std::string storeGrid(Grid& g){
     g.commit();
     std::ostringstream s;
-    s<<"L2 "<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    s<<"L3 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
     for(const auto& section:g.order){
         s<<' '<<section.length;
         for(int id:section.ids)s<<' '<<id;
@@ -33,6 +33,11 @@ inline Grid readGrid(const std::string& data){
     auto cell=[&]{return Cell{value(cut,119),value(0,64)};};
     std::string version;input>>version;
     if(version=="L1")g.song.length=value(1,capacity);
+    else if(version=="L3"){
+        int n=value(1,maxTracks);
+        g.bank.resize(n);
+        g.song.data.resize(g.width());
+    }
     else if(version!="L2")throw std::runtime_error("Unknown Loimi version");
     g.song.bpm=value(30,300);g.step=value(0,9);g.octave=value(0,7);
     if(version=="L1"){
@@ -42,10 +47,11 @@ inline Grid readGrid(const std::string& data){
         g.part=value(0,maxParts-1);
         g.order.resize(value(g.part+1,maxParts));
         for(auto& section:g.order){
+            section.ids.resize(g.count());
             section.length=value(1,capacity);
             for(auto& id:section.ids)id=value(0,maxParts-1);
         }
-        for(int t=0;t<tracks;t++){
+        for(int t=0;t<g.count();t++){
             auto& row=g.bank[t];
             row.resize(value(1,maxParts));
             for(auto& ptr:row){

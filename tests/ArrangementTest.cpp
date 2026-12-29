@@ -36,5 +36,19 @@ int main(){
     }
     g.selectPart(1);g.move(0,17);g.put({70});REQUIRE(g.song.data[0][1].note==70);
     g.selectAll();g.transpose(1);REQUIRE(g.song.data[0][1].note==71);
+    REQUIRE(readGrid("L2 "+s.substr(5)).timeline(2)==loaded.timeline(2));
+    Grid mix;
+    mix.resizeTracks();mix.move(8,3);mix.put({73});mix.insertPart(false);
+    mix.fork(4,false);mix.move(8,3);mix.put({61});mix.commit();
+    auto melody=mix.timeline(4);
+    mix.resizeTracks(2);
+    REQUIRE(mix.count()==4&&mix.timeline(3)==melody&&mix.cursor.x==6&&mix.past.empty());
+    while(mix.count()<maxTracks)mix.resizeTracks();
+    mix.resizeTracks();REQUIRE(mix.count()==maxTracks);
+    mix.move(1000,0);REQUIRE(mix.cursor.x==maxTracks*voices-1);
+    REQUIRE(readGrid(storeGrid(mix)).timeline(3)==melody);
+    while(mix.count()>1)mix.resizeTracks(0);
+    mix.resizeTracks(0);mix.selectAll();
+    REQUIRE(mix.count()==1&&mix.cursor.x==1&&readGrid(storeGrid(mix)).width()==2);
     std::cout<<"Arrangement OK\n";
 }

@@ -26,18 +26,18 @@ struct Bench {
 
     explicit Bench(te::Engine& e): engine(e) {}
 
-    juce::PluginDescription inspect(const File& path) {
+    juce::PluginDescription inspect(const File& path,bool instrument=true) {
         auto& pm=engine.getPluginManager();
         for(auto* format:pm.pluginFormatManager.getFormats()) {
             if(format->getName()!="VST3") continue;
             juce::OwnedArray<juce::PluginDescription> found;
             format->findAllTypesForFile(found,path.getFullPathName());
-            for(auto* d:found) if(d->isInstrument) {
+            for(auto* d:found) if(d->isInstrument==instrument) {
                 pm.knownPluginList.addType(*d);
                 return *d;
             }
         }
-        throw std::runtime_error("VST3-instrumenttia ei löytynyt.");
+        throw std::runtime_error(instrument?"VST3-instrumenttia ei löytynyt.":"VST3-efektiä ei löytynyt.");
     }
     void start(const File& path,const File& work) {
         const auto description=inspect(path);

@@ -2,7 +2,7 @@
 #pragma once
 #include "../Source/TrackerView.h"
 namespace loimi::tracker {
-inline void editorTest(te::Engine& engine,const File& vst,const File& dir,std::ostream& log){
+inline void editorTest(te::Engine& engine,const File& vst,const File& effect,const File& dir,std::ostream& log){
     const auto file=dir.getChildFile("test.loimi");
     {
         View view(engine);
@@ -50,6 +50,44 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& dir,std::o
     loaded.render(wav);
     validateWav(wav,log);
     log<<"Editor VST3 render OK"<<std::endl;
+    loaded.resizeTracks();loaded.resizeTracks();loaded.resizeTracks(2);
+    check(loaded.grid.count()==5&&loaded.plugins[0],"insert/delete track");
+    loaded.install(0,effect,false);
+    loaded.install(0,effect,false);
+    loaded.install(-1,effect,false);
+    auto* bypass=loaded.effects(0).at(0);
+    bypass->setEnabled(false);
+    loaded.swapEffects(0,0,1);
+    check(loaded.effects(0).at(1)==bypass,"insert order");
+    loaded.fader(1)->setVolumeDb(-12.f);loaded.fader(1)->setPan(.5f);
+    loaded.track(1).setMute(true);
+    loaded.track(0).setSolo(true);
+    auto mixed=dir.getChildFile("mixed.loimi");
+    loaded.save(mixed);
+    Session recalled(engine);
+    recalled.restore(mixed);
+    check(recalled.grid.count()==5&&recalled.plugins[0]&&recalled.effects(0).size()==2&&
+          recalled.effects(-1).size()==1&&!recalled.effects(0).at(1)->isEnabled(),"insert recall");
+    check(std::abs(recalled.fader(1)->getVolumeDb()+12)<.1f&&std::abs(recalled.fader(1)->getPan()-.5f)<.01f
+          &&recalled.track(1).isMuted(false)&&recalled.track(0).isSolo(false),"mixer recall");
+    auto wet=dir.getChildFile("wet.wav");
+    recalled.render(wet);
+    auto rms=[](const File& path){
+        juce::WavAudioFormat format;
+        std::unique_ptr<juce::AudioFormatReader> r(format.createReaderFor(path.createInputStream().release(),true));
+        juce::AudioBuffer<float> data(2,144000);
+        check(r&&r->read(&data,0,data.getNumSamples(),48000,true,true),"read mixer wav");
+        return data.getRMSLevel(0,0,data.getNumSamples());
+    };
+    float ratio=rms(wet)/rms(wav);
+    log<<"Mixer wet/dry RMS "<<ratio<<std::endl;
+    check(ratio>.21f&&ratio<.29f,"two active half-gain inserts plus one bypassed");
+    bool modified=false;
+    Mixer panel(recalled,modified,0);
+    panel.strips.front()->volume.setValue(.5,sendNotificationSync);
+    check(modified&&std::abs(recalled.fader(0)->getSliderPos()-.5f)<.001f,"volume binding");
+    panel.page=1;panel.refresh();
+    check(panel.strips.size()==2&&panel.strips.back()->index==-1,"master on last page");
     Session ordered(engine);
     ordered.restore(dir.getChildFile("order.loimi"));
     auto& song=ordered.grid;
