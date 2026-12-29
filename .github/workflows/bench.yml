@@ -11,16 +11,21 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - run: ./Dependencies.ps1
+      - run: ./Build.ps1 -QuickTest
       - uses: actions/checkout@v4
         with:
           repository: s2000591/muuntaja
           ref: 9247c9bd0c18d14de2399121cdecd029a0f70f92
           path: vendor/muuntaja
           persist-credentials: false
-      - run: cmake -S . -B build -A x64
-      - run: cmake --build build --config Release --parallel 3
-      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: ./Build.ps1 -NoLaunch
+      - name: Verify incremental build
+        run: |
+          ./Build.ps1 -QuickTest
+          $timer = [Diagnostics.Stopwatch]::StartNew()
+          cmake --build build --config Release --parallel 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host ("Incremental build: {0:n1} s" -f $timer.Elapsed.TotalSeconds)
       - if: always()
         run: if (Test-Path build/test.log) { Get-Content build/test.log }
       - name: Package source and Windows executable
