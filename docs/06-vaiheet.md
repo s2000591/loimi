@@ -2,6 +2,29 @@
 
 [Loimi](../README.md) · Vaiheen 0 [ensimmäinen Windows-koe](08-koepenkki.md) on ajettu. Keskeneräiset kokonaisuudet on jätetty avoimiksi. Siirry eteenpäin, kun edellisen vaiheen ydinkoe onnistuu.
 
+## Versiojärjestys
+
+| Versio | Painopiste |
+| --- | --- |
+| 0.3 | Mikseri, VST3-efektiketjut ja muuttuva raitamäärä |
+| 0.4 | Trackerin ja pianorullan yhteiskäyttö |
+| 0.5 | Automaatio |
+| 0.6 | MIDI-koskettimisto ja reaaliaikainen äänitys |
+| 0.7 | Audioraidat |
+| **0.7.5** | **Käyttöliittymäremontti** |
+| 0.8 | Mikrotonaalisuus ja kokeellisten sekvensserien integraatio |
+
+### 0.7.5 · Käyttöliittymäremontti
+
+Kerää versioiden 0.3–0.7 aikana havaintoja oikeiden kappaleiden tekemisestä. Korjaa työskentelyn estävät ongelmat heti. Tee laajempi uudistus, kun audioraidat ovat käytössä ja ennen 0.8:n laajennuksia.
+
+- [ ] Kokeile samaa kappaletta trackerissa, pianorullassa ja sovituksessa. Säilytä raita, valinta ja toistokohta näkymää vaihdettaessa. Tarkista myös audioraidan ja automaation yhteiskäyttö.
+- [ ] Tarkista tekstin luettavuus ja säätimien koko 17 tuuman läppärillä (1920 × 1080, 125 %). Testaa pianorullan työkalut pelkällä hiirellä.
+- [ ] Pidä 34 tuuman näytöllä (1440 pikseliä korkea) VST3-ikkuna, mikseri ja editori yhtä aikaa näkyvissä. Kokeile ikkunoiden siirtoa eri skaalausten välillä.
+- [ ] Testaa soittimen ja efektin lisääminen ilman ohjeita sekä trackerin näppäimistökäyttö. Katso [näyttökokeet](02-naytot.md).
+
+Alla olevat hyväksymiskokeet on ryhmitelty työnkulun mukaan. Versiojärjestys määrittää toteutuksen ajankohdan.
+
 ## 0 · Moottorin koepenkki
 
 - [x] Valitse yhteensopiva Tracktion Engine ja sen JUCE, lukitse tarkat commitit, kirjaa lisenssit ja toista puhdas Windows x64 -käännös. Ratkaise julkisen koodin lisensointi ennen riippuvuuksia sisältävää julkaisua.
