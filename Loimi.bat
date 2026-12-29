@@ -2,8 +2,9 @@
 setlocal EnableExtensions DisableDelayedExpansion
 rem SPDX-License-Identifier: GPL-3.0-or-later
 title Loimi - paivitys ja kaannos
-set "ROOT=%USERPROFILE%\Loimi-dev"
-if exist "%~dp0.git" if exist "%~dp0Build.ps1" set "ROOT=%~dp0."
+set "ROOT=C:\dev\loimi"
+if /I "%~1"=="local" if exist "%~dp0.git" if exist "%~dp0Build.ps1" set "ROOT=%~dp0."
+if /I "%~1"=="test" if exist "%~dp0.git" if exist "%~dp0Build.ps1" set "ROOT=%~dp0."
 set "FLAGS=-Update"
 if /I "%~1"=="local" set "FLAGS="
 if /I "%~1"=="test" set "FLAGS=-QuickTest"
@@ -17,7 +18,11 @@ if errorlevel 1 (
     goto fail
 )
 if not exist "%ROOT%\.git" (
-    echo Haetaan Loimi ensimmaista kertaa...
+    if not exist "C:\dev\" (
+        mkdir "C:\dev"
+        if errorlevel 1 goto fail
+    )
+    echo Haetaan Loimi kansioon "%ROOT%"...
     git clone https://github.com/s2000591/loimi.git "%ROOT%"
     if errorlevel 1 goto fail
 )

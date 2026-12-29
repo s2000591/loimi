@@ -8,7 +8,7 @@ CMakea ei tarvitse lisätä PATHiin. Loimi etsii sitä ensin PATHista, sitten Vi
 
 Lataa [Loimi.bat](https://github.com/s2000591/loimi/raw/refs/heads/main/Loimi.bat) ja säilytä se esimerkiksi työpöydällä. Tarkista tiedostopääte. Ohjelma käyttää PowerShell 7:ää tai Windows PowerShelliä. RemoteSigned koskee vain käynnistettyä prosessia. BAT ei muuta koneen pysyvää asetusta.
 
-Kaksoisnapsautus hakee ensimmäisellä kerralla Git-kopion kansioon `%USERPROFILE%\Loimi-dev`. Jatkossa sama komento päivittää main-haaran, kääntää, testaa ja käynnistää. Repon juuresta suoritettuna BAT käyttää juuri sitä Git-kopiota. Virhetilanteessa lue ikkunan teksti ennen sulkemista.
+Kaksoisnapsautus hakee ensimmäisellä kerralla Git-kopion kansioon `C:\dev\loimi`. Jatkossa sama komento päivittää main-haaran, kääntää, testaa ja käynnistää. Myös build käyttää samaa kansiota. Komennot local ja test käyttävät BATin omaa Git-kopiota, jos BAT sijaitsee Loimin lähdekoodin juuressa. Virhetilanteessa lue ikkunan teksti ennen sulkemista.
 
 | Komento komentokehotteessa | Toiminto |
 | --- | --- |
@@ -20,8 +20,8 @@ Kaksoisnapsautus hakee ensimmäisellä kerralla Git-kopion kansioon `%USERPROFIL
 ## Ensimmäinen kerta PowerShellissä
 
 ```powershell
-git clone https://github.com/s2000591/loimi.git "$HOME\Loimi-dev"
-Set-Location "$HOME\Loimi-dev"
+git clone https://github.com/s2000591/loimi.git "C:\dev\loimi"
+Set-Location "C:\dev\loimi"
 .\Build.ps1
 ```
 
@@ -30,7 +30,7 @@ Jos sinulla on jo Loimin Git-kopio, siirry sen juureen ja hae uusi skripti komen
 ## Uusi versio
 
 ```powershell
-& "$HOME\Loimi-dev\Build.ps1" -Update
+& "C:\dev\loimi\Build.ps1" -Update
 ```
 
 Päivitys sallii vain puhtaan main-haaran ja eteenpäin siirtyvän päivityksen. Paikalliset muutokset pysäyttävät sen. Ilman -Update-valintaa skripti kääntää juuri nyt valitun haaran. Se ei vaihda haaraa eikä yhdistä rinnakkaistyötä. Erillinen prototyyppi käännetään sen omien ohjeiden mukaan.
