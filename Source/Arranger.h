@@ -21,7 +21,7 @@ struct Arranger final:Component,private ChangeListener {
     static String num(int n){return String(n+1).paddedLeft('0',2);}
     explicit Arranger(Session& session):s(session),g(s.grid){
         formats.registerBasicFormats();
-        hint=utf("Kaksoisnapsauta muokataksesi. Oikea painike vaihtaa kuviota. Vedä kuviota siirtääksesi. Ctrl+veto linkittää. Shift+napsautus valitsee useita.");
+        hint=utf("Kaksoisnapsauta muokataksesi. Oikea painike avaa valikon. Vedä kuviota siirtääksesi. Ctrl+veto linkittää. Shift+napsautus valitsee useita.");
     }
     ~Arranger()override{for(auto& it:thumbs)it.second->removeChangeListener(this);}
     void changeListenerCallback(ChangeBroadcaster*)override{repaint();}
@@ -208,7 +208,7 @@ struct Arranger final:Component,private ChangeListener {
         auto label=[&](int x,int y,int w,int h,String str,Colour c){
             gr.setColour(c);gr.drawText(str,x,y,w,h,Justification::centredLeft,true);
         };
-        const char* tools[]={"+ Osa","Toista","Poista osa",multi?"Valitaan +":"Ryhmä","Kuvio","Kierto","Irrota","Pura loop","− Zoom","+ Zoom"};
+        const char* tools[]={"+ Osa","+ Linkki","Poista osa",multi?"Valitaan +":"Ryhmä","Kuvio","Kierto","Irrota","Pura loop","− Zoom","+ Zoom"};
         for(int i=0;i<10;++i){
             box(10+i*90,6,86,32,Colour(i<4?0xff30434d:i<8?0xff30594f:0xff293a42));
             gr.setFont(14.f);label(14+i*90,6,81,32,utf(tools[i]),i==3&&multi?amber:paper);

@@ -22,7 +22,7 @@ struct WorkspaceBar {
             x+=buttons[i].w+3;
         }
         x=8;
-        constexpr int sizes[]={105,105,90,96,75,78,54,51,30,99,30,49};
+        constexpr int sizes[]={104,104,89,95,74,77,52,49,29,97,29,63};
         for(int i=0;i<12;++i){
             if(i==4||i==8)x+=7;
             controls[i]={x,sizes[i]+extra};

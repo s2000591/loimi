@@ -7,7 +7,7 @@ LOIMI 0.7.5   /   Käyttöliittymän kokeilu
 [ ] Kokeile näkymien vaihtoa kesken toiston. Löydätkö kohdan,
     johon jäit? F5 aloittaa kappaleen ja F6 kierrättää valintaa.
 [ ] Osa-numerosta avautuvat kaikki osat ja niiden muokkaus.
-    Toista tekee linkitetyn toiston. Tarkista keltainen ×2.
+    + Linkki tekee linkitetyn toiston. Tarkista keltainen ×2.
 [ ] Sovitus pelkällä hiirellä. Napsauta kuviota, valitse Ryhmä >
     Valitse useita hiirellä, napsauta toista ja valitse Ryhmä >
     Ryhmitä valitut. Vedä ryhmää. Oikealla painikkeella saat

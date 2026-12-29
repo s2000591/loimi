@@ -668,7 +668,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         auto& c=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
         if(!m.anchor&&c.note<0){info(tr("Valitse ensin nuotti."));return;}
         release();m.assignInstrument(target,slot);changed();
-        info(tr("Soitin   /   ")+instrumentName(target)+tr("    Ctrl+Z kumoaa"));
+        info(tr("Soitin vaihdettu. Ctrl+Z kumoaa."));
     }
     void instrumentMenu(){
         auto& m=grid();
@@ -1062,7 +1062,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     }
     void partMenu(){
         PopupMenu menu;
-        menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,tr("Toista linkitettynä   Ctrl+D"));
+        menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,tr("Lisää linkitetty osa   Ctrl+D"));
         menu.addItem(3,"Poista osa",grid().order.size()>1);
         menu.addItem(4,tr("Siirrä vasemmalle"),grid().part>0);
         menu.addItem(5,tr("Siirrä oikealle"),grid().part+1<int(grid().order.size()));
@@ -1165,7 +1165,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(10,51,int(double(getWidth()-20)*(rec.progress+(practice?rec.take.length:0))/rec.take.length),14,colour);
         }else{
             const char* names[]={"Projekti","Tallenna","F5 Alku","F6 Osa","F8 Seis","Tracker","Rulla","Sovitus","Automaatio","Audio","Mikseri","Laite"};
-            const char* wide[]={"Projekti","Tallenna","F5 Alusta","F6 Toista","F8 Seis","F2 Tracker","F3 Rulla","Sovitus","Automaatio","F9 Audio","Mikseri","Laite"};
+            const char* wide[]={"Projekti","Tallenna","F5 Alusta","F6 Soita","F8 Seis","F2 Tracker","F3 Rulla","Sovitus","Automaatio","F9 Audio","Mikseri","Laite"};
             g.setFont(FontOptions(getWidth()<1050?14.f:15.f,Font::bold));
             for(int i=0;i<Bar::count;++i){
                 auto [x,w]=bar.buttons[i];
@@ -1183,7 +1183,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(0,Bar::height,getWidth(),32,Colour(0xff1a282f));
             String controls[]={"BPM "+String(m.song.bpm),"Rivit "+String(m.song.length),
                 "Okt "+String(m.octave),"Askel "+String(m.step),"Seuraa","Raidat +","MIDI","REC","<",
-                "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),">","Toista"};
+                "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),">","+ Linkki"};
             for(int i=0;i<12;++i){
                 auto [x,w]=bar.controls[i];
                 int y=Bar::height+2;
@@ -1269,18 +1269,19 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         int tw=std::min(250,getWidth()/5);
         label(12,base,tw-16,32,(dirty?"*  ":"")+title,paper,Justification::centredLeft);
         auto& current=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
-        String routeText=pad(active()+1)+"   /   "+pad(m.cursor.y,3);
+        String routeText=pad(active()+1)+" / "+pad(m.cursor.y,3);
         if(current.note>=0){
             bool mixed=std::any_of(current.extra.begin(),current.extra.end(),[&](auto& n){return n.instrument!=current.instrument;});
-            routeText+=tr("   →   ")+(mixed?tr("Useita soittimia"):instrumentName(current.instrument==-1?active():current.instrument));
+            routeText+=tr("  →  ")+(mixed?tr("Useita soittimia"):instrumentName(current.instrument==-1?active():current.instrument));
         }
-        label(tw,base,250,32,routeText,current.instrument>=0?amber:mint,Justification::centredLeft);
+        int routeWidth=std::min(430,getWidth()/3);
+        label(tw,base,routeWidth,32,routeText,current.instrument>=0?amber:mint,Justification::centredLeft);
         String detail=tr("Alt+I  Soitin      Ctrl+G  Sovitus      Ctrl+M  Mikseri      F1  Ohje");
         if(showUntil>0)detail=message;
         else if(current.note>=0&&(current.gate||current.delay||!current.extra.empty()))
             detail=tr("Viive +")+String(current.delay)+"   /   Kesto "+(current.gate?String(current.gate):String("auto"))
                 +tr("   /   Velocity ")+String(current.velocity())+tr("   /   Solussa ")+String(int(current.extra.size()+1));
-        label(tw+260,base,getWidth()-tw-270,32,detail,showUntil>0?paper:muted,Justification::centredLeft);
+        label(tw+routeWidth+10,base,getWidth()-tw-routeWidth-20,32,detail,showUntil>0?paper:muted,Justification::centredLeft);
         if(help){
             rect(0,0,getWidth(),getHeight(),Colours::black.withAlpha(.65f));
             int x=getWidth()/2-394,y=getHeight()/2-266;
