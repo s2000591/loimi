@@ -20,6 +20,10 @@ struct EditorWindow : DocumentWindow {
     }
 };
 
+}
+#include "TrackerView.h"
+#include "../tests/EditorTest.h"
+namespace loimi {
 struct Desk final : Component, FileDragAndDropTarget, private Timer {
     te::Engine& engine;
     File folder,session;
@@ -156,9 +160,16 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
     }
 };
 struct Window final: DocumentWindow {
-    Window(te::Engine& engine):DocumentWindow("Loimi",Colours::black,allButtons){
-        setUsingNativeTitleBar(true);setContentOwned(new Desk(engine),true);
-        centreWithSize(getWidth(),getHeight());setVisible(true);
+    tracker::View* view=nullptr;
+    Window(te::Engine& engine,bool bench):DocumentWindow("Loimi",Colours::black,allButtons){
+        setUsingNativeTitleBar(true);
+        if(bench)setContentOwned(new Desk(engine),true);
+        else{
+            view=new tracker::View(engine);
+            setContentOwned(view,true);
+            setResizable(true,true);setResizeLimits(930,560,5000,3000);
+        }
+        centreWithSize(getWidth(),getHeight());setVisible(true);if(view)view->grabKeyboardFocus();
     }
     void closeButtonPressed()override{JUCEApplication::getInstance()->systemRequestedQuit();}
 };
@@ -173,19 +184,21 @@ struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
     const String getApplicationName()override{return "Loimi";}
-    const String getApplicationVersion()override{return "0.0.1";}
+    const String getApplicationVersion()override{return "0.1.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
-        const bool testing=args.contains("--check")||args.contains("--reload");
+        const bool testing=args.contains("--editor-test")||args.contains("--check")||args.contains("--reload");
         engine=std::make_unique<te::Engine>(testing?"LoimiCheck":"Loimi",std::make_unique<RenderUI>(),nullptr);
-        if(!testing){win=std::make_unique<Window>(*engine);return;}
+        if(!testing){win=std::make_unique<Window>(*engine,args.contains("--bench"));return;}
         std::ofstream log("test.log",std::ios::app);
         try {
-            test(*engine,File(args[1]),File::getCurrentWorkingDirectory(),args.contains("--reload"),log);
+            if(args.contains("--editor-test"))tracker::editorTest(*engine,File(args[1]),File::getCurrentWorkingDirectory(),log);
+            else test(*engine,File(args[1]),File::getCurrentWorkingDirectory(),args.contains("--reload"),log);
             log<<"OK"<<std::endl;
         }catch(const std::exception& e){log<<e.what()<<std::endl;setApplicationReturnValue(1);}
         quit();
     }
+    void systemRequestedQuit()override{if(!win||!win->view||win->view->discard())quit();}
     void shutdown()override{win.reset();engine.reset();}
 };
 }

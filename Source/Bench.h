@@ -83,7 +83,7 @@ struct Bench {
         edit->state.setProperty("loimiB",alternate,nullptr);
         // Keep the existing transport and the long note on lane 2.
     }
-    void connectMidi(){
+    void connectMidi(int index=0){
         for(auto& input:engine.getDeviceManager().getMidiInDevices()){
             if(input->getDeviceType()!=te::InputDevice::physicalMidiDevice) continue;
             input->setEnabled(true);
@@ -92,7 +92,7 @@ struct Bench {
         edit->getTransport().ensureContextAllocated();
         for(auto* input:edit->getAllInputDevices())
             if(input->getInputDevice().getDeviceType()==te::InputDevice::physicalMidiDevice) {
-                auto result=input->setTarget(te::getAudioTracks(*edit)[0]->itemID,true,&edit->getUndoManager(),0);
+                auto result=input->setTarget(te::getAudioTracks(*edit)[index]->itemID,true,&edit->getUndoManager(),0);
                 check(bool(result),"MIDI-reititys epäonnistui.");
             }
         edit->restartPlayback();
@@ -117,11 +117,11 @@ struct Bench {
         }
         loop();
     }
-    void render(const File& dest) {
+    void render(const File& dest,double duration=10) {
         juce::WavAudioFormat format;
         te::Renderer::Parameters params(*edit);
         params.destFile=dest;
-        params.time=span(10);
+        params.time=span(duration);
         params.tracksToDo=te::toBitSet(te::getAllTracks(*edit));
         params.audioFormat=&format;
         params.bitDepth=32;

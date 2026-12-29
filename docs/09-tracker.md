@@ -1,0 +1,49 @@
+# Loimi 0.1.0 · Ensimmäinen tracker
+
+Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Valikko luettelee Windowsin yhteisen VST3-kansion tiedostot. Mukana voi olla efektejä, sillä vasta valittu tiedosto avataan ja tarkistetaan. Vain instrumentit kelpaavat. Voit myös pudottaa luotetun .vst3-kansion suoraan raidalle. UI tai Enter avaa soittimen ikkunan. Klikkaa takaisin nuottiruutuun, kun haluat kirjoittaa.
+
+## Ensimmäinen kuvio
+
+1. Valitse Muuntaja ensimmäiselle raidalle. Oletusoktaavi on 4. Keski-C näkyy muodossa C-5.
+2. Paina Alt+4 ja sitten B Q E Q. Näet G-4, C-5, E-5 ja C-5 riveillä 000, 004, 008 ja 012.
+3. Päätä viimeinen nuotti riville 016 näppäimellä 1. Kokeile F6 ja F8. Uusi nuotti päättää aiemman saman sarakkeen nuotin. Ilman lopetusta ääni jatkuu patternin loppuun.
+4. Muuta pituutta Rivit-kentän painikkeilla tai hiiren rullalla. Shift ja painike muuttavat neljä kerrallaan. Lyhennyksen piilottamat rivit säilyvät myös tiedostossa.
+5. Tallenna Ctrl+S:llä. Avaaminen onnistuu Ctrl+O:lla. Vie WAV pysäyttää toiston ja kirjoittaa patternin kahden sekunnin jälkisoinnilla Musiikki-kansion Loimi-alikansioon. Tiedostonimi näkyy alareunassa.
+
+## Näppäimet
+
+| Komento | Toiminta |
+| --- | --- |
+| F1 / F2 | Näppäinohje / näytä nuottikursori |
+| F5 / F6 / Ctrl+F6 | Alusta kerran / kierto alusta / kierto kursorista |
+| Ctrl+F7 / F7 / F8 | Merkitse rivi / soita merkistä tai kursorista / pysäytä |
+| F9–F12 | Patternin alku, neljännes, puoliväli ja kolme neljännestä |
+| Ctrl+F | Vieritys toiston mukana päälle tai pois |
+| Nuolet, Tab, Shift+Tab | Kenttä kerrallaan, seuraava raita, edellinen raita |
+| Home / End, PgUp / PgDn | Ensimmäinen / viimeinen rivi, 16 riviä ylös / alas |
+| Z S X D C V G B H N J M | Alempi oktaavi puolisävelaskelittain |
+| Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P | Ylempi koskettimisto |
+| / ja * | Oktaavi alas / ylös, myös numeronäppäimistöllä |
+| Alt+1–9 / Alt+0 | Riviaskeleen pituus / seuraava nuottisarake samalla rivillä |
+| Piste / välilyönti | Tyhjennä paikallaan / toista viimeinen syöte |
+| 1 / § tai < | Katkaisu / nuotin vapautus |
+| VOL ja kaksi numeroa | Voimakkuus 00–64. Piste palauttaa oletuksen 48. |
+| Insert / Delete | Siirrä soluja alas / ylös aktiivisessa sarakkeessa. Shift mukana siirtää kaikissa. Delete valinnalla tyhjentää valinnan. |
+| Shift+nuolet / hiiriveto | Suorakulmainen valinta |
+| Alt+B / Alt+E | Merkitse valinnan alku ja loppu |
+| Alt+D / Alt+L / Alt+U | Valitse neljän rivin ryhmiä / sarake, toistettuna koko patterni / poista valinta |
+| Ctrl+A / Esc | Valitse kaikki / poista valinta |
+| Ctrl+C / X / V | Kopioi / leikkaa / liitä kohdistimesta tai valinnan vasemmasta yläkulmasta |
+| Ctrl+Shift+V | Liitä vain tyhjiin soluihin |
+| Alt+C / Z / O / M | Kopioi / leikkaa / liitä korvaten / liitä tyhjiin |
+| Alt+Q / Alt+A | Nosta / laske puolisävel. Shift mukana siirtää oktaavin. |
+| Ctrl+Z / Ctrl+Y tai Ctrl+Shift+Z | Kumoa / tee uudelleen |
+| Ctrl+N / O / S / Shift+Ctrl+S | Uusi / avaa / tallenna / tallenna nimellä |
+
+## Mitä versioon kuuluu
+
+Yksi 1–128 rivin patterni, neljä VST3-raitaa ja kaksi nuottisaraketta soitinta kohti. Rivijako on neljä riviä neljäsosassa. Molemmat sarakkeet käyttävät samaa MIDI-kanavaa. Kaksi samanaikaista samaa säveltä voi käyttäytyä eri tavoin eri soittimissa. Katkaisu ja vapautus säilyvät eri merkintöinä, mutta VST3 saa molemmista MIDI-nuotin lopun. Soittimen oma release voi siis jäädä kuuluviin.
+
+Leikepöytä toimii Loimin sisällä myös projektista toiseen. Liittäminen rajautuu patterniin. Kumoushistoria koskee ruudukkoa, tempoa ja pituutta. Soittimen vaihtoa tai pluginin omia säätöjä ei voi kumota siinä. MIDI-koskettimisto on soittamista varten. Nuottien kirjoitus tapahtuu tietokoneen näppäimistöllä. VST3:t toimivat samassa prosessissa, joten tallenna ennen uuden soittimen testaamista. Puuttuva soitin estää projektin avaamisen tässä versiossa.
+
+Vanha koepenkki käynnistyy komennolla `Loimi.exe --bench`. Sen .tracktionedit-tiedostot ovat erillisiä trackerin .loimi-projekteista.
