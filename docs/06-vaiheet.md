@@ -1,13 +1,13 @@
 # Toteutusjärjestys ja hyväksymiskokeet
 
-[Loimi](../README.md) · Kaikki vaiheet ovat suunnitteilla. Siirry eteenpäin, kun edellisen vaiheen ydinkoe onnistuu.
+[Loimi](../README.md) · Vaiheen 0 [ensimmäinen Windows-koe](08-koepenkki.md) on ajettu. Keskeneräiset kokonaisuudet on jätetty avoimiksi. Siirry eteenpäin, kun edellisen vaiheen ydinkoe onnistuu.
 
 ## 0 · Moottorin koepenkki
 
-- [ ] Valitse yhteensopiva Tracktion Engine ja sen JUCE, lukitse tarkat commitit, kirjaa lisenssit ja toista puhdas Windows x64 -käännös. Ratkaise julkisen koodin lisensointi ennen riippuvuuksia sisältävää julkaisua.
+- [x] Valitse yhteensopiva Tracktion Engine ja sen JUCE, lukitse tarkat commitit, kirjaa lisenssit ja toista puhdas Windows x64 -käännös. Ratkaise julkisen koodin lisensointi ennen riippuvuuksia sisältävää julkaisua.
 - [ ] Avaa yksi äänilaite, yksi raita ja Muuntaja.vst3. Testaa MIDI-nuotti, sointu, nuottien vapautus ja pysäytys. Avaa ja sulje pluginin ikkuna kymmenen kertaa toiston katkeamatta.
-- [ ] Tallenna pluginin tila. Vaihda Hehku 70 prosenttiin, tallenna, sulje prosessi ja avaa uudestaan. Varmista palautus myös pluginin omasta ikkunasta.
-- [ ] Toista lyhyt kuvio ja vie WAV. Mittaa alku, kesto, kanavat, hiljaisuus ennen nuottia ja loppuhäntä. Kirjaa mahdolliset ajoitusvirheet.
+- [x] Tallenna pluginin tila. Vaihda Hehku 70 prosenttiin, tallenna, sulje prosessi ja avaa uudestaan. Varmista palautus myös pluginin omasta ikkunasta.
+- [x] Toista lyhyt kuvio ja vie WAV. Mittaa alku, kesto, kanavat, hiljaisuus ennen nuottia ja loppuhäntä. Kirjaa mahdolliset ajoitusvirheet.
 - [ ] Kokeile toisella raidalla klipin vaihtoa ensimmäisen soidessa. Tarkista ettei ensimmäisen raidan pitkä ääni katkea. Päätä vasta sen jälkeen live-toiston ajastustapa.
 
 ## 1 · Ensimmäinen omaan soittoon sopiva versio

@@ -15,6 +15,8 @@ Ensimmäisen testin mittari on, onnistuuko tämä ilman ohjeita. Ensimmäinen sk
 
 ## Suunnitelmat
 
+[Koepenkki 0.0.1 – testitulokset ja kokeiluohje](docs/08-koepenkki.md)
+
 | Dokumentti | Kysymys |
 | --- | --- |
 | [Työskentely](docs/01-tyoskentely.md) | Mitä tapahtuu, kun painan näppäintä tai klikkaan raitaa? |
