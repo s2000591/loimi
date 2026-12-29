@@ -152,6 +152,11 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     Mixer panel(recalled,modified,0);
     panel.strips.front()->volume.setValue(.5,sendNotificationSync);
     check(modified&&std::abs(recalled.fader(0)->getSliderPos()-.5f)<.001f,"volume binding");
+    {
+        auto image=panel.body.createComponentSnapshot(panel.body.getLocalBounds());
+        juce::FileOutputStream stream(dir.getChildFile("Mikseri.png"));
+        check(stream.openedOk()&&PNGImageFormat().writeImageToStream(image,stream),"mixer snapshot");
+    }
     panel.page=1;panel.refresh();
     check(panel.strips.size()==2&&panel.strips.back()->index==-1,"master on last page");
     Session ordered(engine);

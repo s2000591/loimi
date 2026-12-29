@@ -22,6 +22,7 @@ inline void waveTest(te::Engine& engine,const File& dir,std::ostream& log){
         s.grid.song.bpm=90;s.sync();
         check(std::abs(panel.current->getPosition().getStart().inSeconds()-8.25)<.0001,"absolute time");
         s.grid.song.bpm=120;s.sync();
+        for(int wait=0;wait<200&&!panel.thumb.isFullyLoaded();++wait)juce::Thread::sleep(10);
         auto shot=view.createComponentSnapshot(view.getLocalBounds());
         juce::FileOutputStream stream(dir.getChildFile("Audio.png"));
         check(stream.openedOk()&&PNGImageFormat().writeImageToStream(shot,stream),"audio snapshot");
