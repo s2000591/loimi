@@ -16,11 +16,6 @@ function Invoke-LoimiTool {
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    foreach ($tool in 'cmake','ctest') {
-        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
-            throw 'CMake 3.24+ and Visual Studio C++ Build Tools with Windows SDK are required. Add CMake to PATH.'
-        }
-    }
     if ($Update) {
         if (-not (Test-Path .git)) { throw 'Use -Update only in a Git clone.' }
         $branch = Invoke-LoimiTool git @('branch','--show-current')
@@ -29,6 +24,10 @@ try {
         if ($changes) { throw 'Local edits found. Omit -Update to build them without pulling.' }
         Invoke-LoimiTool git @('pull','--ff-only','origin','main')
     }
+    $bin = & "$PSScriptRoot/Find-CMake.ps1"
+    Write-Host "Loimi CMake: $bin"
+    $cmake = Join-Path $bin 'cmake.exe'
+    $ctest = Join-Path $bin 'ctest.exe'
     $build = if ($QuickTest) { 'build-grid' } else { 'build' }
     $exe = Join-Path $PSScriptRoot "$build/Loimi_artefacts/Release/Loimi.exe"
     if (-not $QuickTest) {
@@ -41,10 +40,10 @@ try {
     }
     if ($Reconfigure -or !(Test-Path "$build/CMakeCache.txt") -or !(Test-Path "$build/ALL_BUILD.vcxproj")) {
         $mode = if ($QuickTest) { 'ON' } else { 'OFF' }
-        Invoke-LoimiTool cmake @('-S','.','-B',$build,'-A','x64',"-DLOIMI_PATTERNS_ONLY=$mode")
+        Invoke-LoimiTool $cmake @('-S','.','-B',$build,'-A','x64',"-DLOIMI_PATTERNS_ONLY=$mode")
     }
-    Invoke-LoimiTool cmake @('--build',$build,'--config','Release','--parallel',"$Jobs")
-    Invoke-LoimiTool ctest @('--test-dir',$build,'-C','Release','--output-on-failure','--no-tests=error')
+    Invoke-LoimiTool $cmake @('--build',$build,'--config','Release','--parallel',"$Jobs")
+    Invoke-LoimiTool $ctest @('--test-dir',$build,'-C','Release','--output-on-failure','--no-tests=error')
     Write-Host ('Loimi build and tests: {0:n1} s' -f $timer.Elapsed.TotalSeconds)
     if (-not $QuickTest) {
         if (!(Test-Path -LiteralPath $exe)) { throw "Missing $exe" }

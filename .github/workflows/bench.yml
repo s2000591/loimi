@@ -6,14 +6,22 @@ on:
 permissions:
   contents: read
 jobs:
+  launcher:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Windows launcher without CMake on PATH
+        shell: cmd
+        run: |
+          set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\WindowsPowerShell\v1.0;%ProgramFiles%\Git\cmd"
+          where cmake.exe >nul 2>nul && exit /b 1
+          call Loimi.bat test
   bench:
     runs-on: windows-2022
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - name: Check Windows launcher
-        shell: cmd
-        run: call Loimi.bat test
       - uses: actions/checkout@v4
         with:
           repository: s2000591/muuntaja

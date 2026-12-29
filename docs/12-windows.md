@@ -1,6 +1,8 @@
 # Loimin kääntäminen omalla Windows-koneella
 
-Tarvitset Gitin, CMake 3.24:n tai uudemman komentoriville sekä Visual Studio 2022:n tai sen Build Tools -työkalut. Valitse asennuksessa **Desktop development with C++**, MSVC x64 ja Windows SDK. Sulje paikallisesti käännetty Loimi ennen seuraavaa käännöstä. Skripti ei sulje ohjelmaa puolestasi.
+Tarvitset Gitin, CMake 3.24:n tai uudemman sekä Visual Studio 2022:n tai sen Build Tools -työkalut. Valitse asennuksessa **Desktop development with C++**, MSVC x64 ja Windows SDK. Sulje paikallisesti käännetty Loimi ennen seuraavaa käännöstä. Skripti ei sulje ohjelmaa puolestasi.
+
+CMakea ei tarvitse lisätä PATHiin. Loimi etsii sitä ensin PATHista, sitten Visual Studion ja Build Toolsin asennuksista sekä CMaken tavallisista asennuskansioista. Jos sopivaa CMakea ja CTestiä ei löydy, lisää Visual Studio Installerissa **C++ CMake tools for Windows** tai suorita `winget install -e --id Kitware.CMake`. Avaa BAT uudelleen.
 
 ## Kaksoisnapsautus
 

@@ -16,11 +16,6 @@ if errorlevel 1 (
     echo Git puuttuu. Asenna Git for Windows ja avaa tiedosto uudestaan.
     goto fail
 )
-where cmake.exe >nul 2>nul
-if errorlevel 1 (
-    echo CMake puuttuu. Asenna CMake 3.24 tai uudempi ja valitse Add CMake to PATH.
-    goto fail
-)
 if not exist "%ROOT%\.git" (
     echo Haetaan Loimi ensimmaista kertaa...
     git clone https://github.com/s2000591/loimi.git "%ROOT%"
@@ -33,6 +28,16 @@ if not exist "Build.ps1" (
     echo Build.ps1 puuttuu. Varmista etta kansio on Loimin Git-kopio.
     popd
     goto fail
+)
+rem Older Build.ps1 checks PATH before pulling its own update.
+if not exist "Find-CMake.ps1" if defined FLAGS if /I not "%~1"=="test" (
+    "%PS%" -NoProfile -Command "if ((git branch --show-current) -ne 'main' -or (git status --porcelain) -or $LASTEXITCODE) { throw 'Update requires a clean main branch.' }; git pull --ff-only origin main; exit $LASTEXITCODE"
+    if errorlevel 1 (
+        popd
+        goto fail
+    )
+    set "FLAGS="
+    if /I "%~1"=="build" set "FLAGS=-NoLaunch"
 )
 echo Kaynnistetaan kaannos ja testit...
 "%PS%" -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File ".\Build.ps1" %FLAGS%
