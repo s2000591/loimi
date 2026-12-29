@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.24)
+project(LoimiPianorulla VERSION 0.1.0 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(MSVC)
+    add_compile_options(/utf-8 /bigobj /Zc:__cplusplus)
+endif()
+enable_testing()
+add_executable(CoreTest tests/CoreTest.cpp)
+add_test(NAME core COMMAND CoreTest)
+option(PIANORULLA_CORE_ONLY "Test the note operations without JUCE" OFF)
+if(PIANORULLA_CORE_ONLY)
+    return()
+endif()
+
+# The JUCE that Loimi pins. The root Dependencies.ps1 fetches it.
+set(LOIMI_JUCE "${CMAKE_CURRENT_SOURCE_DIR}/../../vendor/tracktion_engine/modules/juce")
+if(NOT EXISTS "${LOIMI_JUCE}/CMakeLists.txt")
+    message(FATAL_ERROR "JUCE is missing. Run ./Dependencies.ps1 in the Loimi root first.")
+endif()
+add_subdirectory("${LOIMI_JUCE}" "${CMAKE_BINARY_DIR}/juce" EXCLUDE_FROM_ALL)
+juce_add_gui_app(Pianorulla PRODUCT_NAME "Pianorulla" COMPANY_NAME "Loimi" BUNDLE_ID fi.loimi.pianorulla)
+target_sources(Pianorulla PRIVATE Source/Main.cpp)
+target_compile_definitions(Pianorulla PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:Pianorulla,JUCE_VERSION>")
+target_link_libraries(Pianorulla PRIVATE juce::juce_gui_basics
+    juce::juce_recommended_config_flags)
+add_test(NAME view COMMAND Pianorulla --test "${CMAKE_BINARY_DIR}/test")
+set_tests_properties(view PROPERTIES TIMEOUT 120)
