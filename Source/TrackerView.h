@@ -44,8 +44,12 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     int colWidth()const{return (getWidth()-left-16)/(visibleTracks()*voices);}
     void showMixer(){
         release();
-        if(!mixer)mixer=std::make_unique<Mixer>(*session,dirty,active());
-        mixer->page=active()/4;mixer->refresh();
+        if(!mixer){
+            mixer=std::make_unique<Mixer>(*session,dirty,active());
+            mixer->transportKey=[this](const KeyPress& key){return keyPressed(key);};
+        }else if(mixer->page!=active()/4){
+            mixer->page=active()/4;mixer->refresh();
+        }
         mixer->setVisible(true);mixer->toFront(true);
     }
     void trackMenu(){
@@ -114,7 +118,17 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         first=std::min(first,std::max(0,grid().song.length-visibleRows()));
         repaint();
     }
+    void collectPluginEdits(){
+        auto read=[this](auto& window){
+            if(window&&window->edited.exchange(false))dirty=true;
+        };
+        for(auto& window:windows)read(window);
+        if(mixer)for(auto& item:mixer->editors)read(item.second);
+    }
+    bool shownDirty=false;
     void timerCallback()override{
+        collectPluginEdits();
+        if(shownDirty!=dirty){shownDirty=dirty;repaint();}
         if(previewKey && !KeyPress::isKeyCurrentlyDown(previewKey))release();
         auto& t=session->transport();
         auto& m=grid();
@@ -147,6 +161,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         check(f.hasFileExtension("vst3"),"Select a VST3 instrument");
         stop();windows[i].reset();
         session->install(i,f);dirty=true;
+        if(mixer)mixer->repaint();
         grid().move(i*voices,grid().cursor.y);grid().volume=false;
         session->host.connectMidi(i);
         info(session->plugins[i]->getName()+tr("    /    Kirjoita Z X C V tai Q W E R. F6 soittaa."));
@@ -203,10 +218,12 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             dest=chooser.getResult().withFileExtension("loimi");
             if(dest!=chooser.getResult()&&dest.existsAsFile()&&!AlertWindow::showOkCancelBox(MessageBoxIconType::WarningIcon,"Loimi","Korvataanko "+dest.getFileName()+"?"))return;
         }
+        collectPluginEdits();
         session->save(dest);project=dest;dirty=false;
         info("Tallennettu   /   "+dest.getFullPathName());
     }
     bool discard(){
+        collectPluginEdits();
         if(!dirty)return true;
         int choice=AlertWindow::showYesNoCancelBox(MessageBoxIconType::QuestionIcon,"Loimi",
             "Tallennetaanko muutokset?", "Tallenna",tr("Hylkää"),"Peru");
@@ -604,7 +621,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Insert / Delete   Siirrä soluja alas / ylös     Shift mukana   Kaikki sarakkeet",
                 "F5   Alusta      F6   Kierto      Ctrl+F6   Kursorista      F8   Pysäytä",
                 "Ctrl+F7   Merkitse      F7   Merkistä tai kursorista      F9–F12   Neljännekset",
-                "Ctrl+I   Lataa VST3      Enter   Avaa soitin      Ctrl+F   Seuranta",
+                "Ctrl+I   VST3     Enter   Soitin     Ctrl+M   Mikseri     Ctrl+T   Raidat     Ctrl+F   Seuranta",
                 "Ctrl+N / O / S   Uusi / avaa / tallenna       Ctrl+Shift+S   Tallenna nimellä",
                 "Ctrl+A   Valitse kaikki       Esc   Poista valinta       PgUp / PgDn   16 riviä",
                 "Ctrl+Ins   Uusi osa     Ctrl+D   Linkitetty toisto     Ctrl+Del   Poista osa",

@@ -83,7 +83,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
     void refresh(){
         auto fx=s.effects(index);
         chain.setEnabled(!fx.empty());
-        chain.setButtonText(fx.empty()?String("Ei efektejä"):String(int(fx.size()))+"   /   "+fx.front()->getName());
+        chain.setButtonText(fx.empty()?String::fromUTF8("Ei efektejä"):String(int(fx.size()))+"   /   "+fx.front()->getName());
     }
     template<typename Fn>void attempt(Fn fn){
         try{fn();refresh();}
@@ -143,7 +143,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         g.setFont(FontOptions(16,Font::bold));
         g.drawText(index<0?String("MASTER"):String("RAITA ")+String(index+1),10,6,146,22,Justification::centredLeft);
         g.setFont(14.f);g.setColour(Colour(0xffdde6e3));
-        g.drawText(index<0?String("Stereo"):s.plugins[index]?s.plugins[index]->getName():String("—"),10,26,146,21,Justification::centredLeft);
+        g.drawText(index<0?String("Stereo"):s.plugins[index]?s.plugins[index]->getName():String::fromUTF8("—"),10,26,146,21,Justification::centredLeft);
         if(index<0)g.drawText("STEREO OUT",0,416,getWidth(),30,Justification::centred);
         auto y=[](float d){return 380-int(std::clamp((d+60)/63.f,0.f,1.f)*196);};
         g.setFont(12.f);
@@ -184,7 +184,7 @@ struct Mixer final:DocumentWindow {
         strips.clear();
         int n=session.grid.count(),end=std::min(n,page*4+4);
         prev.setEnabled(page>0);next.setEnabled(end<n);
-        caption.setText("RAIDAT   "+String(page*4+1)+" – "+String(end)+"   /   "+String(n)
+        caption.setText("RAIDAT   "+String(page*4+1)+String::fromUTF8(" – ")+String(end)+"   /   "+String(n)
             +String::fromUTF8("        Pudota efekti kanavalle     •     Kaksoisnapsautus palauttaa 0 dB tai keskikohdan"),dontSendNotification);
         auto add=[&](int i,int x){
             auto& strip=strips.emplace_back(std::make_unique<Strip>(session,i,dirty,editors));
@@ -192,6 +192,16 @@ struct Mixer final:DocumentWindow {
         };
         for(int i=page*4;i<end;++i)add(i,10+(i%4)*171);
         add(-1,696);
+    }
+    std::function<bool(const KeyPress&)> transportKey;
+    bool keyPressed(const KeyPress& key)override{
+        if(key==KeyPress::escapeKey||(key.getModifiers().isCtrlDown()&&key.getKeyCode()=='M')){
+            closeButtonPressed();return true;
+        }
+        if(transportKey&&(key==KeyPress::F5Key||key==KeyPress::F6Key||key==KeyPress::F7Key
+            ||key==KeyPress::F8Key||(key.getModifiers().isCtrlDown()&&key.getKeyCode()=='S')))
+            return transportKey(key);
+        return DocumentWindow::keyPressed(key);
     }
     ~Mixer()override{clearContentComponent();}
     void closeButtonPressed()override{setVisible(false);}

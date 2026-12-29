@@ -28,7 +28,7 @@ Nuottisolussa kirjoitus on aina käytössä. Valittu solu ja raidan otsikko ovat
 | Tallenna, avaa | Ctrl+S, Ctrl+O |
 | Tracker, pianorulla, sovitus | F2, F3, F4 |
 | Alusta, patternia toistaen, kursorista, pysäytä | F5, F6, F7, F8 |
-| Näytä tai piilota mikseri | F9 |
+| Avaa mikseri | Ctrl+M |
 
 Piste tunnistetaan myös suomalaisella näppäimistöllä. Numeronäppäimistön desimaalierotin määritellään erikseen. Nuotin poisto poistaa sen keston ja nuottikohtaiset tiedot. Raidan automaatio säilyy. Piste ei ole Note Off. Riviaskeleen valinta 0, 1, 2, 4 tai muu näkyy editorin yhteydessä.
 

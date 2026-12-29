@@ -1,17 +1,24 @@
-LOIMI 0.2.0   /   Kokeilumuistio
+LOIMI 0.3.0   /   Kokeilumuistio
 
-[ ] Avaa vanha .loimi ja tallenna eri nimellä Ctrl+Shift+S.
-    Aiempi versio ei avaa uutta tiedostomuotoa.
-[ ] Tee pitkä sointu ja toiselle raidalle 16 rivin rumpukierto.
-[ ] Ctrl+D toistaa osan. Ctrl+Shift+D irrottaa rumpukuvion.
-    Muuta iskua jälkimmäisessä. Pysyikö ensimmäinen ennallaan?
-[ ] F6. Vaihda rumpuja Alt+vasen/oikea kesken soinnun.
-    Katkeaako sointu tai kuuluuko naksahdus?
-[ ] F5 soittaa koko kappaleen. Kokeile järjestyksen vaihtoa
-    Ctrl+Shift+Page Up/Down ja kumoa Ctrl+Z:lla.
-[ ] Tallenna, avaa ja vie WAV. Kuuluvatko molemmat osat oikein?
+Uutta     1–32 raitaa, kelluva mikseri, VST3-efektit ja master.
+Huomaa    Tallenna vanha projekti eri nimellä (Ctrl+Shift+S).
+          Uusi L3-tiedosto ei aukea Loimissa 0.2.
+          Raidan lisäys ja poisto nollaavat trackerin kumoamishistorian.
 
+[ ] Avaa Muuntaja ja soita kuviota F6:lla. Avaa mikseri Ctrl+M.
+    Liikuuko L/R? Kokeile panorointia ja voimakkuutta.
+    Kaksoisnapsauta liukuja. Palasivatko keskikohta ja 0 dB?
+[ ] Kokeile kahta soitinta. Mykistä toinen ja kokeile myös soloa.
+[ ] Pudota kaiku mikserin raidalle. Lisää toinen efekti.
+    Klikkaa efektinimeä. Avaa, ohita ja vaihda järjestystä.
+[ ] Lisää masterille efekti. Tallenna, sulje ja avaa uudelleen.
+    Tarkista järjestys, ohitus, efektien säädöt ja masterin taso.
+[ ] Lisää viides raita Ctrl+T:llä. Kokeile Tabia ja mikserin nuolia.
+    Poista tyhjä väliraita testikopiosta. Säilyivätkö muut raidat?
+[ ] Vie WAV. Kuuntele molemmat kanavat ja efektien jälkisointi.
+    Vienti lisää edelleen kaksi sekuntia loppuun.
+
+Päätettävä   Tarvitaanko efektien nimet aina näkyviin?
+             Pitäisikö WAV-viennin loppuhäntä voida valita?
 Äänilaite __________  Hz ________  Puskuri ________  VST3 __________
 Huomiot ____________________________________________________________
-Päätettävä   Vaihdetaanko kuviota heti vai seuraavalla iskulla?
-Myöhemmin    Pituuden vaihto toiston aikana ja osarajan yli soivat nuotit.

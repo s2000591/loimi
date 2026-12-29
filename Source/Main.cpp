@@ -4,17 +4,24 @@
 namespace loimi {
 using namespace juce;
 
-struct EditorWindow : DocumentWindow {
+struct EditorWindow : DocumentWindow, private AudioProcessorListener {
+    std::atomic<bool> edited{false};
+    void audioProcessorParameterChanged(AudioProcessor*,int,float) override {edited.store(true);}
+    void audioProcessorChanged(AudioProcessor*,const ChangeDetails& c) override {
+        if(c.programChanged||c.nonParameterStateChanged)edited.store(true);
+    }
     AudioPluginInstance& processor;
     EditorWindow(AudioPluginInstance& p): DocumentWindow(p.getName(),Colours::black,closeButton),processor(p) {
         setUsingNativeTitleBar(true);
         auto* panel=processor.createEditorIfNeeded();
-        check(panel!=nullptr,"Soittimella ei ole omaa ikkunaa.");
+        if(!panel)panel=new GenericAudioProcessorEditor(processor);
+        processor.addListener(this);
         setContentOwned(panel,true);
         centreWithSize(getWidth(),getHeight());
     }
     void closeButtonPressed() override {setVisible(false);}
     ~EditorWindow() override {
+        processor.removeListener(this);
         processor.editorBeingDeleted(dynamic_cast<AudioProcessorEditor*>(getContentComponent()));
         clearContentComponent();
     }

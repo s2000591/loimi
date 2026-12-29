@@ -17,7 +17,7 @@ Testaa ensin **1480 × 760** sisältöalalla. Yläosan soitto- ja tilarivi vie 5
 
 Esimerkkileveys 1480 = patternilista 176 + rivinumerot 56 + kuusi 200 pikselin perusraitaa + 48 vieritykseen ja reunoihin. Lisäsarakkeet saavat vähentää näkyvien raitojen määrää. Vieritys pitää valitun sarakkeen näkyvissä ja rivinumerot paikallaan.
 
-Kun tila loppuu, piilota ensin sivulista, siirrä harvoin käytetyt toiminnot valikkoon ja salli vaakavieritys. Älä pienennä käyttäjän valitsemaa tekstiä. F9 voi vaihtaa mikseriin ja takaisin menettämättä valintaa. Normaali työ onnistuu ilman koko näytön tilaa.
+Kun tila loppuu, piilota ensin sivulista, siirrä harvoin käytetyt toiminnot valikkoon ja salli vaakavieritys. Älä pienennä käyttäjän valitsemaa tekstiä. Ctrl+M avaa mikserin. F9–F12 siirtävät kohdistimen patternin neljänneksiin. Normaali työ onnistuu ilman koko näytön tilaa.
 
 ## Studio
 
