@@ -15,6 +15,7 @@ constexpr int ppq=960, rowTicks=ppq/4, maxTicks=capacity*rowTicks;
 struct Tone {
     int note=empty,volume=48;
     int delay=0,gate=0,exactVelocity=0; // zero gate follows the next tracker entry
+    int instrument=-1; // -1 follows the lane, -2 is a removed destination
     int velocity()const{return exactVelocity?exactVelocity:std::min(127,volume*2);}
     bool operator==(const Tone&)const=default;
 };
@@ -73,8 +74,13 @@ struct Phrase {
     bool operator==(const Phrase&)const=default;
 };
 constexpr int maxParts=64;
+struct Placement {
+    int start=-1,group=0,length=0; // -1 follows the order position, otherwise absolute rows
+};
+constexpr int maxRow=capacity*maxParts-1;
 struct Part {
     int length=64;
+    std::vector<Placement> places=std::vector<Placement>(tracks);
     std::vector<int> ids=std::vector<int>(tracks);
 };
 struct Event {
@@ -150,24 +156,57 @@ struct State {
             if((row-=order[k].length)<0)return k;
         return int(order.size())-1;
     }
-    std::vector<Event> timeline(int t)const{
-        std::vector<Event> result;
-        int offsetRows=0;
-        for(const auto& section:order){
+    int startRow(int k,int t)const{
+        int r=order[k].places[t].start;
+        return r<0?offset(k):r;
+    }
+    int clipRows(int k,int t)const{
+        auto& p=order[k];int length=p.places[t].length;
+        return length?std::min(length,p.length):p.length;
+    }
+    int midiEnd()const{
+        int end=total();
+        for(auto& p:order)for(auto& a:p.places)
+            if(a.start>=0)end=std::max(end,a.start+(a.length?std::min(a.length,p.length):p.length));
+        return end;
+    }
+    int hit(int row,int t)const{
+        // Pinned clips appear above the original section grid.
+        for(int pinned=1;pinned>=0;--pinned)
+            for(int k=int(order.size())-1;k>=0;--k){
+                if((order[k].places[t].start>=0)!=bool(pinned))continue;
+                int start=startRow(k,t);
+                if(row>=start&&row<start+clipRows(k,t))return k;
+            }
+        return -1;
+    }
+    std::vector<std::vector<Event>> timelines()const{
+        std::vector<std::vector<Event>> result(count());
+        bool reorder=false;
+        for(int k=0;k<int(order.size());++k)for(int t=0;t<count();++t){
+            auto& section=order[k];int offsetRows=startRow(k,t);
+            reorder|=section.places[t].start>=0;
             const auto& phrase=*bank[t][section.ids[t]];
             int size=phrase.loop?phrase.loop:section.length;
-            for(int base=0;base<section.length;base+=size){
-                const int count=std::min(size,section.length-base);
+            int length=clipRows(k,t);
+            for(int base=0;base<length;base+=size){
+                const int rows=std::min(size,length-base);
                 for(const auto& lane:phrase.data)
-                    visitLane(lane,count,[&](const Tone& n,int row,int,int,int ticks){
-                        result.push_back({n.note,offsetRows+base+row,(n.delay+ticks+rowTicks-1)/rowTicks,
+                    visitLane(lane,rows,[&](const Tone& n,int row,int,int,int ticks){
+                        int out=n.instrument==-1?t:n.instrument;
+                        if(out<0||out>=count())return;
+                        reorder|=out!=t;
+                        result[out].push_back({n.note,offsetRows+base+row,(n.delay+ticks+rowTicks-1)/rowTicks,
                                           n.velocity(),n.delay,ticks});
                     });
             }
-            offsetRows+=section.length;
         }
+        if(reorder)for(auto& line:result)std::stable_sort(line.begin(),line.end(),
+            [](auto& a,auto& b){return a.startTick()<b.startTick();});
         return result;
     }
+    std::vector<Event> timeline(int t)const{auto all=timelines();return std::move(all.at(t));}
+
 };
 
 struct Grid : State {
@@ -179,6 +218,60 @@ struct Grid : State {
     std::deque<State> past,future;
     // Topology belongs to both the grid and the audio graph. A pattern
     // undo cannot safely recreate a removed plug-in instance.
+    using ClipKey=std::pair<int,int>; // order index, track
+    Placement& placement(ClipKey key){return order.at(key.first).places.at(key.second);}
+    std::vector<ClipKey> members(ClipKey key){
+        int id=placement(key).group;
+        if(!id)return {key};
+        std::vector<ClipKey> result;
+        for(int k=0;k<int(order.size());++k)for(int t=0;t<count();++t)
+            if(order[k].places[t].group==id)result.emplace_back(k,t);
+        return result;
+    }
+    void cleanGroups(){
+        std::array<int,maxParts*maxTracks+1> sizes{};
+        for(auto& p:order)for(auto& a:p.places)++sizes[a.group];
+        for(auto& p:order)for(auto& a:p.places)if(sizes[a.group]<2)a.group=0;
+    }
+    void groupClips(const std::vector<ClipKey>& keys){
+        if(keys.size()<2)return;
+        commit();remember();
+        std::array<bool,maxParts*maxTracks+1> used{};
+        for(auto& p:order)for(auto& a:p.places)used[a.group]=true;
+        int id=1;while(id<int(used.size())&&used[id])++id;
+        for(auto key:keys){
+            auto& a=placement(key);a.start=startRow(key.first,key.second);a.group=id;
+        }
+        cleanGroups();
+    }
+    void ungroup(ClipKey key){
+        if(!placement(key).group)return;
+        commit();remember();for(auto member:members(key))placement(member).group=0;
+    }
+    int limitMove(ClipKey key,int delta){
+        for(auto [k,t]:members(key)){
+            int r=startRow(k,t);
+            delta=std::clamp(delta,-r,maxRow-r);
+        }
+        return delta;
+    }
+    void slide(ClipKey key,int delta){
+        delta=limitMove(key,delta);if(!delta)return;
+        commit();remember();
+        for(auto [k,t]:members(key))order[k].places[t].start=startRow(k,t)+delta;
+    }
+    void resetPosition(ClipKey key){
+        commit();remember();
+        for(auto member:members(key))placement(member).start=-1;
+    }
+    void assignInstrument(int target,int slot=-1){
+        if(target< -1||target>=count())return;
+        each([&](Cell& c){
+            if(c.note<0)return;
+            if(slot<=0)c.instrument=target;
+            for(int i=0;i<int(c.extra.size());++i)if(slot<0||slot==i+1)c.extra[i].instrument=target;
+        });
+    }
     void resizeTracks(int remove=-1){
         if(remove<0 && count()>=maxTracks)return;
         if(remove>=0 && (count()==1||remove>=count()))return;
@@ -186,11 +279,29 @@ struct Grid : State {
         if(remove<0){
             columns.push_back(1);
             bank.push_back({std::make_shared<const Phrase>()});
-            for(auto& section:order)section.ids.push_back(0);
+            for(auto& section:order){section.ids.push_back(0);section.places.push_back({});}
         }else{
             columns.erase(columns.begin()+remove);
             bank.erase(bank.begin()+remove);
-            for(auto& section:order)section.ids.erase(section.ids.begin()+remove);
+            for(auto& section:order){
+                section.ids.erase(section.ids.begin()+remove);
+                section.places.erase(section.places.begin()+remove);
+            }
+            cleanGroups();
+            auto remap=[&](Cell& c){
+                auto fix=[&](Tone& n){
+                    if(n.instrument==remove)n.instrument=-2;
+                    else if(n.instrument>remove)--n.instrument;
+                };
+                fix(c);for(auto& n:c.extra)fix(n);
+            };
+            for(auto& b:bank)for(auto& ptr:b){
+                auto p=std::make_shared<Phrase>(*ptr);
+                for(auto& lane:p->data)for(auto& c:lane)remap(c);
+                ptr=p;
+            }
+            for(auto& lane:clipboard)for(auto& c:lane)remap(c);
+            remap(last);
             if(cursor.x/voices>remove)cursor.x-=voices;
         }
         song.data.resize(width());
@@ -210,6 +321,7 @@ struct Grid : State {
         if(blank)for(auto& b:bank)if(b.size()>=maxParts)return false;
         commit();remember();
         Part next=order[part];
+        next.places.assign(count(),{});
         if(blank)for(int t=0;t<count();t++){
             next.ids[t]=int(bank[t].size());
             bank[t].push_back(std::make_shared<const Phrase>());
@@ -221,7 +333,7 @@ struct Grid : State {
     void removePart(){
         if(order.size()==1)return;
         commit();remember();
-        order.erase(order.begin()+part);
+        order.erase(order.begin()+part);cleanGroups();
         part=std::min(part,int(order.size())-1);
         resetSelection();
     }

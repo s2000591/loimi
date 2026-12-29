@@ -52,7 +52,12 @@ inline void waveTest(te::Engine& engine,const File& dir,std::ostream& log){
         key('Y',ctrl);check(m.id(1)==1,"arranger redo");
         m.move(voices,50);m.put({72});view.changed();
         key('D',ctrl);key(KeyPress::leftKey);
-        view.setSize(1120,640);
+        view.arranger->marked={{1,1},{1,2}};key('G');
+        check(m.members({1,1}).size()==2,"group selection");
+        m.order[1].places[1].length=48;m.order[1].places[2].length=48;
+        key(KeyPress::rightKey,ModifierKeys::shiftModifier);
+        check(m.startRow(1,2)==65,"keyboard group slide");
+        m.slide({1,1},7);view.changed();view.setSize(1120,640);
         view.createComponentSnapshot(view.getLocalBounds());
         for(auto& it:view.arranger->thumbs)
             for(int j=0;j<100&&!it.second->isFullyLoaded();++j)juce::Thread::sleep(10);

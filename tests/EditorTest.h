@@ -39,7 +39,9 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         check(m.part==0 && m.id(0)==0,"section navigation");
         view.info("Muuntaja   /   F5   Kappale      F6   Valittu osa");
         view.session->save(dir.getChildFile("order.loimi"));
+        m.move(voices,6);view.applyInstrument(0);
         auto image=view.createComponentSnapshot(view.getLocalBounds());
+        key('Z',ctrl);key(KeyPress::homeKey,ctrl);
         juce::FileOutputStream stream(dir.getChildFile("Loimi.png"));
         check(stream.openedOk()&&PNGImageFormat().writeImageToStream(image,stream),"tracker snapshot");
         log<<"Editor key simulation and snapshot OK"<<std::endl;
@@ -105,6 +107,29 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         while(onset<12000&&std::abs(data.getSample(0,onset))<1.e-5f)++onset;
         log<<"MIDI take 257 ticks, onset "<<onset<<" samples"<<std::endl;
         check(onset>=6424&&onset<6725,"MIDI off-grid onset");
+    }
+    {
+        View view(engine);
+        view.session->install(0,vst);
+        auto& m=view.grid();m.move(voices,0);m.put({60});m.move(voices,0);
+        view.applyInstrument(0);
+        m.groupClips({{0,1},{0,2}});m.slide({0,2},67);
+        m.order[0].places[1].length=8;
+        view.changed();
+        check(view.session->compiled[1].empty()&&view.session->compiled[0].size()==1,"route to loaded instrument");
+        view.session->save(dir.getChildFile("routed.loimi"));
+    }
+    {
+        Session placed(engine);placed.restore(dir.getChildFile("routed.loimi"));
+        auto path=dir.getChildFile("routed.wav");placed.render(path);
+        juce::WavAudioFormat format;
+        std::unique_ptr<juce::AudioFormatReader> reader(format.createReaderFor(path.createInputStream().release(),true));
+        juce::AudioBuffer<float> data(2,24000);
+        check(reader&&reader->read(&data,0,24000,64*6000,true,true),"read free clip");
+        int onset=0;
+        while(onset<24000&&std::abs(data.getSample(0,onset))<1.e-5f)++onset;
+        log<<"Routed group at row 67, onset "<<onset+64*6000<<" samples"<<std::endl;
+        check(onset>=17999&&onset<18300,"routed note outside source section");
     }
     waveTest(engine,dir,log);
     Session loaded(engine);

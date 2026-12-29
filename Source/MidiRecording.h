@@ -69,14 +69,14 @@ struct MidiRecording {
     bool closed=false;
     int progress=0;
     MidiRecording(Session& session,int index,MidiPort port,bool lead,bool click)
-        :s(session),track(index),bpm(s.grid.song.bpm),take(s.grid.loopLength(index)*rowTicks),
-         start(s.grid.song.seconds(s.grid.offset(s.grid.part)+(lead?s.grid.loopLength(index):0))),
+        :s(session),track(index),bpm(s.grid.song.bpm),take(std::min(s.grid.loopLength(index),s.grid.clipRows(s.grid.part,index))*rowTicks),
+         start(s.grid.song.seconds(s.grid.startRow(s.grid.part,index)+(lead?std::min(s.grid.loopLength(index),s.grid.clipRows(s.grid.part,index)):0))),
          oldClick(s.edit().clickTrackEnabled.get()),oldOnly(s.edit().clickTrackRecordingOnly.get()){
         s.sync();
         auto& transport=s.transport();
         auto time=[&](int rows){return te::TimePosition::fromSeconds(s.grid.song.seconds(rows));};
-        int first=s.grid.offset(s.grid.part);
-        transport.setLoopRange({time(first),time(first+s.grid.loopLength(track))});
+        int first=s.grid.startRow(s.grid.part,index);
+        transport.setLoopRange({time(first),time(first+take.length/rowTicks)});
         transport.looping=true;
         transport.setPosition(time(first));
         s.edit().clickTrackRecordingOnly=false;

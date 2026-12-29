@@ -20,7 +20,7 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
     std::function<void(String)> onMessage;
 
     // Requests to hear a note. The host makes the sound. Every start is followed by one stop.
-    std::function<void(int pitch,int velocity)> onPreviewStart;
+    std::function<void(int pitch,int velocity,int instrument)> onPreviewStart;
     std::function<void()> onPreviewStop;
 
     explicit RollView(Document& d):doc(d){
@@ -342,7 +342,7 @@ private:
         if(hushed||sounding==n.pitch)return;
         stopPreview();
         sounding=n.pitch;repaint(keys);
-        if(onPreviewStart)onPreviewStart(n.pitch,n.velocity);
+        if(onPreviewStart)onPreviewStart(n.pitch,n.velocity,n.instrument);
     }
     void stopPreview(){
         if(!sounding)return;

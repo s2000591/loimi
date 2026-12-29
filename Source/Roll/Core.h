@@ -14,6 +14,7 @@ struct Note {
     std::uint64_t id=0;             // stays the same through every edit
     int start=0,length=trackerRow;  // pulses
     int pitch=60,velocity=100;      // row in the scale, 1..127
+    int instrument=-1;
     int end()const{return start+length;}
     bool operator==(const Note&)const=default;
 };

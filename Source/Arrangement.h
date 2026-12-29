@@ -7,11 +7,12 @@ namespace loimi::tracker {
 inline std::string storeGrid(Grid& g){
     g.commit();
     std::ostringstream s;
-    s<<"L5 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    s<<"L6 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
     for(int n:g.columns)s<<' '<<n;
     for(const auto& section:g.order){
         s<<' '<<section.length;
         for(int id:section.ids)s<<' '<<id;
+        for(auto a:section.places)s<<' '<<a.start<<' '<<a.group<<' '<<a.length;
     }
     for(const auto& row:g.bank){
         s<<' '<<row.size();
@@ -21,7 +22,7 @@ inline std::string storeGrid(Grid& g){
                 for(const auto& c:lane){
                     s<<' '<<c.note<<' '<<c.volume;
                     if(c.note<0)continue;
-                    auto timing=[&](const Tone& n){s<<' '<<n.delay<<' '<<n.gate<<' '<<n.exactVelocity;};
+                    auto timing=[&](const Tone& n){s<<' '<<n.delay<<' '<<n.gate<<' '<<n.exactVelocity<<' '<<n.instrument;};
                     timing(c);s<<' '<<c.extra.size();
                     for(const auto& n:c.extra){s<<' '<<n.note<<' '<<n.volume;timing(n);}
                 }
@@ -38,12 +39,12 @@ inline Grid readGrid(const std::string& data){
         return n;
     };
     std::string version;input>>version;
-    const bool wide=version=="L5",precise=wide||version=="L4";
+    const bool freeClips=version=="L6",wide=freeClips||version=="L5",precise=wide||version=="L4";
     auto cell=[&]{
         Cell c{value(cut,precise?127:119),value(0,64)};
         if(precise&&c.note>=0){
             auto timing=[&](Tone& n){
-                n.delay=value(0,rowTicks-1);n.gate=value(0,maxTicks);n.exactVelocity=value(0,127);
+                n.delay=value(0,rowTicks-1);n.gate=value(0,maxTicks);n.exactVelocity=value(0,127);if(freeClips)n.instrument=value(-2,g.count()-1);
             };
             timing(c);
             const int count=value(0,4096);
@@ -69,9 +70,12 @@ inline Grid readGrid(const std::string& data){
         g.order.resize(value(g.part+1,maxParts));
         if(wide)for(auto& n:g.columns)n=value(1,voices);
         for(auto& section:g.order){
-            section.ids.resize(g.count());
+            section.ids.resize(g.count());section.places.resize(g.count());
             section.length=value(1,capacity);
             for(auto& id:section.ids)id=value(0,maxParts-1);
+            if(freeClips)for(auto& a:section.places){
+                a.start=value(-1,maxRow);a.group=value(0,maxParts*maxTracks);a.length=value(0,capacity);
+            }
         }
         for(int t=0;t<g.count();t++){
             auto& row=g.bank[t];
@@ -84,7 +88,7 @@ inline Grid readGrid(const std::string& data){
             for(const auto& section:g.order)
                 if(section.ids[t]>=int(row.size()))throw std::runtime_error("Missing track pattern");
         }
-        g.readPart();
+        g.cleanGroups();g.readPart();
         for(int t=0;t<g.count();++t)g.columns[t]=std::max(g.columns[t],g.needed(t));
     }
     input>>std::ws;

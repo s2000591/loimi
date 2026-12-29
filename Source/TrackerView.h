@@ -33,6 +33,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     bool dirty=false,help=false,follow=true;
     int first=0,playing=-1,playingPart=-1,previewTrack=-1,previewKey=0;
     String message;
+    double showUntil=0;
     std::optional<Point> blockStart;
     static constexpr int top=230,left=64,rh=23;
     explicit View(te::Engine& e):engine(e),session(std::make_unique<Session>(e)),
@@ -57,7 +58,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     Layout layout()const{
         auto& m=session->grid;
         int available=std::max(500,getWidth()-left-16);
-        auto minWidth=[&](int t){return std::max(166,112*m.columns[t]);};
+        auto minWidth=[&](int t){return std::max(166,128*m.columns[t]);};
         Layout out;
         int used=0;
         for(int i=0;i<m.count();++i){
@@ -145,10 +146,11 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon,"Loimi",tr(msg));
         };
         piano=std::make_unique<roll::PianoRoll>(*document);
-        piano->view.onPreviewStart=[this](int pitch,int velocity){
+        piano->view.onPreviewStart=[this](int pitch,int velocity,int instrument){
             release();
-            if(session->plugins[active()]){
-                previewTrack=active();
+            int dest=instrument==-1?active():instrument;
+            if(dest>=0&&dest<grid().count()&&session->plugins[dest]){
+                previewTrack=dest;
                 session->track(previewTrack).playGuideNote(pitch,te::MidiChannel(1),velocity,true,true);
             }
         };
@@ -203,7 +205,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(visible){showMixer();mixer->setBounds(bounds);}
         routeKeyboard(active());grabKeyboardFocus();
     }
-    void info(String s){if(arranger){arranger->hint=s;arranger->repaint();}if(wave){wave->hint=s;wave->repaint();}message=s;repaint();}
+    void info(String s){if(arranger){arranger->hint=s;arranger->repaint();}if(wave){wave->hint=s;wave->repaint();}message=s;showUntil=Time::getMillisecondCounterHiRes()+4000.;repaint();}
     template<class F> void run(F action){
         try{action();}catch(const std::exception& e){info(tr(e.what()));}
     }
@@ -389,7 +391,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         playing=playingPart=-1;reveal(grid().cursor.y);
     }
     void start(int at,bool loop,bool all=false){
-        release();session->start(at,loop,all);
+        release();
+        auto& m=grid();
+        int shift=(wave||automation)?0:m.startRow(m.part,active())-m.offset(m.part);
+        session->start(at+shift,loop,all,shift,(wave||automation)?0:m.clipRows(m.part,active()));
         info(loop?tr("Patternin toisto    /    F8 pysäyttää"):tr("Toisto    /    F8 pysäyttää"));
     }
     void reveal(int row){
@@ -407,6 +412,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     bool shownDirty=false;
     void timerCallback()override{
         collectPluginEdits();
+        if(showUntil>0&&Time::getMillisecondCounterHiRes()>=showUntil){showUntil=0;repaint();}
         if(recording){
             if(!recording->pump()){run([this]{finishRecording();});return;}
             repaint();
@@ -422,6 +428,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         const int row=int(position);
         if(arranger){
             if(t.isPlaying()){
+                if(follow&&!arranger->dragging()&&row>=0&&row<arranger->extent()&&
+                   (row<arranger->origin||row>=arranger->origin+arranger->spanRows()))
+                    arranger->origin=std::clamp(row,0,arranger->extent()-arranger->spanRows());
                 if(!t.looping.get()&&row>=m.total()&&t.getPosition().inSeconds()>=session->songEnd())stop();
                 arranger->repaint();
             }
@@ -433,16 +442,17 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             else if(!capture&&!t.looping.get()&&position>=m.total()&&t.getPosition().inSeconds()>=session->songEnd())stop();
             return;
         }
-        if(row>=m.total()){
+        if(row>=m.midiEnd()){
             if(t.getPosition().inSeconds()>=session->songEnd())stop();
             return;
         }
-        const int section=row<0?-1:m.sectionAt(row);
-        int y=section<0?-1:row-m.offset(section);
+        int section=row<0?-1:m.hit(row,active());
+        if(row>=0&&row>=m.startRow(m.part,active())&&row<m.startRow(m.part,active())+m.clipRows(m.part,active()))section=m.part;
+        int y=section<0?-1:row-m.startRow(section,active());
         if(piano){
             const auto target=document->track;
             if(section>=0&&m.order[section].ids[target]==m.id(target)){
-                double local=(position-m.offset(section))*rowTicks;
+                double local=(position-m.startRow(section,target))*rowTicks;
                 int period=m.source(target).loop*rowTicks;
                 if(period)local=std::fmod(local,double(period));
                 if(local<document->length())piano->setPlayhead(local);
@@ -452,7 +462,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(playingPart!=section||playing!=y){
             bool boundary=playingPart!=section;
             playingPart=section;playing=y;
-            if(!piano&&!automation&&boundary&&follow&&section>=0&&section!=m.part&&!t.looping.get()){
+            if(!piano&&!automation&&!recording&&boundary&&follow&&section>=0&&section!=m.part&&!t.looping.get()){
                 m.selectPart(section);blockStart.reset();
             }
             if(piano||automation)return;
@@ -562,6 +572,11 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             dest=chooser.getResult();next->restore(dest);
         }
         next->grid.clipboard=grid().clipboard;
+        // A numeric slot in a different project may refer to a different plug-in.
+        for(auto& col:next->grid.clipboard)for(auto& cell:col){
+            if(cell.instrument>=0)cell.instrument=-2;
+            for(auto& n:cell.extra)if(n.instrument>=0)n.instrument=-2;
+        }
         automation.reset();piano.reset();document.reset();mixer.reset();windows={};session=std::move(next);project=dest;
         blockStart.reset();dirty=false;first=0;info(fresh?"Uusi patterni":dest.getFileName());
         routeKeyboard(active());grabKeyboardFocus();
@@ -643,13 +658,64 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(which>=2)dirty=true;
         repaint();
     }
+    String instrumentName(int slot){
+        if(slot==-2)return tr("Poistettu soitin");
+        if(slot==-1)return tr("Oman raidan soitin");
+        return pad(slot+1)+"   "+(session->plugins[slot]?session->plugins[slot]->getName():tr("Tyhjä"));
+    }
+    void applyInstrument(int target,int slot=-1){
+        auto& m=grid();
+        auto& c=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
+        if(!m.anchor&&c.note<0){info(tr("Valitse ensin nuotti."));return;}
+        release();m.assignInstrument(target,slot);changed();
+        info(tr("Soitin   /   ")+instrumentName(target)+tr("    Ctrl+Z kumoaa"));
+    }
+    void instrumentMenu(){
+        auto& m=grid();
+        auto& c=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
+        if(!m.anchor&&c.note<0){info(tr("Valitse ensin nuotti tai alue. Ctrl+I lataa soittimen."));return;}
+        PopupMenu options;
+        auto fill=[&](PopupMenu& menu,int index,int target){
+            int base=(index+1)*64;
+            menu.addItem(base+1,instrumentName(-1),true,target==-1);
+            for(int t=0;t<m.count();++t)if(session->plugins[t])
+                menu.addItem(base+t+2,instrumentName(t),true,target==t);
+        };
+        options.addSectionHeader(m.anchor?"Valinnan soitin":c.extra.empty()?"Nuotin soitin":"Koko sointu");
+        fill(options,-1,c.instrument);
+        if(!m.anchor&&!c.extra.empty()){
+            options.addSeparator();
+            for(int i=0;i<=int(c.extra.size());++i){
+                auto& n=i?c.extra[i-1]:static_cast<Tone&>(c);
+                PopupMenu sub;fill(sub,i,n.instrument);
+                options.addSubMenu(noteName(n.note)+"    "+instrumentName(n.instrument),sub);
+            }
+        }
+        auto l=layout();int x=m.cursor.x;
+        int choice=options.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
+            juce::Rectangle<int>{l.laneX(x),top+(m.cursor.y-first)*rh,l.width[active()],rh})));
+        if(choice)applyInstrument(choice%64-2,choice/64-1);
+        if(isShowing())grabKeyboardFocus();
+    }
+    void cycleInstrument(int d){
+        auto& m=grid();auto& c=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
+        int slot=std::max(-1,c.instrument);
+        for(int i=0;i<=m.count();++i){
+            slot=(slot+1+m.count()+1+d)%(m.count()+1)-1;
+            if(slot<0||(slot!=active()&&session->plugins[slot])){applyInstrument(slot);return;}
+        }
+    }
     void enter(Cell c,int code){
         auto& g=grid();
-        preview(active(),c,code);g.put(c);changed();
-        if(!session->plugins[active()])info(tr("Nuotti kirjoitettu. Lisää soitin raidan otsikosta tai Ctrl+I."));
+        auto& old=g.song.data[g.cursor.x][g.cursor.y%g.loopLength(active())];
+        if(c.note>=0&&old.note>=0&&c.instrument==-1)c.instrument=old.instrument;
+        int dest=c.instrument==-1?active():c.instrument;
+        if(dest>=0&&dest<g.count())preview(dest,c,code);
+        g.put(c);changed();
+        if(dest<0||!session->plugins[dest])info(tr("Nuotti kirjoitettu. Lisää soitin raidan otsikosta tai Ctrl+I."));
     }
     void closeArranger(){
-        arranger.reset();reveal(grid().cursor.y);
+        playing=playingPart=-1;arranger.reset();reveal(grid().cursor.y);
         if(isShowing())grabKeyboardFocus();
     }
     void selectBlock(int part,int track,int row){
@@ -658,11 +724,20 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         m.selectPart(part);m.move(track*voices,row);m.volume=false;
         blockStart.reset();route(old);session->sync();
         info("Osa "+pad(m.part+1)+"   /   Raita "+pad(track+1)+"   /   Kuvio "+pad(m.id(track)+1)
-            +"   /   "+String(m.linked(track))+" osassa    "+tr("Vedä toiseen osaan linkittääksesi. Kaksoisnapsauta muokataksesi."));
+            +"   /   "+String(m.linked(track))+" osassa    "+tr("Vedä siirtääksesi. Ctrl+veto linkittää. Shift+napsautus valitsee."));
     }
     void arrangeAction(int code){
         auto& m=grid();
         int t=active();
+        if(code==15||code==16||code==17){
+            if(code==15){
+                if(arranger->marked.size()<2){info(tr("Valitse vähintään kaksi kuviota Shift+napsautuksella."));return;}
+                m.groupClips(arranger->marked);
+            }else if(code==16)m.ungroup(arranger->current());
+            arranger->clearSelection();changed();arranger->reveal();
+            info(tr("Alkurivi ")+String(m.startRow(m.part,t))+tr("   /   Kesto ")+String(m.clipRows(m.part,t))+tr("   /   Ctrl+Z kumoaa"));
+            return;
+        }
         if(code==11){
             int row=arranger->audioRow;
             closeArranger();
@@ -686,7 +761,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(!choice)return;
             code=choice==6?13:choice==5?14:choice-1;
         }
-        if(code<=3||code==14)arrange(code==14?4:code);
+        if(code<=3||code==14){arranger->clearSelection();arrange(code==14?4:code);}
         else if(code==13){
             if(m.detachPart()){changed();info(tr("Osan linkitetyt kuviot irrotettu."));}
             else info(tr("Ei irrotettavia linkkejä tai kuvioraja täynnä."));
@@ -716,6 +791,12 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         auto& m=grid();int t=active();
         if(key==KeyPress::escapeKey||key==KeyPress::F2Key){closeArranger();return;}
         if(key==KeyPress::returnKey){arrangeAction(11);return;}
+        if(key==KeyPress::homeKey){selectBlock(0,t,0);arranger->reveal();return;}
+        if(key==KeyPress::endKey){selectBlock(int(m.order.size())-1,t,0);arranger->reveal();return;}
+        if(key=='G'&&!ctrl){arrangeAction(shift?16:15);return;}
+        if(shift&&!ctrl&&!alt&&(key==KeyPress::leftKey||key==KeyPress::rightKey)&&session->audio(t).empty()){
+            m.slide(arranger->current(),key==KeyPress::leftKey?-1:1);arrangeAction(17);return;
+        }
         if(key==KeyPress::F3Key){closeArranger();toggleRoll();return;}
         if(key==KeyPress::F4Key){closeArranger();toggleAutomation();return;}
         if(key==KeyPress::F9Key){closeArranger();openWave(t);return;}
@@ -725,7 +806,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(key==KeyPress::F8Key){stop();return;}
         if(ctrl&&key=='M'){showMixer();return;}
         if(ctrl&&key=='S'){save(shift);return;}
-        if(ctrl&&(key=='Z'||key=='Y')){m.undo(key=='Y'||shift);route(t);changed();}
+        if(ctrl&&(key=='Z'||key=='Y')){arranger->clearSelection();m.undo(key=='Y'||shift);route(t);changed();}
         else if(ctrl&&key=='D')arrangeAction(shift?6:1);
         else if(ctrl&&key==KeyPress::insertKey)arrangeAction(0);
         else if(ctrl&&key==KeyPress::deleteKey)arrangeAction(2);
@@ -736,7 +817,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             int d=(key==KeyPress::leftKey||key==KeyPress::pageUpKey)?-1:1;
             if(alt&&session->audio(t).empty()){
                 int size=int(m.bank[t].size());phrase(t,(m.id(t)+size+d)%size);
-            }else if(ctrl&&shift)arrange(d<0?3:4);
+            }else if(ctrl&&shift){arranger->clearSelection();arrange(d<0?3:4);}
             else selectBlock(m.part+d,t,0);
         }
         arranger->audioRow=-1;arranger->reveal();
@@ -837,6 +918,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code=='F'){follow=!follow;repaint();return;}
         }
         if(alt){
+            if(code=='I'){instrumentMenu();return;}
+            if(code==KeyPress::upKey||code==KeyPress::downKey){cycleInstrument(code==KeyPress::upKey?-1:1);return;}
             if(code=='N'){phrase(before,-1);return;}
             if(code==KeyPress::leftKey||code==KeyPress::rightKey){
                 int count=int(g.bank[before].size());
@@ -1047,8 +1130,13 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 grid().move(x,grid().cursor.y);route(old);repaint();
                 selectPhrase(i,e.x>=(l.x[i]+l.x[i+1])/2);
             }else if(e.y>=top){
-                grid().volume=e.x-l.laneX(x)>=l.width[i]*56/100;
-                grid().move(x,rowAt(e.y),e.mods.isShiftDown());route(old);repaint();
+                int rel=e.x-l.laneX(x),width=l.width[i];
+                bool choose=e.mods.isPopupMenu()||(rel>=width/2&&rel<width*3/4);
+                if(!choose||!grid().anchor||!grid().box().contains({x,rowAt(e.y)})){
+                    grid().volume=rel>=width*3/4;
+                    grid().move(x,rowAt(e.y),e.mods.isShiftDown());route(old);repaint();
+                }
+                if(choose)instrumentMenu();
             }
         });
     }
@@ -1061,7 +1149,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             g.setColour(c);g.drawText(s,x,y,w,h,Justification(align),true);
         };
         g.setFont(FontOptions(25,Font::bold));label(17,5,118,32,"LOIMI",paper,Justification::centredLeft);
-        g.setFont(13.f);label(18,34,124,14,arranger?"SOVITUS  0.7.2":wave?"AUDIO  0.7.2":automation?"AUTOMAATIO  0.7.2":piano?"PIANORULLA  0.7.2":"TRACKER   0.7.2",muted,Justification::centredLeft);
+        g.setFont(13.f);label(18,34,124,14,arranger?"SOVITUS  0.7.3":wave?"AUDIO  0.7.3":automation?"AUTOMAATIO  0.7.3":piano?"PIANORULLA  0.7.3":"TRACKER   0.7.3",muted,Justification::centredLeft);
         g.setFont(FontOptions(15,Font::bold));
         if(capture){
             rect(148,10,155,35,mint);label(148,10,155,35,"F8  Lopeta otto",ink);
@@ -1149,7 +1237,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         for(int i=startTrack*voices;i<endTrack*voices;i++){
             if(i%voices>=m.columns[i/voices])continue;
             int x=l.laneX(i),cw=l.width[i/voices];
-            label(x,206,cw*56/100,22,"NUOTTI",muted);label(x+cw*56/100,206,cw*44/100,22,"VOL",muted);
+            label(x,206,cw/2,22,"NUOTTI",muted);label(x+cw/2,206,cw/4,22,"INS",amber);label(x+cw*3/4,206,cw/4,22,"VOL",muted);
         }
         auto mono=Font::getDefaultMonospacedFontName();
         g.setFont(FontOptions(mono,16.f,Font::bold));
@@ -1166,19 +1254,22 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(here)rect(12,py,4,rh-1,amber);
             for(int i=startTrack*voices;i<endTrack*voices;i++){
                 if(i%voices>=m.columns[i/voices])continue;
-                int x=l.laneX(i),cw=l.width[i/voices],nw=cw*56/100;
+                int x=l.laneX(i),cw=l.width[i/voices],nw=cw/2;
                 int local=y%m.loopLength(i/voices);
                 const auto& c=m.song.data[i][local];
                 if(m.anchor&&region.contains({i,y}))rect(x,py,cw-2,rh-1,Colour(0xff395d80));
                 bool cursor=m.cursor==Point{i,y};
-                if(cursor)rect(x+(m.volume?nw:0),py,(m.volume?cw-nw:nw)-2,rh-1,mint);
+                if(cursor)rect(x+(m.volume?cw*3/4:0),py,(m.volume?cw/4:nw)-2,rh-1,mint);
                 auto shown=noteName(c.note);
                 if(!c.extra.empty())shown+="+"+String(int(c.extra.size()));
                 else if(c.delay)shown+="~";
                 label(x,py,nw,rh,shown,cursor&&!m.volume?ink:c.note==empty?Colour(0xff657982):c.note<0?amber:mint);
+                String ins=c.note<0?"..":c.instrument==-2?"!!":pad((c.instrument<0?i/voices:c.instrument)+1);
+                if(std::any_of(c.extra.begin(),c.extra.end(),[&](auto& n){return n.instrument!=c.instrument;}))ins="**";
+                label(x+nw,py,cw/4,rh,ins,c.instrument==-2?Colour(0xffff7777):c.instrument>=0||ins=="**"?amber:muted);
                 String vol=c.note>=0?pad(c.volume):"..";
                 if(cursor&&m.volume&&m.volumeDigit>=0)vol=String(m.volumeDigit)+"_";
-                label(x+nw,py,cw-nw-2,rh,vol,cursor&&m.volume?ink:c.note<0?Colour(0xff657982):paper);
+                label(x+cw*3/4,py,cw/4-2,rh,vol,cursor&&m.volume?ink:c.note<0?Colour(0xff657982):paper);
                 if(local!=y&&!cursor&&!m.anchor)rect(x,py,cw-1,rh-1,ink.withAlpha(.52f));
                 int border=i%voices+1==m.columns[i/voices]?4:1;rect(x+cw-border,py,border,rh,ink);
             }
@@ -1188,13 +1279,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         g.setFont(15.f);
         auto title=project==File{}?String("Uusi patterni"):project.getFileName();
         label(16,base+3,getWidth()-32,25,(dirty?"*  ":"")+title+"     /     "+pad(active()+1)+"    "+pad(m.cursor.y,3)
-            +tr("       Z–M / Q–P   Nuotit       .   Tyhjennä       Alt+0–9   Askel       Ctrl+M   Mikseri     Ctrl+T   Raidat    F1   Ohje"),paper,Justification::centredLeft);
+            +tr("       INS   Alt+I    /    Alt+↑↓   Soitin     Ctrl+G   Sovitus     Ctrl+M   Mikseri     F1   Ohje"),paper,Justification::centredLeft);
         auto& current=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
         String detail=message;
-        if(current.note>=0&&(current.gate||current.delay||!current.extra.empty())){
+        if(showUntil==0&&current.note>=0&&(current.gate||current.delay||!current.extra.empty())){
             detail=tr("Viive +")+String(current.delay)+"   /   Kesto "+(current.gate?String(current.gate):String("auto"))
                 +tr(" pulssia   /   Velocity ")+String(current.velocity())+tr("   /   Solussa ")+String(int(current.extra.size()+1))+tr("   /   F3  Pianorulla");
         }
+        if(showUntil==0&&current.note>=0)detail=instrumentName(current.instrument==-1?active():current.instrument)+tr("    Alt+I   Soitin    /    ")+detail;
         label(16,base+28,getWidth()-32,24,detail,muted,Justification::centredLeft);
         if(help){
             rect(0,0,getWidth(),getHeight(),Colours::black.withAlpha(.65f));
@@ -1214,7 +1306,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Ctrl+Z / Y   Kumoa / tee uudelleen       Alt+Q / A   Nosta / laske puolisävel",
                 "Insert / Delete   Siirrä soluja alas / ylös     Shift mukana   Kaikki sarakkeet",
                 "F5   Alusta      F6   Kierto      Ctrl+F6   Kursorista      F8   Stop    Ctrl+R   REC    Ctrl+G   Sovitus",
-                "Ctrl+F7   Merkitse      F7   Merkistä tai kursorista      F9–F12   Neljännekset",
+                "F7   Merkistä tai kursorista    F9   Audio    Alt+I   Soitin    Alt+↑↓   Vaihda soitin",
                 "Ctrl+I   VST3     Enter   Soitin     Ctrl+M   Mikseri     Ctrl+T   Raidat    F1   Ohje     Ctrl+F   Seuranta",
                 "Ctrl+N / O / S   Uusi / avaa / tallenna       Ctrl+Shift+S   Tallenna nimellä",
                 "Ctrl+A   Valitse kaikki       Esc   Poista valinta       PgUp / PgDn   16 riviä",

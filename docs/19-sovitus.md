@@ -1,5 +1,7 @@
 # Vaakasuuntainen sovitus · 0.7.2
 
+Uudemman version veto- ja ryhmittelykomennot ovat [0.7.3-ohjeessa](20-kuviot-ja-soittimet.md).
+
 Aloita suoraan trackerissa. Kirjoita kaikkien raitojen nuotit samaan 64 rivin osaan. Voit jatkaa näin koko kappaleen ajan. Paina **Sovitus** tai **Ctrl+G** nähdäksesi samat nuotit ja WAV-raidat aikajanalla. Yläreunan numerot ovat kappaleen osia, niiden alla ovat rivinumerot. Jokainen vaakaraita näyttää omien kuvioidensa numerot, toistot ja nuotit.
 
 ## Kokeile rumpufilliä

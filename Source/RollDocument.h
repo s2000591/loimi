@@ -60,7 +60,7 @@ struct RollDocument final:roll::Document {
             }
             auto& c=work[v][row];
             if(blocked(c))return reject("Kaikissa sarakkeissa on katkaisu. Siirrä katkaisu ensin.");
-            Tone tone{n.pitch,(n.velocity+1)/2,n.start%rowTicks,n.length,n.velocity};
+            Tone tone{n.pitch,(n.velocity+1)/2,n.start%rowTicks,n.length,n.velocity,n.instrument};
             if(c.note==empty)static_cast<Tone&>(c)=tone;
             else{
                 if(c.extra.size()>=4096)return reject("Liikaa nuotteja samassa solussa.");
@@ -103,17 +103,17 @@ private:
         if(changed)changed();
     }
     void read(const roll::Notes& previous){
-        std::multimap<std::array<int,3>,ID> ids;
-        for(auto& n:previous)ids.emplace(std::array{n.start,n.pitch,n.velocity},n.id);
+        std::multimap<std::array<int,4>,ID> ids;
+        for(auto& n:previous)ids.emplace(std::array{n.start,n.pitch,n.velocity,n.instrument},n.id);
         visible.clear();location.clear();
         for(int v=0;v<voices;++v)
             visitLane(grid.song.data[track*voices+v],grid.loopLength(track),
                 [&](const Tone& n,int row,int slot,int at,int ticks){
-                    auto match=ids.find({at,n.note,n.velocity()});
+                    auto match=ids.find({at,n.note,n.velocity(),n.instrument});
                     ID id=match==ids.end()?nextId():match->second;
                     if(match!=ids.end())ids.erase(match);
                     location[id]={v,row,slot};
-                    visible.push_back({id,at,n.gate?n.gate:ticks,n.note,n.velocity()});
+                    visible.push_back({id,at,n.gate?n.gate:ticks,n.note,n.velocity(),n.instrument});
                 });
         std::sort(visible.begin(),visible.end(),[](auto& a,auto& b){
             return std::tie(a.start,a.pitch,a.id)<std::tie(b.start,b.pitch,b.id);

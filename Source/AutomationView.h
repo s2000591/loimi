@@ -137,7 +137,7 @@ struct AutomationView final:Component,private Timer {
         whole=false;refresh();
     }
     int beginTick()const{return whole?0:s.grid.offset(s.grid.part)*rowTicks;}
-    int endTick()const{return whole?s.grid.total()*rowTicks:beginTick()+s.grid.song.length*rowTicks;}
+    int endTick()const{return whole?s.grid.midiEnd()*rowTicks:beginTick()+s.grid.song.length*rowTicks;}
     void refresh(){
         draft.reset();moving=selected=-1;
         undoButton.setEnabled(!history.past.empty());redoButton.setEnabled(!history.future.empty());

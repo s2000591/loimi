@@ -65,7 +65,7 @@ struct Session {
     }
     std::vector<Wave*> audio(int i){return waves(track(i));}
     double songEnd(){
-        double end=grid.song.seconds(grid.total());
+        double end=grid.song.seconds(grid.midiEnd());
         for(int i=0;i<grid.count();++i)
             for(auto* w:audio(i))end=std::max(end,w->getPosition().getEnd().inSeconds());
         return end;
@@ -110,7 +110,7 @@ struct Session {
     void sync(bool force=false){
         grid.commit();
         const auto& pattern=grid.song;
-        const int rows=grid.total(),from=grid.offset(grid.part);
+        const int rows=grid.midiEnd(),from=grid.offset(grid.part);
         bool timing=force||syncedRows!=rows||syncedBpm!=pattern.bpm;
         bool range=timing||syncedFrom!=from||syncedLength!=pattern.length;
         if(timing){
@@ -131,8 +131,9 @@ struct Session {
             if(!timing&&transport().looping.get()&&transport().isPlaying())
                 transport().setPosition(te::TimePosition::fromSeconds(pattern.seconds(from)));
         }
+        auto events=grid.timelines();
         for(int i=0;i<grid.count();++i){
-            auto next=grid.timeline(i);
+            auto& next=events[i];
             if(!force&&next==compiled[i])continue;
             auto& seq=clips[i]->getSequence();
             seq.clear(nullptr);
@@ -143,9 +144,15 @@ struct Session {
         }
         syncedRows=rows;syncedFrom=from;syncedLength=pattern.length;syncedBpm=pattern.bpm;
     }
-    void start(int row,bool loop,bool beginning=false){
+    void start(int row,bool loop,bool beginning=false,int shift=0,int durationRows=0){
         sync();
         auto& t=transport();
+        if(loop){
+            int first=grid.offset(grid.part)+shift;
+            int last=first+(durationRows?durationRows:grid.song.length);
+            t.setLoopRange({timeAt(grid.song.seconds(first)),timeAt(grid.song.seconds(last))});
+            if(grid.offset(grid.part)+row>=last)row=shift;
+        }
         t.looping=loop;
         int target=beginning?0:grid.offset(grid.part)+row;
         t.setPosition(te::TimePosition::fromSeconds(grid.song.seconds(target)));

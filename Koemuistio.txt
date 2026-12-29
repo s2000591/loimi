@@ -1,3 +1,19 @@
+LOIMI 0.7.3   /   Kokeilumuistio
+
+[ ] Lataa Muuntaja ja SID-X eri raidoille. Kirjoita kaikki nuotit
+    ensimmäiselle. Napsauta yhden nuotin INS-numeroa ja valitse SID-X.
+    Kokeile Alt+ylös/alas ja oikeaa painiketta. Kuuntele F6:lla.
+[ ] Mykistä SID-X mikseristä. Hiljenivätkö vain sille ohjatut nuotit?
+[ ] Ctrl+G. Vedä kuviota vaakasuunnassa osarajan yli.
+    Valitse toinen kuvio Shift+napsautuksella. G ryhmittää, Shift+G purkaa.
+    Liiku Shift+nuolilla. Alt+napsautus valitsee päällekkäisistä.
+[ ] Ctrl+veto linkittää. Tavallinen veto siirtää. Ctrl+Z kumoaa.
+    Ryhmä / kesto -valikosta saat sijoituksen takaisin osan alkuun.
+[ ] Tallenna uudella nimellä (L6), avaa uudelleen ja vertaa WAV-vientiin.
+
+Päätä     Olisiko kätevää lukita INS-valinta myös tuleville nuoteille?
+Huomaa    WAV ja automaatio jäävät paikoilleen MIDI-ryhmää siirrettäessä.
+
 LOIMI 0.7.2   /   Kokeilumuistio
 
 [ ] Kirjoita kaikki samaan osaan. Kokeile 1+ valikosta 1–4 saraketta.
