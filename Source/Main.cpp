@@ -25,7 +25,7 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
     File folder,session;
     std::unique_ptr<Bench> bench;
     std::array<std::unique_ptr<EditorWindow>,2> windows;
-    TextButton load{"Avaa VST3"}, audio{"Äänilaite"}, play{"Soita  F6"}, stop{"Stop  F8"},
+    TextButton load{"Avaa VST3"}, audio{String::fromUTF8("Äänilaite")}, play{"Soita  F6"}, stop{"Stop  F8"},
         save{"Tallenna"}, restore{"Palauta"}, exportWav{"Vie WAV"}, change{"Vaihda A / B"},
         show1{"Soitin 1"},show2{"Soitin 2"},files{"Kansio"};
     Label status;
@@ -42,7 +42,7 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
         };
         add(load,24,76,124,[this]{
             FileChooser chooser("Valitse VST3-instrumentti",File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
-            if(chooser.browseForFileOrDirectory()) open(chooser.getResult());
+            if(chooser.browseForFileToOpen()) open(chooser.getResult());
         });
         add(audio,157,76,105,[this]{
             DialogWindow::LaunchOptions opt;
@@ -73,7 +73,7 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
         status.setColour(Label::textColourId,Colour(0xffbecdcc));
         status.setMinimumHorizontalScale(1);
         enable();
-        info("Pudota luotettu .vst3 tähän tai valitse Avaa VST3. Molemmat raidat käyttävät samaa soitintyyppiä.");
+        info(String::fromUTF8("Pudota luotettu .vst3 tähän tai valitse Avaa VST3. Molemmat raidat käyttävät samaa soitintyyppiä."));
         setWantsKeyboardFocus(true);
         startTimerHz(24);
     }
@@ -91,12 +91,16 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
         windows={};
         bench=std::move(candidate);
         enable();repaint();
-        info(bench->synth[0]->getAudioPluginInstance()->getName()+"   /   MIDI → 01    •    F6 käynnistää kierron");
+        info(bench->synth[0]->getAudioPluginInstance()->getName()+String::fromUTF8("   /   MIDI → 01    •    F6 käynnistää kierron"));
         bench->connectMidi();
     }
     void open(File path){
+        // Windows opens a VST3 bundle as a folder. Resolve its inner binary.
+        const auto bundle=path.getParentDirectory().getParentDirectory().getParentDirectory();
+        if(bundle.hasFileExtension("vst3") && path.getParentDirectory().getParentDirectory().getFileName()=="Contents")
+            path=bundle;
         if(!path.hasFileExtension("vst3"))throw std::runtime_error("Valitse .vst3-kansio tai tiedosto.");
-        replace([&](Bench& b){ b.start(path,folder.getNonexistentChildFile("Työ",".tracktionedit",false)); });
+        replace([&](Bench& b){ b.start(path,folder.getNonexistentChildFile(String::fromUTF8("Työ"),".tracktionedit",false)); });
     }
     void editor(int i){
         if(!windows[i])windows[i]=std::make_unique<EditorWindow>(*bench->synth[i]->getAudioPluginInstance());
@@ -129,12 +133,12 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
         g.setColour(Colour(0xffefebd7));
         g.setFont(FontOptions(28.f,Font::bold));g.drawText("LOIMI",24,15,140,44,Justification::centredLeft);
         g.setFont(16.f);g.drawText("KOEPENKKI    /    0.0.1",144,18,240,40,Justification::centredLeft);
-        g.drawText("60 BPM     •     4/4     •     8 s",490,18,368,40,Justification::centredRight);
+        g.drawText(String::fromUTF8("60 BPM     •     4/4     •     8 s"),490,18,368,40,Justification::centredRight);
         const bool alt=bench && bench->alternate;
         for(int lane=0;lane<2;++lane){
             int y=lane?220:148;
             g.setColour(Colour(0xffc7dad5));
-            g.drawText(lane?"02    32 riviä":"01    16 × 2",24,y-25,140,24,Justification::centredLeft);
+            g.drawText(lane?String::fromUTF8("02    32 riviä"):String::fromUTF8("01    16 × 2"),24,y-25,140,24,Justification::centredLeft);
             for(int i=0;i<32;++i){
                 g.setColour(Colour(i%4==0?0xff3d5356:0xff2b393e));
                 g.fillRect(153+i*22,y,21,46);
@@ -148,7 +152,7 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
         }
         g.setColour(Colours::white);
         if(bench)g.drawVerticalLine(153+int(position*88),140,271);
-        g.drawText(alt?"B   /   Lyhyet sävelet":"A   /   Pitkät sävelet",198,302,490,34,Justification::centredLeft);
+        g.drawText(alt?String::fromUTF8("B   /   Lyhyet sävelet"):String::fromUTF8("A   /   Pitkät sävelet"),198,302,490,34,Justification::centredLeft);
     }
 };
 struct Window final: DocumentWindow {
@@ -158,6 +162,13 @@ struct Window final: DocumentWindow {
     }
     void closeButtonPressed()override{JUCEApplication::getInstance()->systemRequestedQuit();}
 };
+// TE's default UI hook is a no-op. Use the same synchronous loop as
+// Renderer::renderToFile(..., useThread=false) for this fixed 10-second test.
+struct RenderUI final : te::UIBehaviour {
+    void runTaskWithProgressBar(te::ThreadPoolJobWithProgress& task) override {
+        while(task.runJob()==ThreadPoolJob::jobNeedsRunningAgain) {}
+    }
+};
 struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
@@ -166,7 +177,7 @@ struct App final: JUCEApplication {
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
         const bool testing=args.contains("--check")||args.contains("--reload");
-        engine=std::make_unique<te::Engine>(testing?"LoimiCheck":"Loimi");
+        engine=std::make_unique<te::Engine>(testing?"LoimiCheck":"Loimi",std::make_unique<RenderUI>(),nullptr);
         if(!testing){win=std::make_unique<Window>(*engine);return;}
         std::ofstream log("test.log",std::ios::app);
         try {

@@ -47,7 +47,7 @@ struct Bench {
         edit->tempoSequence.getTempo(0)->setBpm(60.);
         for(int i=0;i<2;++i){
             auto& track=*te::getAudioTracks(*edit)[i];
-            track.setName(i==0?"01 • G C E C":"02 • G");
+            track.setName(i==0?"01 / G C E C":"02 / G");
             auto plugin=edit->getPluginCache().createNewPlugin(te::ExternalPlugin::xmlTypeName,description);
             check(plugin!=nullptr,"VST3-lataus epäonnistui.");
             track.pluginList.insertPlugin(plugin,0,nullptr);

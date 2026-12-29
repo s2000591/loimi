@@ -37,7 +37,7 @@ Loimin oma lähdekoodi ja dokumentaatio ovat käytettävissä [GNU GPL:n version
 
 ## Koepenkin kääntäminen
 
-Windows x64, Visual Studio 2022 C++ -työkalut, CMake 3.24+, Git ja PowerShell. Aja lähdepuun juuressa. Jos purit mukana toimitetun loimi.tar.gz-tiedoston, riippuvuudet ovat jo vendor-hakemistossa, joten ohita Dependencies.ps1.
+Tracktion Engine 3.5.0 (f222a3b) ja sen JUCE 9.0.8 (f01dd34). Windows x64, Visual Studio 2022 C++ -työkalut, CMake 3.24+, Git ja PowerShell. Aja lähdepuun juuressa. Jos purit mukana toimitetun loimi.tar.gz-tiedoston, riippuvuudet ovat jo vendor-hakemistossa, joten ohita Dependencies.ps1.
 
 ```powershell
 ./Dependencies.ps1
