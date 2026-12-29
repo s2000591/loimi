@@ -4,6 +4,10 @@ Hiirellä käytettävä pianorulla [tehtävän 10](../../docs/10-pianorulla-prot
 
 ![Pianorulla 1480 × 760](kuvat/pianorulla-1480x760.png)
 
+## Valmis ohjelma
+
+GitHub Actionsin **Pianorulla Windows** -koonti kääntää ja testaa haaran. Lataa ajosta paketti **Pianorulla-Windows**, pura se ja käynnistä Pianorulla.exe.
+
 ## Kääntäminen Windowsissa
 
 Aja Loimin juuressa. Samat työkalut kuin pääohjelmassa.
@@ -52,16 +56,16 @@ Siirto ja kopiointi liikkuvat ruudun askelin, joten ruudukon väliin soitettu nu
 
 ## Testitulokset 29.12.2026
 
-Linux x64, GCC 13.3, JUCE 9.0.8 (`f01dd34`), Release.
+Linux x64, GCC 13.3 ja Windows x64, Visual Studio 2022 ([koonti](https://github.com/s2000591/loimi/actions/runs/52499301782)). JUCE 9.0.8 (`f01dd34`), Release.
 
 | Testi | Tulos |
 | --- | --- |
 | core | Kopio 257 → 1217 kestolla 513, siirto 257 → 497, reunat, ryhmän rajat, kumoaminen |
 | view | Tehtävän työnkulku simuloiduilla hiiritapahtumilla: paletti myös nurkissa, kolmen nuotin piirto, venytys molemmista reunoista, siirto, kopio, voimakkuus, vapaa ajoitus, kumi, kumoa ja tee uudelleen. Ruudukko ja zoom eivät muuta nuotteja. |
-| Oikea osoitin (xdotool) | Paletti vedolla, piirto, kumi, venytys ja näkymän siirto toimivat avatussa ikkunassa. |
+| Oikea osoitin (xdotool), vain Linux | Paletti vedolla, piirto, kumi, venytys ja näkymän siirto toimivat avatussa ikkunassa. |
 | Koot | Kuvat 1480 × 760 ja 2700 × 1060 tarkistettu silmämääräisesti |
 
-**Testaamatta:** Windows-käännös, 125 %:n skaalaus ja käyttötuntuma oikealla hiirellä.
+**Testaamatta:** 125 %:n skaalaus ja käyttötuntuma oikealla hiirellä.
 
 ## Avoimet kysymykset
 
