@@ -2,6 +2,7 @@
 #pragma once
 #include "../Source/TrackerView.h"
 #include "AutomationTest.h"
+#include "WaveTest.h"
 namespace loimi::tracker {
 inline void editorTest(te::Engine& engine,const File& vst,const File& effect,const File& dir,std::ostream& log){
     const auto file=dir.getChildFile("test.loimi");
@@ -105,6 +106,7 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         log<<"MIDI take 257 ticks, onset "<<onset<<" samples"<<std::endl;
         check(onset>=6424&&onset<6725,"MIDI off-grid onset");
     }
+    waveTest(engine,dir,log);
     Session loaded(engine);
     loaded.restore(file);
     check(loaded.grid.song.data[0][2].note==55&&loaded.grid.song.data[0][18].note==cut&&

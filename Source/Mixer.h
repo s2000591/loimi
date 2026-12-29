@@ -148,7 +148,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         g.setFont(FontOptions(16,Font::bold));
         g.drawText(index<0?String("MASTER"):String("RAITA ")+String(index+1),10,6,146,22,Justification::centredLeft);
         g.setFont(14.f);g.setColour(Colour(0xffdde6e3));
-        g.drawText(index<0?String("Stereo"):s.plugins[index]?s.plugins[index]->getName():String::fromUTF8("—"),10,26,146,21,Justification::centredLeft);
+        g.drawText(index<0?String("Stereo"):s.plugins[index]?s.plugins[index]->getName():!s.audio(index).empty()?String("WAV"):String::fromUTF8("—"),10,26,146,21,Justification::centredLeft);
         if(index<0)g.drawText("STEREO OUT",0,416,getWidth(),30,Justification::centred);
         auto y=[](float d){return 380-int(std::clamp((d+60)/63.f,0.f,1.f)*196);};
         g.setFont(12.f);

@@ -2,6 +2,7 @@
 #pragma once
 #include "Arrangement.h"
 #include "Automation.h"
+#include "AudioClips.h"
 #include <sstream>
 namespace loimi::tracker {
 struct Session {
@@ -62,8 +63,16 @@ struct Session {
         parent.moveChild(from,to,&edit().getUndoManager());
         edit().restartPlayback();
     }
+    std::vector<Wave*> audio(int i){return waves(track(i));}
+    double songEnd(){
+        double end=grid.song.seconds(grid.total());
+        for(int i=0;i<grid.count();++i)
+            for(auto* w:audio(i))end=std::max(end,w->getPosition().getEnd().inSeconds());
+        return end;
+    }
     void install(int i,const File& path,bool instrument=true){
         check(i>=0||!instrument,"Master accepts effects only");
+        check(!instrument||audio(i).empty(),"Valitse soittimelle raita ilman audioklippejä.");
         auto desc=host.inspect(path,instrument);
 
         auto p=edit().getPluginCache().createNewPlugin(te::ExternalPlugin::xmlTypeName,desc);
@@ -177,7 +186,12 @@ struct Session {
     }
     void render(const File& dest){
         sync();
-        host.render(dest,grid.song.seconds(grid.total())+2.);
+        for(int i=0;i<grid.count();++i)for(auto* w:audio(i)){
+            auto file=w->getOriginalFile();
+            check(file.existsAsFile(),"Puuttuva WAV / "+file.getFullPathName());
+            check(file!=dest,"Lähdetiedostoa ei voi korvata.");
+        }
+        host.render(dest,songEnd()+2.);
         setLoop();
     }
 };

@@ -198,7 +198,7 @@ struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
     const String getApplicationName()override{return "Loimi";}
-    const String getApplicationVersion()override{return "0.6.0";}
+    const String getApplicationVersion()override{return "0.7.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
         const bool testing=args.contains("--editor-test")||args.contains("--check")||args.contains("--reload");

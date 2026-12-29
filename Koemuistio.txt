@@ -1,3 +1,23 @@
+LOIMI 0.7.0   /   Kokeilumuistio
+
+[ ] Pudota mono- tai stereo-WAV tyhjälle raidalle. Vaihtoehtoisesti
+    paina F9 ja + WAV. Kokeile ensin lyhyttä tiedostoa.
+[ ] Vedä aaltomuodosta alue ja paina Kuuntele. F8 pysäyttää.
+    Kokeile Rajaa ja Palauta. Alkuperäinen tiedosto säilyy.
+[ ] Napsauta aikajanaa. Kohdista siirtää valitun klipin merkkiin.
+    Kopioi tekee uuden klipin. Klippi-valikosta voi vaihtaa valintaa.
+[ ] Kokeile mikseriä (Ctrl+M), F4-automaatiota ja WAV-vientiä.
+    F5 soittaa koko kappaleen. F6 kierrättää nykyistä osaa.
+[ ] F9 → Laitteet → AudioFuse. Aktivoi tulokanavat ja valitse
+    Tulo-valikosta mono tai stereo ja sen jälkeen haluttu kanava.
+    Kuuntele äänikortilta. REC aloittaa merkistä, F8 lopettaa, Esc peruu.
+[ ] Tallenna koekappale eri nimellä, avaa uudelleen ja kuuntele.
+
+Huomaa    WAV-tiedostot ovat erillisiä. Älä siirrä niitä.
+          Klippien sijainnit ovat sekunteina. Tempo ei venytä ääntä.
+          Klippimuutoksilla ei ole vielä Ctrl+Z-kumoamista.
+Päätä     Mitä pitää nähdä trackerissa audiosta ennen UI-remonttia?
+
 LOIMI 0.6.0   /   Kokeilumuistio
 
 [ ] Lataa Muuntaja. Avaa MIDI ja valitse Launchkeyn kosketintulo.
