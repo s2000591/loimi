@@ -1,0 +1,35 @@
+name: Pianorulla Windows
+on:
+  push:
+    branches: [claude/pianorulla]
+    paths: ['prototypes/pianorulla/**', '.github/workflows/pianorulla.yml', '!**.md']
+permissions:
+  contents: read
+concurrency:
+  group: pianorulla-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prototype:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./Dependencies.ps1
+      - run: cmake -S prototypes/pianorulla -B build-pianorulla -A x64
+      - run: cmake --build build-pianorulla --config Release --parallel 3
+      - run: ctest --test-dir build-pianorulla -C Release --output-on-failure
+      - if: always()
+        run: if (Test-Path build-pianorulla/test/test.log) { Get-Content build-pianorulla/test/test.log }
+      - name: Collect the program, its licences and test pictures
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p dist/kuvat
+          cp build-pianorulla/Pianorulla_artefacts/Release/Pianorulla.exe LICENSE AGPL-3.0.txt dist/
+          cp prototypes/pianorulla/README.md dist/
+          cp vendor/tracktion_engine/modules/juce/LICENSE.md dist/JUCE-LICENSE.md
+          cp build-pianorulla/test/*.png dist/kuvat/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pianorulla-Windows
+          path: dist/
