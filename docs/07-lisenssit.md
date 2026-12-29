@@ -1,6 +1,6 @@
 # Lisenssit ja jakelu
 
-[Loimi](../README.md) · Suunnittelumuistio 29.12.2026. Julkaisulisenssiä ei ole valittu. Tämä on käytännön tarkistuslista, ei oikeudellinen lausunto.
+[Loimi](../README.md) · Suunnittelumuistio 29.12.2026. Loimin omalle osuudelle on valittu GPL-3.0-or-later. Tämä on käytännön tarkistuslista, ei oikeudellinen lausunto.
 
 ## Käyttötapa ratkaisee
 
@@ -15,11 +15,11 @@
 
 Oman musiikin tavallinen WAV-vienti ei ole ohjelmakopion jakamista. Äänitteiden ja muiden sisältöjen käyttöoikeudet ovat erillinen asia.
 
-## Ehdotus Loimille
+## Loimin lisenssipäätös
 
 Pidä tekninen kokeilu ensisijaisesti omassa käytössä. Repo on suunnitteluhetkellä julkinen. Jos myöhemmin halutaan pitää myös toteutus yksityisenä, valitse sille yksityinen sijainti ennen koodin lähettämistä. Näkyvyys ja avoimen lähdekoodin lisenssi ovat eri päätöksiä.
 
-Jos päädytään avoimeen julkaisuun, ensisijainen ehdotus omalle koodille on **GPL-3.0-or-later**. Vaihtoehto on **AGPL-3.0-only**, jos halutaan verkkoehto myös itsenäisesti käytettäville omille osille. Päätös tehdään valittujen riippuvuusversioiden perusteella.
+Loimin oma koodi ja dokumentaatio julkaistaan [GPLv3:n](../LICENSE) tai käyttäjän valitseman myöhemmän version ehdoilla. SPDX-tunniste on **GPL-3.0-or-later**. Ohjelmalla ei ole takuuta.
 
 - [Tracktion Engine](https://github.com/Tracktion/tracktion_engine/blob/develop/LICENSE.md) tarjoaa GPLv3:n tai uudemman sekä erillisen kaupallisen vaihtoehdon.
 - [JUCE](https://github.com/juce-framework/JUCE/blob/master/LICENSE.md) tarjoaa moduuleille AGPLv3:n tai erilliset JUCE-ehdot. Tarkista nimenomaan moottorin mukana valittava versio.
@@ -29,7 +29,7 @@ Jos päädytään avoimeen julkaisuun, ensisijainen ehdotus omalle koodille on *
 ## Ennen ensimmäistä jakelua
 
 1. Lukitse riippuvuuksien versiot ja kerää lisenssitekstit sekä tekijäilmoitukset. Tarkista myös alirepot ja oman koodin alkuperä.
-2. Päätä oman koodin lisenssi, lisää sen koko teksti sekä osakohtaiset tiedot. Pidä vieraan koodin alkuperäiset ilmoitukset.
+2. Tarkista, että lisenssitekstit ja osakohtaiset tiedot ovat mukana. Pidä vieraan koodin alkuperäiset ilmoitukset.
 3. Tee samasta versiosta lähdepaketti, johon sisältyy tarvittava vastaava lähdekoodi riippuvuuksineen, muutoksineen ja rakennusskripteineen. Testaa käännös puhtaalla koneella.
 4. Tarkista, mitä lähdekoodia ja binäärejä yleisö todellisuudessa voi ladata. Älä julkaise omia kappaleita, testisampleja tai yksityisiä plugineja vahingossa.
 

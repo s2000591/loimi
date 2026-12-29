@@ -31,4 +31,6 @@ Ensimmäinen käyttäjä on tekijä itse. Windows x64, VST3, ASIO ja MIDI ovat t
 
 Uusi ominaisuus tarvitsee esimerkin tilanteesta, jota se helpottaa. Jos se vie jatkuvasti tilaa, sen pitää palvella tavallista työskentelyä. Harvinaiset komennot saa näkyviin kohteen omasta valikosta.
 
-Lisenssi on avoin päätös. Tämä suunnitelma ei myönnä ohjelmistolisenssiä.
+## Lisenssi
+
+Loimin oma lähdekoodi ja dokumentaatio ovat käytettävissä [GNU GPL:n version 3](LICENSE) tai valintasi mukaan minkä tahansa myöhemmän version ehdoilla (SPDX `GPL-3.0-or-later`). Ohjelmalla ei ole takuuta. Riippuvuuksien omat ehdot säilyvät, mukaan lukien JUCE:n [AGPLv3](AGPL-3.0.txt). Katso [lisenssit ja jakelu](docs/07-lisenssit.md).
