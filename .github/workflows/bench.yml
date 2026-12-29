@@ -1,0 +1,44 @@
+name: Loimi Windows
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./Dependencies.ps1
+      - uses: actions/checkout@v4
+        with:
+          repository: s2000591/muuntaja
+          ref: 9247c9bd0c18d14de2399121cdecd029a0f70f92
+          path: vendor/muuntaja
+          persist-credentials: false
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release --parallel 3
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - if: always()
+        run: if (Test-Path build/test.log) { Get-Content build/test.log }
+      - name: Package source and Windows executable
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p dist
+          cp build/Loimi_artefacts/Release/Loimi.exe LICENSE AGPL-3.0.txt README.md dist/
+          mkdir sources
+          git archive --prefix=loimi/ HEAD | tar -xf - -C sources
+          git -C vendor/tracktion_engine archive --prefix=loimi/vendor/tracktion_engine/ HEAD | tar -xf - -C sources
+          git -C vendor/tracktion_engine/modules/juce archive --prefix=loimi/vendor/tracktion_engine/modules/juce/ HEAD | tar -xf - -C sources
+          tar -czf dist/loimi.tar.gz -C sources loimi
+          cp build/test.log dist/
+          cp vendor/tracktion_engine/LICENSE.md dist/Tracktion-LICENSE.md
+          cp vendor/tracktion_engine/modules/juce/LICENSE.md dist/JUCE-LICENSE.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Loimi-Windows
+          path: dist/
+          compression-level: 1

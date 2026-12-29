@@ -2,7 +2,7 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista patterneista.
 
-**Vaihe 0 · suunnittelu** — 29.12.2026. Repossa on suunnitelma. Ajettavaa ohjelmaa ei vielä ole.
+**Vaihe 0 · koepenkki 0.0.1** — Windows x64. Koepenkki testaa kahta MIDI-raitaa, VST3-tilaa ja WAV-vientiä. Alla kuvattu varsinainen tracker on seuraavan vaiheen tavoite.
 
 ## Ensimmäinen minuutti
 
@@ -34,3 +34,19 @@ Uusi ominaisuus tarvitsee esimerkin tilanteesta, jota se helpottaa. Jos se vie j
 ## Lisenssi
 
 Loimin oma lähdekoodi ja dokumentaatio ovat käytettävissä [GNU GPL:n version 3](LICENSE) tai valintasi mukaan minkä tahansa myöhemmän version ehdoilla (SPDX `GPL-3.0-or-later`). Ohjelmalla ei ole takuuta. Riippuvuuksien omat ehdot säilyvät, mukaan lukien JUCE:n [AGPLv3](AGPL-3.0.txt). Katso [lisenssit ja jakelu](docs/07-lisenssit.md).
+
+## Koepenkin kääntäminen
+
+Windows x64, Visual Studio 2022 C++ -työkalut, CMake 3.24+, Git ja PowerShell. Aja lähdepuun juuressa. Jos purit mukana toimitetun loimi.tar.gz-tiedoston, riippuvuudet ovat jo vendor-hakemistossa, joten ohita Dependencies.ps1.
+
+```powershell
+./Dependencies.ps1
+cmake -S . -B build -A x64
+cmake --build build --config Release --parallel 3
+ctest --test-dir build -C Release --output-on-failure
+./build/Loimi_artefacts/Release/Loimi.exe
+```
+
+Perustesti tarkistaa patternit. Laajempi CI-testi kääntää Muuntajan erillisenä VST3-testisoittimena, kun sen lähteet ovat vendor/muuntaja-kansiossa. Muuntaja ei kuulu jakelupakettiin. Käytä vain luotettua VST3-soitinta, koska ensimmäinen koe lataa sen samaan prosessiin.
+
+Pudota Muuntaja.vst3 ikkunaan. Valitse äänilaite, käynnistä F6:lla, vaihda A/B ja pysäytä F8:lla. Avaa Soitin 1, muuta Hehkua ja paina Tallenna. Sulje ohjelma, avaa uudestaan ja paina Palauta. Vie WAV pysäyttää toiston. Kansio avaa Musiikki-kansion alla olevan Loimi-koepenkin. Tallenna käyttää yhtä tiedostoa ja korvaa edellisen kokeen. WAV-vienti luo uuden tiedoston joka kerta.

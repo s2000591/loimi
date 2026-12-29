@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.24)
+project(Loimi VERSION 0.0.1 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(MSVC)
+    add_compile_options(/utf-8 /bigobj /Zc:__cplusplus)
+endif()
+enable_testing()
+add_executable(PatternTest tests/PatternTest.cpp)
+add_test(NAME patterns COMMAND PatternTest)
+option(LOIMI_PATTERNS_ONLY "Test the timeline without audio dependencies" OFF)
+if(LOIMI_PATTERNS_ONLY)
+    return()
+endif()
+set(TE_ADD_EXAMPLES OFF CACHE BOOL "" FORCE)
+add_subdirectory(vendor/tracktion_engine)
+juce_add_gui_app(Loimi PRODUCT_NAME "Loimi" COMPANY_NAME "Loimi" BUNDLE_ID fi.loimi.bench)
+target_sources(Loimi PRIVATE Source/Main.cpp)
+target_compile_definitions(Loimi PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_ASIO=1
+    JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
+    JUCE_STRICT_REFCOUNTEDPOINTER=1 TRACKTION_ENABLE_TIMESTRETCH_SOUNDTOUCH=1)
+target_link_libraries(Loimi PRIVATE tracktion::tracktion_engine tracktion::tracktion_core
+    tracktion::tracktion_graph juce::juce_audio_utils juce::juce_audio_processors
+    juce::juce_audio_devices)
+
+# Optional private test fixture. It is never linked to or shipped with Loimi.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/muuntaja/Source/Plugin.cpp")
+    juce_add_plugin(Muuntaja COMPANY_NAME "s2000591" PLUGIN_MANUFACTURER_CODE S2k5
+        PLUGIN_CODE Mntj IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE FORMATS VST3 PRODUCT_NAME "Muuntaja")
+    target_sources(Muuntaja PRIVATE vendor/muuntaja/Source/Plugin.cpp)
+    target_compile_definitions(Muuntaja PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+    target_link_libraries(Muuntaja PRIVATE juce::juce_audio_utils)
+    add_test(NAME muuntaja COMMAND Loimi --check
+        "${CMAKE_BINARY_DIR}/Muuntaja_artefacts/$<CONFIG>/VST3/Muuntaja.vst3")
+    set_tests_properties(muuntaja PROPERTIES TIMEOUT 120)
+    add_test(NAME reload COMMAND Loimi --reload "${CMAKE_BINARY_DIR}/Muuntaja_artefacts/$<CONFIG>/VST3/Muuntaja.vst3")
+    set_tests_properties(reload PROPERTIES DEPENDS muuntaja TIMEOUT 120)
+endif()
