@@ -7,7 +7,7 @@ namespace loimi::tracker {
 inline std::string storeGrid(Grid& g){
     g.commit();
     std::ostringstream s;
-    s<<"L3 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    s<<"L4 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
     for(const auto& section:g.order){
         s<<' '<<section.length;
         for(int id:section.ids)s<<' '<<id;
@@ -17,7 +17,13 @@ inline std::string storeGrid(Grid& g){
         for(const auto& ptr:row){
             s<<' '<<ptr->loop;
             for(const auto& lane:ptr->data)
-                for(auto c:lane)s<<' '<<c.note<<' '<<c.volume;
+                for(const auto& c:lane){
+                    s<<' '<<c.note<<' '<<c.volume;
+                    if(c.note<0)continue;
+                    auto timing=[&](const Tone& n){s<<' '<<n.delay<<' '<<n.gate<<' '<<n.exactVelocity;};
+                    timing(c);s<<' '<<c.extra.size();
+                    for(const auto& n:c.extra){s<<' '<<n.note<<' '<<n.volume;timing(n);}
+                }
         }
     }
     return s.str();
@@ -30,10 +36,24 @@ inline Grid readGrid(const std::string& data){
         if(!(input>>n)||n<low||n>high)throw std::runtime_error("Invalid Loimi pattern");
         return n;
     };
-    auto cell=[&]{return Cell{value(cut,119),value(0,64)};};
     std::string version;input>>version;
+    const bool precise=version=="L4";
+    auto cell=[&]{
+        Cell c{value(cut,precise?127:119),value(0,64)};
+        if(precise&&c.note>=0){
+            auto timing=[&](Tone& n){
+                n.delay=value(0,rowTicks-1);n.gate=value(0,maxTicks);n.exactVelocity=value(0,127);
+            };
+            timing(c);
+            const int count=value(0,4096);
+            for(int j=0;j<count;++j){
+                Tone n{value(0,127),value(0,64)};timing(n);c.extra.push_back(n);
+            }
+        }
+        return c;
+    };
     if(version=="L1")g.song.length=value(1,capacity);
-    else if(version=="L3"){
+    else if(precise||version=="L3"){
         int n=value(1,maxTracks);
         g.bank.resize(n);
         g.song.data.resize(g.width());

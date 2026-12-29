@@ -41,6 +41,38 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         juce::FileOutputStream stream(dir.getChildFile("Loimi.png"));
         check(stream.openedOk()&&PNGImageFormat().writeImageToStream(image,stream),"tracker snapshot");
         log<<"Editor key simulation and snapshot OK"<<std::endl;
+        const auto initial=storeGrid(m);
+        key(KeyPress::F3Key);
+        check(view.piano&&view.document->notes().size()==4,"F3 opens selected phrase");
+        key(KeyPress::F2Key);
+        check(!view.piano&&storeGrid(m)==initial,"view switch must not quantise");
+        key(KeyPress::F3Key);
+        auto& d=*view.document;
+        d.apply({"precise",d.notes(),{{d.nextId(),257,513,60,91}}});
+        key('Z',ctrl);check(d.notes().size()==4,"roll undo");
+        key('Y',ctrl);check(d.notes().size()==1,"roll redo");
+        auto shot=view.createComponentSnapshot(view.getLocalBounds());
+        juce::FileOutputStream png(dir.getChildFile("Pianorulla.png"));
+        check(png.openedOk()&&PNGImageFormat().writeImageToStream(shot,png),"roll snapshot");
+        key(KeyPress::F2Key);
+        check(m.song.data[0][1].delay==17,"tracker delay");
+        view.session->save(dir.getChildFile("precision.loimi"));
+    }
+    {
+        Session exact(engine);
+        exact.restore(dir.getChildFile("precision.loimi"));
+        const auto event=exact.grid.timeline(0).front();
+        check(event.startTick()==257&&event.ticks==513&&event.velocity==91,"exact project recall");
+        auto path=dir.getChildFile("precision.wav");
+        exact.render(path);
+        juce::WavAudioFormat format;
+        std::unique_ptr<juce::AudioFormatReader> reader(format.createReaderFor(path.createInputStream().release(),true));
+        juce::AudioBuffer<float> data(2,12000);
+        check(reader&&reader->read(&data,0,12000,0,true,true),"read precise render");
+        int onset=0;
+        while(onset<12000&&std::abs(data.getSample(0,onset))<1.e-5f)++onset;
+        log<<"Roll 257 ticks, onset "<<onset<<" samples"<<std::endl;
+        check(onset>=6424&&onset<6725,"off-grid onset");
     }
     Session loaded(engine);
     loaded.restore(file);

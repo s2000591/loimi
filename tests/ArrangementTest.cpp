@@ -36,7 +36,13 @@ int main(){
     }
     g.selectPart(1);g.move(0,17);g.put({70});REQUIRE(g.song.data[0][1].note==70);
     g.selectAll();g.transpose(1);REQUIRE(g.song.data[0][1].note==71);
-    REQUIRE(readGrid("L2 "+s.substr(5)).timeline(2)==loaded.timeline(2));
+    std::string legacy2="L2 120 1 4 0 1 64 0 0 0 0";
+    for(int t=0;t<4;++t){
+        legacy2+=" 1 0 60 48";
+        for(int j=1;j<voices*capacity;++j)legacy2+=" -1 48";
+    }
+    REQUIRE(readGrid(legacy2).timeline(2).front().ticks==64*rowTicks);
+    REQUIRE(readGrid("L3 4 "+legacy2.substr(3)).timeline(2).front().note==60);
     Grid mix;
     mix.resizeTracks();mix.move(8,3);mix.put({73});mix.insertPart(false);
     mix.fork(4,false);mix.move(8,3);mix.put({61});mix.commit();

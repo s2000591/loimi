@@ -1,24 +1,26 @@
-LOIMI 0.3.0   /   Kokeilumuistio
+LOIMI 0.4.0   /   Kokeilumuistio
 
-Uutta     1–32 raitaa, kelluva mikseri, VST3-efektit ja master.
-Huomaa    Tallenna vanha projekti eri nimellä (Ctrl+Shift+S).
-          Uusi L3-tiedosto ei aukea Loimissa 0.2.
-          Raidan lisäys ja poisto nollaavat trackerin kumoamishistorian.
+Uutta     F3 avaa valitun raidan kuvion pianorullassa. F2 palaa.
+          Tracker, pianorulla, VST3 ja WAV käyttävät samaa ajoitusta.
+Huomaa    Tallenna vanha projekti eri nimellä Ctrl+Shift+S.
+          L4-tiedosto ei aukea Loimissa 0.3.
 
-[ ] Avaa Muuntaja ja soita kuviota F6:lla. Avaa mikseri Ctrl+M.
-    Liikuuko L/R? Kokeile panorointia ja voimakkuutta.
-    Kaksoisnapsauta liukuja. Palasivatko keskikohta ja 0 dB?
-[ ] Kokeile kahta soitinta. Mykistä toinen ja kokeile myös soloa.
-[ ] Pudota kaiku mikserin raidalle. Lisää toinen efekti.
-    Klikkaa efektinimeä. Avaa, ohita ja vaihda järjestystä.
-[ ] Lisää masterille efekti. Tallenna, sulje ja avaa uudelleen.
-    Tarkista järjestys, ohitus, efektien säädöt ja masterin taso.
-[ ] Lisää viides raita Ctrl+T:llä. Kokeile Tabia ja mikserin nuolia.
-    Poista tyhjä väliraita testikopiosta. Säilyivätkö muut raidat?
-[ ] Vie WAV. Kuuntele molemmat kanavat ja efektien jälkisointi.
-    Vienti lisää edelleen kaksi sekuntia loppuun.
+[ ] Lataa Muuntaja. Alt+4 ja B Q E Q. Aloita F6:lla ja paina F3.
+    Jatkuuko toisto? Palaako soittoviiva alkuun kierroksen vaihtuessa?
+[ ] Kokeile sohvalla pelkällä hiirellä. Oikea painike avaa paletin.
+    Piirrä sointu, venytä keskimmäistä säveltä ja muuta velocityä.
+    Päättyykö esikuuntelu myös kun vapautat hiiren ikkunan ulkopuolella?
+[ ] Valitse Vapaa. Siirrä nuotti rivien väliin. Tarkista alku ja kesto.
+    F2, valitse solu, kokeile Insert ja palaa F3:lla. Siirtyikö alku
+    tasan 240 pulssia? Pysyivätkö kesto ja voimakkuus ennallaan?
+[ ] Tee lyhyt kuvio linkitettynä kahteen osaan. Kuuluuko sama muutos
+    molemmissa? Kokeile myös Ctrl+Shift+D ennen muokkausta.
+[ ] Tallenna, sulje, avaa ja vie WAV. Kuuntele myös efekti ja master.
 
-Päätettävä   Tarvitaanko efektien nimet aina näkyviin?
-             Pitäisikö WAV-viennin loppuhäntä voida valita?
-Äänilaite __________  Hz ________  Puskuri ________  VST3 __________
+Muista     +2 tarkoittaa kahta lisänuottia samassa solussa.
+           Piste poistaa koko solun. Yksittäistä ääntä voi muokata F3:ssa.
+           Toisto katkaisee nuotit kierron tai osan rajalla.
+Päätettävä Miten saman sävelen päällekkäiset nuotit käsitellään?
+           Tarvitaanko useampia näkyviä sarakkeita soinnuille?
+Myöhemmin  Isompi käyttöliittymäremontti 0.7.5.
 Huomiot ____________________________________________________________

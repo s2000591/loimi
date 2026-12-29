@@ -111,8 +111,8 @@ struct Session {
             auto& seq=clips[i]->getSequence();
             seq.clear(nullptr);
             for(auto n:next)
-                seq.addNote(n.note,te::BeatPosition::fromBeats(n.row*.25),
-                    te::BeatDuration::fromBeats(n.duration*.25),n.velocity,0,nullptr);
+                seq.addNote(n.note,te::BeatPosition::fromBeats(double(n.startTick())/ppq),
+                    te::BeatDuration::fromBeats(double(n.ticks)/ppq),n.velocity,0,nullptr);
             compiled[i]=std::move(next);
         }
         syncedRows=rows;syncedFrom=from;syncedLength=pattern.length;syncedBpm=pattern.bpm;

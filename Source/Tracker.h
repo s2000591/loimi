@@ -11,10 +11,42 @@
 namespace loimi::tracker {
 constexpr int tracks=4, maxTracks=32, voices=2, lanes=tracks*voices, capacity=128;
 constexpr int empty=-1, off=-2, cut=-3;
-struct Cell {
-    int note=empty, volume=48;
+constexpr int ppq=960, rowTicks=ppq/4, maxTicks=capacity*rowTicks;
+struct Tone {
+    int note=empty,volume=48;
+    int delay=0,gate=0,exactVelocity=0; // zero gate follows the next tracker entry
+    int velocity()const{return exactVelocity?exactVelocity:std::min(127,volume*2);}
+    bool operator==(const Tone&)const=default;
+};
+struct Cell:Tone {
+    std::vector<Tone> extra;
+    Cell(int pitch=empty,int vol=48):Tone{pitch,vol}{}
+    void setVolume(int v){volume=v;exactVelocity=0;}
     bool operator==(const Cell&)const=default;
 };
+using Lane=std::array<Cell,capacity>;
+// A tracker note runs until the next entry. A roll note has an independent
+// gate. OFF/CUT and a loop boundary close sounding voices in that column.
+template<class Emit> void visitLane(const Lane& lane,int rows,Emit emit){
+    int next=rows*rowTicks,stop=next;
+    for(int y=rows-1;y>=0;--y){
+        const auto& c=lane[y];
+        if(c.note==empty)continue;
+        if(c.note<0){next=stop=y*rowTicks;continue;}
+        auto send=[&](const Tone& n,int slot){
+            int at=y*rowTicks+n.delay;
+            int ticks=n.gate?std::min(n.gate,stop-at):next-at;
+            if(n.velocity()&&ticks>0)emit(n,y,slot,at,ticks);
+        };
+        send(c,0);
+        int start=c.delay;
+        for(int j=0;j<int(c.extra.size());++j){
+            send(c.extra[j],j+1);
+            start=std::min(start,c.extra[j].delay);
+        }
+        next=y*rowTicks+start;
+    }
+}
 struct Point {
     int x=0,y=0;
     bool operator==(const Point&)const=default;
@@ -29,19 +61,12 @@ struct Pattern {
     bool operator==(const Pattern&)const=default;
     double seconds(int row)const{return row*15.0/bpm;}
     template<class Emit> void events(int track,Emit emit)const{
-        for(int x=track*voices;x<(track+1)*voices;++x){
-            int end=length;
-            for(int y=length-1;y>=0;--y){
-                const auto c=data[x][y];
-                if(c.note==empty)continue;
-                if(c.note>=0 && c.volume>0)
-                    emit(c.note,y,end-y,std::min(127,c.volume*2));
-                end=y;
-            }
-        }
+        for(int x=track*voices;x<(track+1)*voices;++x)
+            visitLane(data[x],length,[&](const Tone& n,int row,int,int,int ticks){
+                emit(n.note,row,(n.delay+ticks+rowTicks-1)/rowTicks,n.velocity());
+            });
     }
 };
-using Lane=std::array<Cell,capacity>;
 struct Phrase {
     int loop=0; // 0 follows the section length
     std::array<Lane,voices> data{};
@@ -54,6 +79,8 @@ struct Part {
 };
 struct Event {
     int note,row,duration,velocity;
+    int delay=0,ticks=0;
+    int startTick()const{return row*rowTicks+delay;}
     bool operator==(const Event&)const=default;
 };
 struct State {
@@ -110,16 +137,11 @@ struct State {
             int size=phrase.loop?phrase.loop:section.length;
             for(int base=0;base<section.length;base+=size){
                 const int count=std::min(size,section.length-base);
-                for(const auto& lane:phrase.data){
-                    int end=count;
-                    for(int y=count-1;y>=0;--y){
-                        const auto c=lane[y];
-                        if(c.note==empty)continue;
-                        if(c.note>=0&&c.volume>0)
-                            result.push_back({c.note,offsetRows+base+y,end-y,std::min(127,c.volume*2)});
-                        end=y;
-                    }
-                }
+                for(const auto& lane:phrase.data)
+                    visitLane(lane,count,[&](const Tone& n,int row,int,int,int ticks){
+                        result.push_back({n.note,offsetRows+base+row,(n.delay+ticks+rowTicks-1)/rowTicks,
+                                          n.velocity(),n.delay,ticks});
+                    });
             }
             offsetRows+=section.length;
         }
@@ -256,7 +278,7 @@ struct Grid : State {
         auto& c=song.data[cursor.x][cursor.y%loopLength(cursor.x/voices)];
         if(c.note<0)return;
         if(volumeDigit<0){volumeDigit=v;return;}
-        remember();c.volume=std::min(64,10*volumeDigit+v);advance();
+        remember();c.setVolume(std::min(64,10*volumeDigit+v));advance();
     }
     template<class Fn> void each(Fn fn){
         auto r=box();remember();
@@ -264,11 +286,14 @@ struct Grid : State {
     }
     void erase(){
         bool single=!anchor;
-        each([&](Cell& c){if(volume&&single)c.volume=48;else c={};});
+        each([&](Cell& c){if(volume&&single)c.setVolume(48);else c={};});
         if(single)advance();
     }
     void transpose(int amount){
-        each([=](Cell& c){if(c.note>=0)c.note=std::clamp(c.note+amount,0,119);});
+        each([=](Cell& c){
+            auto shiftPitch=[&](Tone& t){if(t.note>=0)t.note=std::clamp(t.note+amount,0,127);};
+            shiftPitch(c);for(auto& n:c.extra)shiftPitch(n);
+        });
     }
     void copy(bool remove=false){
         auto r=box();clipboard.clear();

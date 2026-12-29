@@ -22,8 +22,8 @@ int main(){
     g.step=0;g.move(0,63);g.put({60});REQUIRE(g.cursor.x==1&&g.cursor.y==63);
     g.length(16);REQUIRE(g.cursor.y==15);g.length(64);REQUIRE(g.song.data[0][63].note==60);
     g.move(7,63);g.paste();REQUIRE(g.song.data[7][63].note==55);
-    g.undo();g.move(7,63);g.put({119});g.move(7,63);g.transpose(1);REQUIRE(g.song.data[7][63].note==119);
-    g.selectAll();g.erase();g.undo();REQUIRE(g.song.data[7][63].note==119);
+    g.undo();g.move(7,63);g.put({119});g.move(7,63);g.transpose(1);REQUIRE(g.song.data[7][63].note==120);
+    g.selectAll();g.erase();g.undo();REQUIRE(g.song.data[7][63].note==120);
     REQUIRE(g.song.seconds(64)==8.0);
     std::cout<<"Grid OK\n";
 }
