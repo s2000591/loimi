@@ -1,0 +1,50 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+rem SPDX-License-Identifier: GPL-3.0-or-later
+title Loimi - paivitys ja kaannos
+set "ROOT=%USERPROFILE%\Loimi-dev"
+if exist "%~dp0.git" if exist "%~dp0Build.ps1" set "ROOT=%~dp0."
+set "FLAGS=-Update"
+if /I "%~1"=="local" set "FLAGS="
+if /I "%~1"=="test" set "FLAGS=-QuickTest"
+if /I "%~1"=="build" set "FLAGS=-Update -NoLaunch"
+set "PS=powershell.exe"
+where pwsh.exe >nul 2>nul && set "PS=pwsh.exe"
+
+where git.exe >nul 2>nul
+if errorlevel 1 (
+    echo Git puuttuu. Asenna Git for Windows ja avaa tiedosto uudestaan.
+    goto fail
+)
+where cmake.exe >nul 2>nul
+if errorlevel 1 (
+    echo CMake puuttuu. Asenna CMake 3.24 tai uudempi ja valitse Add CMake to PATH.
+    goto fail
+)
+if not exist "%ROOT%\.git" (
+    echo Haetaan Loimi ensimmaista kertaa...
+    git clone https://github.com/s2000591/loimi.git "%ROOT%"
+    if errorlevel 1 goto fail
+)
+pushd "%ROOT%"
+if errorlevel 1 goto fail
+echo Loimi: "%CD%"
+if not exist "Build.ps1" (
+    echo Build.ps1 puuttuu. Varmista etta kansio on Loimin Git-kopio.
+    popd
+    goto fail
+)
+echo Kaynnistetaan kaannos ja testit...
+"%PS%" -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File ".\Build.ps1" %FLAGS%
+set "RESULT=%ERRORLEVEL%"
+popd
+if not "%RESULT%"=="0" goto fail
+echo Valmis.
+exit /b 0
+
+:fail
+echo.
+echo Loimin kaannos keskeytyi. Katso ylla oleva virhe.
+echo Ohje: https://github.com/s2000591/loimi/blob/main/docs/12-windows.md
+if not defined CI pause
+exit /b 1

@@ -2,6 +2,19 @@
 
 Tarvitset Gitin, CMake 3.24:n tai uudemman komentoriville sekä Visual Studio 2022:n tai sen Build Tools -työkalut. Valitse asennuksessa **Desktop development with C++**, MSVC x64 ja Windows SDK. Sulje paikallisesti käännetty Loimi ennen seuraavaa käännöstä. Skripti ei sulje ohjelmaa puolestasi.
 
+## Kaksoisnapsautus
+
+Lataa [Loimi.bat](https://github.com/s2000591/loimi/raw/refs/heads/main/Loimi.bat) ja säilytä se esimerkiksi työpöydällä. Tarkista tiedostopääte. Ohjelma käyttää PowerShell 7:ää tai Windows PowerShelliä. RemoteSigned koskee vain käynnistettyä prosessia. BAT ei muuta koneen pysyvää asetusta.
+
+Kaksoisnapsautus hakee ensimmäisellä kerralla Git-kopion kansioon `%USERPROFILE%\Loimi-dev`. Jatkossa sama komento päivittää main-haaran, kääntää, testaa ja käynnistää. Repon juuresta suoritettuna BAT käyttää juuri sitä Git-kopiota. Virhetilanteessa lue ikkunan teksti ennen sulkemista.
+
+| Komento komentokehotteessa | Toiminto |
+| --- | --- |
+| Loimi.bat | Päivitys, käännös, testit ja käynnistys |
+| Loimi.bat local | Käännä nykyinen haara ilman päivitystä ja käynnistä |
+| Loimi.bat build | Päivitä ja testaa, jätä ohjelma suljetuksi |
+| Loimi.bat test | Aja nopea mallien testi ilman täyttä koontia |
+
 ## Ensimmäinen kerta PowerShellissä
 
 ```powershell

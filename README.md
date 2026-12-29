@@ -41,6 +41,8 @@ Loimin oma lähdekoodi ja dokumentaatio ovat käytettävissä [GNU GPL:n version
 
 ## Loimin kääntäminen
 
+Windowsissa voit käyttää [Loimi.bat](https://github.com/s2000591/loimi/raw/refs/heads/main/Loimi.bat)-tiedostoa. Kaksoisnapsautus hakee repon tai päivittää sen, kääntää muutokset, testaa ja käynnistää ohjelman.
+
 [Paikallinen Windows-koonti ja päivitys](docs/12-windows.md). Aja PowerShellissä `.\Build.ps1` tai seuraavalla kerralla `.\Build.ps1 -Update`.
 
 Tracktion Engine 3.5.0 (f222a3b) ja sen JUCE 9.0.8 (f01dd34). Windows x64, Visual Studio 2022 C++ -työkalut, CMake 3.24+, Git ja PowerShell. Aja lähdepuun juuressa. Jos purit mukana toimitetun loimi.tar.gz-tiedoston, riippuvuudet ovat jo vendor-hakemistossa, joten ohita Dependencies.ps1.
