@@ -2,7 +2,7 @@
 
 ## Kaksi soitinta samassa sarakkeessa
 
-1. Lataa vaikkapa Muuntaja raidalle 01 ja SID-X raidalle 02. Jätä toisen raidan nuotit tyhjiksi.
+1. Lataa vaikkapa Muuntaja raidalle 01 ja SID-X raidalle 02. Jätä toisen raidan nuotit tyhjiksi. Soittimen nimi avaa sen ikkunan. Oikealla painikkeella voit vaihtaa soittimen.
 2. Kirjoita ensimmäiselle raidalle muutama nuotti. Napsauta yhden nuotin INS-numeroa tai paina Alt+I ja valitse SID-X. Alt+ylös ja Alt+alas selaavat ladattuja soittimia. Nuotin oikea painike avaa saman valikon.
 3. Soita F6:lla. Oletusarvo seuraa raidan omaa soitinta. Keltainen numero on nuotille annettu kohderaita. ** tarkoittaa useita kohteita samassa solussa. Valikosta voi vaihtaa koko soinnun tai erikseen yhden sävelen. Aluevalinta vaihtaa kaikki valinnan nuotit.
 4. Muuntajan ja SID-X:n voimakkuus, efektit, automaatio ja mykistys ovat kohdesoittimien mikserikanavilla. Lähettävä raita säilyttää nuottien ajoituksen ja katkaisut. Sama nuotti ei soi kahdesti. Jos vaihdat kohderaidalle uuden VST3:n, viittaukset soittavat sitä.

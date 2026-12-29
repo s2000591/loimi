@@ -42,7 +42,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         session->create(folder.getNonexistentChildFile("Uusi",".loimi",false));
         setWantsKeyboardFocus(true);
         setSize(1120,728);
-        info(tr("Valitse + VST3 tai pudota soitin raidan otsikkoon. Nuotteja voi kirjoittaa heti."));
+        info(tr("Valitse + VST3. Nimi avaa soittimen, oikea painike vaihtaa sen. INS valitsee nuotin soittimen."));
         startTimerHz(30);
     }
     ~View()override{stopTimer();recording.reset();stop();piano.reset();}
@@ -484,6 +484,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         auto bundle=f.getParentDirectory().getParentDirectory().getParentDirectory();
         if(bundle.hasFileExtension("vst3")&&f.getParentDirectory().getParentDirectory().getFileName()=="Contents")f=bundle;
         check(f.hasFileExtension("vst3"),"Select a VST3 instrument");
+        if(session->plugins[i]&&!AlertWindow::showOkCancelBox(MessageBoxIconType::WarningIcon,"Loimi",
+            tr("Korvataanko ")+session->plugins[i]->getName()+tr(" kaikilla sitä käyttävillä nuoteilla? Vaihtoa ei voi kumota."),"Vaihda","Peru"))return;
         stop();windows[i].reset();
         session->install(i,f);dirty=true;
         if(mixer)mixer->repaint();
@@ -522,7 +524,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(!session->audio(i).empty()){openWave(i);return;}
         if(!session->plugins[i]){browse(i);return;}
         release();
-        dirty=true;repaint();
+        repaint();
         if(!windows[i])windows[i]=std::make_unique<EditorWindow>(*session->plugins[i]->getAudioPluginInstance());
         windows[i]->setVisible(true);windows[i]->toFront(true);
     }
@@ -1124,8 +1126,13 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 grid().move(x,grid().cursor.y);route(old);repaint();
                 if(!session->audio(i).empty())openWave(i);
                 else if(e.x>=l.x[i+1]-32)columnMenu(i);
-                else if(e.x>=l.x[i+1]-68||e.mods.isRightButtonDown())panel(i);
-                else browse(i);
+                else if(e.mods.isRightButtonDown()&&session->plugins[i]){
+                    PopupMenu menu;
+                    menu.addItem(1,"Avaa soitin");menu.addItem(2,tr("Vaihda soitin…"));
+                    int k=menu.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
+                        juce::Rectangle<int>{l.x[i],140,l.x[i+1]-l.x[i],34})));
+                    if(k==1)panel(i);else if(k==2)browse(i);
+                }else panel(i);
             }else if(e.y<205){
                 grid().move(x,grid().cursor.y);route(old);repaint();
                 selectPhrase(i,e.x>=(l.x[i]+l.x[i+1])/2);

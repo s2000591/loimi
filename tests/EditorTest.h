@@ -39,9 +39,13 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         check(m.part==0 && m.id(0)==0,"section navigation");
         view.info("Muuntaja   /   F5   Kappale      F6   Valittu osa");
         view.session->save(dir.getChildFile("order.loimi"));
-        m.move(voices,6);view.applyInstrument(0);
+        const auto beforeImage=storeGrid(m);
+        m.move(voices,6);m.put({60});m.move(voices,6);
+        view.applyInstrument(0);
+        check(m.song.data[voices][6].instrument==0,"screenshot instrument override");
         auto image=view.createComponentSnapshot(view.getLocalBounds());
-        key('Z',ctrl);key(KeyPress::homeKey,ctrl);
+        key('Z',ctrl);key('Z',ctrl);key(KeyPress::homeKey,ctrl);
+        check(storeGrid(m)==beforeImage,"screenshot leaves arrangement intact");
         juce::FileOutputStream stream(dir.getChildFile("Loimi.png"));
         check(stream.openedOk()&&PNGImageFormat().writeImageToStream(image,stream),"tracker snapshot");
         log<<"Editor key simulation and snapshot OK"<<std::endl;
