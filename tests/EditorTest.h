@@ -21,9 +21,9 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         key('Z',ctrl);
         key('L',alt);key('C',ctrl);key(KeyPress::escapeKey);
         key(KeyPress::tabKey);key(KeyPress::homeKey);key('V',ctrl);
-        check(m.song.data[2]==m.song.data[0],"column paste");
+        check(m.song.data[voices]==m.song.data[0],"column paste");
         key('L',alt);key('X',ctrl);
-        check(m.song.data[2][2].note==empty,"cut");
+        check(m.song.data[voices][2].note==empty,"cut");
         key('Z',ctrl);key('Y',ctrl);key(KeyPress::escapeKey);
         key(KeyPress::homeKey,ctrl);
         m.move(0,18);key('1');

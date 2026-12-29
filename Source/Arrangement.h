@@ -7,7 +7,8 @@ namespace loimi::tracker {
 inline std::string storeGrid(Grid& g){
     g.commit();
     std::ostringstream s;
-    s<<"L4 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    s<<"L5 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    for(int n:g.columns)s<<' '<<n;
     for(const auto& section:g.order){
         s<<' '<<section.length;
         for(int id:section.ids)s<<' '<<id;
@@ -37,7 +38,7 @@ inline Grid readGrid(const std::string& data){
         return n;
     };
     std::string version;input>>version;
-    const bool precise=version=="L4";
+    const bool wide=version=="L5",precise=wide||version=="L4";
     auto cell=[&]{
         Cell c{value(cut,precise?127:119),value(0,64)};
         if(precise&&c.note>=0){
@@ -55,17 +56,18 @@ inline Grid readGrid(const std::string& data){
     if(version=="L1")g.song.length=value(1,capacity);
     else if(precise||version=="L3"){
         int n=value(1,maxTracks);
-        g.bank.resize(n);
+        g.bank.resize(n);g.columns.resize(n,1);
         g.song.data.resize(g.width());
     }
     else if(version!="L2")throw std::runtime_error("Unknown Loimi version");
     g.song.bpm=value(30,300);g.step=value(0,9);g.octave=value(0,7);
     if(version=="L1"){
-        for(auto& col:g.song.data)for(auto& c:col)c=cell();
+        for(int t=0;t<tracks;++t)for(int v=0;v<2;++v)for(auto& c:g.song.data[t*voices+v])c=cell();
         g.commit();
     }else{
         g.part=value(0,maxParts-1);
         g.order.resize(value(g.part+1,maxParts));
+        if(wide)for(auto& n:g.columns)n=value(1,voices);
         for(auto& section:g.order){
             section.ids.resize(g.count());
             section.length=value(1,capacity);
@@ -76,13 +78,14 @@ inline Grid readGrid(const std::string& data){
             row.resize(value(1,maxParts));
             for(auto& ptr:row){
                 Phrase p;p.loop=value(0,capacity);
-                for(auto& lane:p.data)for(auto& c:lane)c=cell();
+                for(int v=0;v<(wide?voices:2);++v)for(auto& c:p.data[v])c=cell();
                 ptr=std::make_shared<const Phrase>(std::move(p));
             }
             for(const auto& section:g.order)
                 if(section.ids[t]>=int(row.size()))throw std::runtime_error("Missing track pattern");
         }
         g.readPart();
+        for(int t=0;t<g.count();++t)g.columns[t]=std::max(g.columns[t],g.needed(t));
     }
     input>>std::ws;
     if(!input.eof())throw std::runtime_error("Unexpected Loimi pattern data");

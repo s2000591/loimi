@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace loimi::tracker {
-constexpr int tracks=4, maxTracks=32, voices=2, lanes=tracks*voices, capacity=128;
+constexpr int tracks=4, maxTracks=32, voices=4, lanes=tracks*voices, capacity=128;
 constexpr int empty=-1, off=-2, cut=-3;
 constexpr int ppq=960, rowTicks=ppq/4, maxTicks=capacity*rowTicks;
 struct Tone {
@@ -90,6 +90,22 @@ struct State {
     std::vector<Part> order{Part{}};
     // Share unchanged phrases across undo snapshots. Every replacement is immutable.
     std::vector<std::vector<std::shared_ptr<const Phrase>>> bank{tracks};
+    std::vector<int> columns=std::vector<int>(tracks,1);
+    int needed(int t)const{
+        for(int v=voices-1;v>0;--v){
+            auto used=[](const Lane& l){return std::any_of(l.begin(),l.end(),[](auto& c){return c.note!=empty;});};
+            if(used(song.data[t*voices+v]))return v+1;
+            for(auto& p:bank[t])if(used(p->data[v]))return v+1;
+        }
+        return 1;
+    }
+    int adjacent(int x,int step)const{
+        int t=x/voices;
+        if(step<0&&x%voices==0)return t?x-voices+columns[t-1]-1:-1;
+        if(step>0&&x%voices+1>=columns[t])return (t+1)*voices;
+        return x+step;
+    }
+    int lastColumn()const{return width()-voices+columns.back()-1;}
     int count()const{return int(bank.size());}
     int width()const{return count()*voices;}
     State(){
@@ -108,15 +124,20 @@ struct State {
         order[part].length=song.length;
         for(int t=0;t<count();t++){
             auto& ptr=bank[t][id(t)];
-            if(ptr->data[0]==song.data[2*t]&&ptr->data[1]==song.data[2*t+1])continue;
-            ptr=std::make_shared<const Phrase>(Phrase{ptr->loop,{song.data[2*t],song.data[2*t+1]}});
+            auto start=song.data.begin()+voices*t;
+            if(std::equal(ptr->data.begin(),ptr->data.end(),start))continue;
+            auto next=std::make_shared<Phrase>();next->loop=ptr->loop;
+            std::copy_n(start,voices,next->data.begin());
+            ptr=next;
+            columns[t]=std::max(columns[t],needed(t));
         }
     }
     void readPart(){
         song.length=order[part].length;
         for(int t=0;t<count();t++)
-            for(int v=0;v<voices;v++)song.data[2*t+v]=source(t).data[v];
+            for(int v=0;v<voices;v++)song.data[voices*t+v]=source(t).data[v];
         cursor.y=std::min(cursor.y,song.length-1);
+        cursor.x=std::min(cursor.x,cursor.x/voices*voices+columns[cursor.x/voices]-1);
     }
     int offset(int index)const{
         int row=0;
@@ -163,9 +184,11 @@ struct Grid : State {
         if(remove>=0 && (count()==1||remove>=count()))return;
         commit();
         if(remove<0){
+            columns.push_back(1);
             bank.push_back({std::make_shared<const Phrase>()});
             for(auto& section:order)section.ids.push_back(0);
         }else{
+            columns.erase(columns.begin()+remove);
             bank.erase(bank.begin()+remove);
             for(auto& section:order)section.ids.erase(section.ids.begin()+remove);
             if(cursor.x/voices>remove)cursor.x-=voices;
@@ -220,6 +243,42 @@ struct Grid : State {
         order[part].ids[t]=int(bank[t].size())-1;resetSelection();
         return true;
     }
+    // Flatten only this placement, keeping explicit loop-boundary note offs.
+    bool expandLoop(int t){
+        int period=loopLength(t);
+        if(period>=song.length||bank[t].size()>=maxParts)return false;
+        commit();
+        auto next=std::make_shared<Phrase>();
+        for(int v=0;v<voices;++v){
+            auto& lane=source(t).data[v];
+            for(int base=0;base<song.length;base+=period){
+                int rows=std::min(period,song.length-base);
+                std::copy_n(lane.begin(),rows,next->data[v].begin()+base);
+                visitLane(lane,rows,[&](const Tone&,int y,int slot,int,int ticks){
+                    auto& c=next->data[v][base+y];
+                    (slot?c.extra[slot-1]:static_cast<Tone&>(c)).gate=ticks;
+                });
+            }
+        }
+        remember();order[part].ids[t]=int(bank[t].size());bank[t].push_back(next);
+        resetSelection();return true;
+    }
+    bool detachPart(){
+        commit();
+        std::vector<int> shared;
+        for(int t=0;t<count();++t)if(linked(t)>1){
+            if(bank[t].size()>=maxParts)return false;
+            shared.push_back(t);
+        }
+        if(shared.empty())return false;
+        remember();
+        for(int t:shared){
+            auto original=bank[t][id(t)];
+            order[part].ids[t]=int(bank[t].size());
+            bank[t].push_back(original);
+        }
+        resetSelection();return true;
+    }
     void cycle(int t,int n){
         commit();remember();
         auto p=source(t);p.loop=std::clamp(n,0,capacity);
@@ -238,10 +297,10 @@ struct Grid : State {
         volumeDigit=-1;
     }
     void advance(){
-        if(step==0)move((cursor.x+1)%width(),cursor.y);
+        if(step==0)move(adjacent(cursor.x,1)%width(),cursor.y);
         else move(cursor.x,(cursor.y+step)%loopLength(cursor.x/voices));
     }
-    void selectAll(){anchor=Point{};cursor={width()-1,song.length-1};}
+    void selectAll(){anchor=Point{};cursor={lastColumn(),song.length-1};}
     void selectColumn(){
         auto r=box();
         if(anchor && r.top==0 && r.bottom==song.length-1)selectAll();
@@ -297,7 +356,7 @@ struct Grid : State {
     }
     void copy(bool remove=false){
         auto r=box();clipboard.clear();
-        for(int x=r.left;x<=r.right;++x){
+        for(int x=r.left;x<=r.right;x=adjacent(x,1)){
             auto& lane=song.data[x];
             clipboard.emplace_back();
             for(int y=r.top;y<=r.bottom;y++)clipboard.back().push_back(lane[y%loopLength(x/voices)]);
@@ -308,9 +367,9 @@ struct Grid : State {
         if(clipboard.empty())return;
         remember();
         const auto r=box();
-        for(int x=0;x<int(clipboard.size())&&r.left+x<width();x++)
-            for(int y=0;y<int(clipboard[x].size())&&r.top+y<song.length&&y<loopLength((r.left+x)/voices);y++){
-                auto& dest=song.data[r.left+x][(r.top+y)%loopLength((r.left+x)/voices)];
+        for(int x=0,col=r.left;x<int(clipboard.size())&&col<width();x++,col=adjacent(col,1))
+            for(int y=0;y<int(clipboard[x].size())&&r.top+y<song.length&&y<loopLength(col/voices);y++){
+                auto& dest=song.data[col][(r.top+y)%loopLength(col/voices)];
                 if(!mix||dest.note==empty)dest=clipboard[x][y];
             }
         move(r.left,r.top);

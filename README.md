@@ -2,14 +2,14 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista patterneista.
 
-**0.7.0 · Windows x64** — [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus](docs/11-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
+**0.7.2 · Windows x64** — [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
 
-F9 avaa audioraidan. Voit pudottaa WAV-tiedoston tyhjälle raidalle tai äänittää äänikortilta. Trackerissa REC tai Ctrl+R tallentaa MIDI-soiton valitun raidan kuvioon. MIDI-valikosta valitset tulon, metronomin ja harjoituskierroksen. F2 avaa trackerin, F3 pianorullan ja F4 automaation. Voit piirtää VST3-soittimien, efektien ja mikserin säätöjä kappaleen aikajanalle. Ctrl+M avaa mikserin ja Ctrl+T raitavalikon. Käytössä on 1–32 raitaa, kaksi näkyvää nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata 0.1–0.6-projekteja. Tallenna ensimmäinen kokeilu eri nimellä. Nuotit käyttävät edelleen 0.4:n L4-muotoa. Käyrät tallentuvat projektin mukana.
+Ctrl+G avaa vaakasuuntaisen sovituksen. F9 avaa audioraidan. Voit pudottaa WAV-tiedoston tyhjälle raidalle tai äänittää äänikortilta. Trackerissa REC tai Ctrl+R tallentaa MIDI-soiton valitun raidan kuvioon. MIDI-valikosta valitset tulon, metronomin ja harjoituskierroksen. F2 avaa trackerin, F3 pianorullan ja F4 automaation. Voit piirtää VST3-soittimien, efektien ja mikserin säätöjä kappaleen aikajanalle. Ctrl+M avaa mikserin ja Ctrl+T raitavalikon. Käytössä on 1–32 raitaa, 1–4 näkyvää nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata aiempia Loimi-projekteja. Tallenna ensimmäinen kokeilu eri nimellä. Uusi L5-muoto edellyttää versiota 0.7.2 tai uudempaa. Käyrät tallentuvat projektin mukana.
 
 ## Ensimmäinen minuutti
 
 1. Avaa Loimi. Tyhjä kappale, ensimmäinen raita ja nuottikursori ovat jo valmiina.
-2. Valitse raidan otsikosta **+ Lisää VST3 → Muuntaja** tai pudota .vst3-kansio raidalle.
+2. Valitse raidan otsikosta **+ VST3 → Muuntaja** tai pudota .vst3-kansio raidalle.
 3. Paina Alt+4 ja kirjoita B Q E Q eli G–C–E–C. Piste tyhjentää virheen paikallaan. F6 käynnistää patternin.
 4. Paina F3. Valitse oikealla painikkeella kynä ja piirrä sointu. Palaa trackeriin F2:lla.
 5. Muuta sointia, tallenna ja avaa kappale uudelleen. Sama soitin, säädöt, rivit ja ajoitus palaavat.

@@ -1,3 +1,19 @@
+LOIMI 0.7.2   /   Kokeilumuistio
+
+[ ] Kirjoita kaikki samaan osaan. Kokeile 1+ valikosta 1–4 saraketta.
+[ ] Laita rummuille 16 rivin kierto, bassolle 32, soinnuille 64.
+    Sovitus (Ctrl+G) näyttää kuviot rinnakkain.
+[ ] Ctrl+D toistaa osan. Napsauta uuden osan rumpuja ja Avaa kierrot.
+    Kaksoisnapsauta kolmatta kierrosta. Kirjoita filli. Kuuluuko se
+    vain siinä kohdassa? Kokeile Ctrl+Z ja Ctrl+Y.
+[ ] Vedä kuvio saman raidan toiseen osaan. Oikea painike vaihtaa kuviota.
+[ ] Pudota WAV sovitukseen tyhjälle raidalle. Avaa kaksoisnapsauttamalla.
+    Kokeile zoomausta Ctrl+rullalla ja ajan selausta Shift+rullalla.
+
+Huomaa    Tallenna kokeilu eri nimellä. Vanha Loimi ei lue L5-muotoa.
+          Osan siirto ei liikuta WAV-klippejä. Kierrot alkavat osan alusta.
+Päätä     Kuinka usein tarvitset eri kohdista alkavia MIDI-klippejä?
+
 LOIMI 0.7.0   /   Kokeilumuistio
 
 [ ] Pudota mono- tai stereo-WAV tyhjälle raidalle. Vaihtoehtoisesti

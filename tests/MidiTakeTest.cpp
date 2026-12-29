@@ -30,7 +30,7 @@ int main(){
     g.undo();g.commit();REQUIRE(storeGrid(g)==old);
     g.undo(true);g.commit();REQUIRE(g.timeline(0).size()==48);
     Grid blocked;
-    blocked.song.data[0][1].note=off;blocked.song.data[1][1].note=cut;
+    for(int v=0;v<voices;++v)blocked.song.data[v][1].note=v?off:cut;
     blocked.commit();auto original=storeGrid(blocked);
     REQUIRE(!t.insert(blocked,0,err)&&!err.empty()&&original==storeGrid(blocked));
     MidiTake partial(960);partial.input(30,144,55,80);partial.finish(400);

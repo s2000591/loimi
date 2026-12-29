@@ -30,7 +30,8 @@ struct RollDocument final:roll::Document {
     void apply(const roll::Edit& e)override{
         if(e.empty())return;
         auto& lanes=grid.song.data;
-        std::array<Lane,voices> work{lanes[track*voices],lanes[track*voices+1]};
+        std::array<Lane,voices> work;
+        std::copy_n(lanes.begin()+track*voices,voices,work.begin());
         std::set<ID> removed;
         for(auto& n:e.before)removed.insert(n.id);
         roll::Notes keep;
@@ -51,9 +52,14 @@ struct RollDocument final:roll::Document {
             int first=location.count(n.id)?location.at(n.id).lane:0;
             int v=first;
             auto blocked=[](const Cell& c){return c.note==off||c.note==cut;};
-            if(blocked(work[v][row])||(work[1-v][row].note==empty&&work[v][row].note!=empty))v=1-v;
+            if(work[v][row].note!=empty){
+                for(int k=0;k<voices;++k){
+                    if(blocked(work[v][row])&&!blocked(work[k][row]))v=k;
+                    if(k<grid.columns[track]&&work[k][row].note==empty){v=k;break;}
+                }
+            }
             auto& c=work[v][row];
-            if(blocked(c))return reject("Molemmissa sarakkeissa on katkaisu. Siirrä katkaisu ensin.");
+            if(blocked(c))return reject("Kaikissa sarakkeissa on katkaisu. Siirrä katkaisu ensin.");
             Tone tone{n.pitch,(n.velocity+1)/2,n.start%rowTicks,n.length,n.velocity};
             if(c.note==empty)static_cast<Tone&>(c)=tone;
             else{
