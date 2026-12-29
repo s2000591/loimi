@@ -2,7 +2,7 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista patterneista.
 
-**0.7.3 · Windows x64** — [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md)
+**0.7.3 · Windows x64** — [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
 
 Ctrl+G avaa vaakasuuntaisen sovituksen. F9 avaa audioraidan. Voit pudottaa WAV-tiedoston tyhjälle raidalle tai äänittää äänikortilta. Trackerissa REC tai Ctrl+R tallentaa MIDI-soiton valitun raidan kuvioon. MIDI-valikosta valitset tulon, metronomin ja harjoituskierroksen. F2 avaa trackerin, F3 pianorullan ja F4 automaation. Voit piirtää VST3-soittimien, efektien ja mikserin säätöjä kappaleen aikajanalle. Ctrl+M avaa mikserin ja Ctrl+T raitavalikon. Käytössä on 1–32 raitaa, 1–4 näkyvää nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata aiempia Loimi-projekteja. Tallenna ensimmäinen kokeilu eri nimellä. Uusi L6-muoto edellyttää versiota 0.7.3 tai uudempaa. Käyrät tallentuvat projektin mukana.
 
