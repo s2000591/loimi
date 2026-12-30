@@ -15,7 +15,11 @@ inline void waveTest(te::Engine& engine,const File& dir,std::ostream& log){
         auto& s=*view.session;
         panel.a=.05;panel.b=.65;panel.action(7);
         panel.cursor=8.25;panel.action(6);
+        auto initialGain=panel.current->getGainDB();
         panel.action(10);
+        panel.history(false);
+        check(std::abs(panel.current->getGainDB()-initialGain)<.01,"wave undo");
+        panel.history(true);
         check(std::abs(panel.current->getGainDB()+1)<.01,"clip gain");
         panel.current->setFadeIn(duration(.005));
         panel.current->setFadeOut(duration(.005));

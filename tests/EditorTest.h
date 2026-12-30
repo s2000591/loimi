@@ -233,7 +233,15 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     check(ratio>.21f&&ratio<.29f,"two active half-gain inserts plus one bypassed");
     bool modified=false;
     Mixer panel(recalled,modified,0);
+    auto original=recalled.fader(0)->getSliderPos();
+    panel.strips.front()->volume.onDragStart();
+    panel.strips.front()->volume.setValue(.31,sendNotificationSync);
     panel.strips.front()->volume.setValue(.5,sendNotificationSync);
+    panel.strips.front()->volume.onDragEnd();
+    check(panel.past.size()==1,"one undo per drag");
+    panel.history(false);
+    check(std::abs(recalled.fader(0)->getSliderPos()-original)<.001f,"volume undo");
+    panel.history(true);
     check(modified&&std::abs(recalled.fader(0)->getSliderPos()-.5f)<.001f,"volume binding");
     {
         auto image=panel.body.createComponentSnapshot(panel.body.getLocalBounds());

@@ -937,6 +937,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(wave){
             if(code==KeyPress::escapeKey||code==KeyPress::F2Key){closeWave();return;}
             if(code==KeyPress::F4Key){closeWave();toggleAutomation();return;}
+            if(ctrl&&(code=='Z'||code=='Y')){wave->history(code=='Y'||shift);return;}
             if(ctrl&&code=='R'){startAudio();return;}
             if(ctrl&&code=='M'){showMixer();return;}
             if(ctrl&&code=='S'){save(shift);return;}
@@ -1011,7 +1012,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code=='C'){g.copy();info("Kopioitu");return;}
             if(code=='X'){g.copy(true);edit();info("Leikattu");return;}
             if(code=='V'){g.paste(shift);edit();return;}
-            if(code=='Z'||code=='Y'||code==KeyPress::backspaceKey){g.undo(code=='Y'||shift);edit();return;}
+            if(code=='Z'||code=='Y'||code==KeyPress::backspaceKey){bool redo=code=='Y'||shift;
+                if((redo?g.future:g.past).empty()){info("Historia on tyhjä");return;}
+                g.undo(redo);edit();info(redo?"Tehty uudelleen":"Kumottu");return;}
             if(code=='F'){follow=!follow;repaint();return;}
         }
         if(alt){
@@ -1208,6 +1211,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 return;
             }
             if(currentView()!=Bar::tracker)return;
+            if(e.y>=getHeight()-Bar::footer&&e.x>=getWidth()-202){
+                handle(KeyPress(e.x>=getWidth()-105?'Y':'Z',ModifierKeys(ModifierKeys::ctrlModifier),0));return;
+            }
             if(e.y<Bar::tracks){controlAction(e.x,e.mods.isShiftDown());return;}
             if(e.y>=top+visibleRows()*rh)return;
             if(e.x<left){
@@ -1251,7 +1257,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         Bar bar(getWidth());
         rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
         g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
-        g.setFont(13.f);label(0,22,78,17,dirty?"0.10.0 *":"0.10.0",dirty?amber:muted);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.11.0 *":"0.11.0",dirty?amber:muted);
         if(capture||recording){
             g.setFont(FontOptions(15,Font::bold));
             rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);
@@ -1391,7 +1397,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else if(current.note>=0&&(current.gate||current.delay||!current.extra.empty()))
             detail=tr("Viive +")+String(current.delay)+"   /   Kesto "+(current.gate?String(current.gate):String("auto"))
                 +tr("   /   Velocity ")+String(current.velocity())+tr("   /   Solussa ")+String(int(current.extra.size()+1));
-        label(tw+routeWidth+10,base,getWidth()-tw-routeWidth-20,32,detail,showUntil>0?paper:muted,Justification::centredLeft);
+        label(tw+routeWidth+10,base,getWidth()-tw-routeWidth-218,32,detail,showUntil>0?paper:muted,Justification::centredLeft);
+        for(int i=0;i<2;++i){
+            int x=getWidth()-202+i*97;
+            bool enabled=!locked()&&!(i?m.future:m.past).empty();
+            rect(x,base+3,94,26,Colour(enabled?0xff34564f:0xff25353c));
+            g.setFont(13.f);
+            label(x,base+3,94,26,String(i?"Uudelleen ":"Kumoa ")+String(int((i?m.future:m.past).size())),enabled?mint:muted);
+        }
         if(help){
             rect(0,0,getWidth(),getHeight(),Colours::black.withAlpha(.65f));
             int x=getWidth()/2-394,y=getHeight()/2-266;

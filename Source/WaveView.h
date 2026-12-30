@@ -53,7 +53,7 @@ struct WaveView final:Component,private ChangeListener {
     void add(const File& file){
         s.transport().stop(false,false);
         auto* clip=addWave(s.track(track),file,cursor);
-        dirty=true;select(clip);
+        future.clear();dirty=true;select(clip);
     }
     void chooseInput(){
         auto& dm=s.host.engine.getDeviceManager();
@@ -73,6 +73,29 @@ struct WaveView final:Component,private ChangeListener {
         in->setMonitorMode(te::InputDevice::MonitorMode::off);
         in->setEnabled(true);
         hint=utf("REC aloittaa merkistä. F8 lopettaa. Kuuntele tuloa äänikortilta.");
+    }
+    struct Snapshot {
+        Wave* clip;
+        std::decay_t<decltype(std::declval<Wave&>().getPosition())> position;
+        float gain;
+        double fadeIn,fadeOut;
+        explicit Snapshot(Wave& w):clip(&w),position(w.getPosition()),gain(w.getGainDB()),
+            fadeIn(w.getFadeIn().inSeconds()),fadeOut(w.getFadeOut().inSeconds()){}
+    };
+    std::deque<Snapshot> past,future;
+    void history(bool redo){
+        auto& from=redo?future:past;
+        if(from.empty()||capturing)return;
+        auto state=from.back();
+        auto clips=s.audio(track);
+        if(std::find(clips.begin(),clips.end(),state.clip)==clips.end()){past.clear();future.clear();return;}
+        s.transport().stop(false,false);
+        auto& w=*state.clip;
+        (redo?past:future).emplace_back(w);from.pop_back();
+        w.setPosition(state.position);w.setGainDB(state.gain);
+        w.setFadeIn(duration(state.fadeIn));w.setFadeOut(duration(state.fadeOut));
+        select(&w);dirty=true;s.edit().restartPlayback();
+        hint=redo?"Tehty uudelleen   /   Ctrl+Z":"Kumottu   /   Ctrl+Y";repaint();
     }
     void action(int j){
         if(capturing)return;
@@ -99,6 +122,7 @@ struct WaveView final:Component,private ChangeListener {
             t.setLoopRange(range);t.looping=true;t.setPosition(range.getStart());t.play(false);
             hint="F8   Stop";return;
         }
+        Snapshot before(w);
         if(j==6)w.setStart(timeAt(cursor),false,true);
         if(j==7){crop(w,std::min(a,b),std::max(a,b));a=b=0;}
         if(j==8){
@@ -129,6 +153,12 @@ struct WaveView final:Component,private ChangeListener {
             select(nullptr);w.removeFromParent();auto list=s.audio(track);
             if(!list.empty())select(list.front());
         }
+        if(j==13)past.clear();
+        else if(j!=9){
+            if(past.size()>=128)past.pop_front();
+            past.push_back(before);
+        }
+        future.clear();
         dirty=true;s.edit().restartPlayback();
     }
     juce::Rectangle<int> timeline()const{return {20,127,getWidth()-40,60};}

@@ -42,6 +42,14 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         }
     } faderLook;
     Slider volume,pan;
+    std::function<void(int,int,float,float,bool)> recordChange;
+    bool dragging=false,continuation=false;
+    void change(int control,float old,float value){
+        if(recordChange&&old!=value){
+            recordChange(index,control,old,value,dragging&&continuation);
+            continuation=dragging;
+        }
+    }
     TextButton output;
     std::function<void(int)> reroute;
     TextButton mute{"Mute"},solo{"Solo"},add{"+ VST3 FX"},chain;
@@ -84,10 +92,12 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             mute.setClickingTogglesState(true);solo.setClickingTogglesState(true);
             mute.setToggleState(s.track(i).isMuted(false),dontSendNotification);
             solo.setToggleState(s.track(i).isSolo(false),dontSendNotification);
-            mute.onClick=[this]{s.track(index).setMute(mute.getToggleState());dirty=true;};
-            solo.onClick=[this]{s.track(index).setSolo(solo.getToggleState());dirty=true;};
+            mute.onClick=[this]{change(2,s.track(index).isMuted(false),mute.getToggleState());s.track(index).setMute(mute.getToggleState());dirty=true;};
+            solo.onClick=[this]{change(3,s.track(index).isSolo(false),solo.getToggleState());s.track(index).setSolo(solo.getToggleState());dirty=true;};
         }
         for(auto* slider:{&pan,&volume}){
+            slider->onDragStart=[this]{dragging=true;continuation=false;};
+            slider->onDragEnd=[this]{dragging=continuation=false;};
             addAndMakeVisible(*slider);
             slider->setColour(Slider::thumbColourId,accent);
             slider->setColour(Slider::trackColourId,accent.darker(.5f));
@@ -99,7 +109,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         pan.setDoubleClickReturnValue(true,0);
         pan.setValue(f->getPan()*100,dontSendNotification);
         pan.updateText();
-        pan.onValueChange=[this,f]{f->setPan(float(pan.getValue()/100));dirty=true;};
+        pan.onValueChange=[this,f]{change(1,f->getPan(),float(pan.getValue()/100));f->setPan(float(pan.getValue()/100));dirty=true;};
         volume.setLookAndFeel(&faderLook);volume.setSliderStyle(Slider::LinearVertical);
         volume.setRange(0,1,.0001);
         volume.setValue(f->getSliderPos(),dontSendNotification);
@@ -108,7 +118,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         };
         volume.updateText();
         volume.setDoubleClickReturnValue(true,te::decibelsToVolumeFaderPosition(0));
-        volume.onValueChange=[this,f]{f->setSliderPos(float(volume.getValue()));dirty=true;};
+        volume.onValueChange=[this,f]{change(0,f->getSliderPos(),float(volume.getValue()));f->setSliderPos(float(volume.getValue()));dirty=true;};
         resized();startTimerHz(30);
     }
     ~Strip()override{volume.setLookAndFeel(nullptr);}
@@ -222,18 +232,39 @@ struct Mixer final:DocumentWindow {
     Session& session;
     bool& dirty;
     int page=0,channels=4;
+    struct Change {int channel,control;float before,after;};
+    std::deque<Change> past,future;
+    TextButton back{"Kumoa"},forward{"Uudelleen"};
+    void buttons(){back.setEnabled(!past.empty());forward.setEnabled(!future.empty());}
+    void history(bool redo){
+        for(auto& strip:strips)if(strip->dragging)return;
+        auto& from=redo?future:past;
+        if(from.empty())return;
+        auto a=from.back();
+        float value=redo?a.after:a.before;
+        if(a.control==0)session.fader(a.channel)->setSliderPos(value);
+        if(a.control==1)session.fader(a.channel)->setPan(value);
+        if(a.control==2)session.track(a.channel).setMute(value!=0);
+        if(a.control==3)session.track(a.channel).setSolo(value!=0);
+        (redo?past:future).push_back(a);from.pop_back();
+        if(a.channel>=0)page=a.channel/channels;
+        dirty=true;buttons();refresh();
+    }
     Mixer(Session& s,bool& modified,int active):DocumentWindow("Loimi  /  Mikseri",Colour(0xff121c22),closeButton),
         session(s),dirty(modified),page(active/4){
         setUsingNativeTitleBar(true);
         body.setSize(872,520);setContentNonOwned(&body,true);
         body.addAndMakeVisible(prev);body.addAndMakeVisible(next);body.addAndMakeVisible(caption);body.addAndMakeVisible(bus);
         prev.setBounds(10,8,42,30);next.setBounds(58,8,42,30);bus.setBounds(108,8,85,30);
+        body.addAndMakeVisible(back);body.addAndMakeVisible(forward);
+        back.setBounds(198,8,66,30);forward.setBounds(268,8,88,30);
+        back.onClick=[this]{history(false);};forward.onClick=[this]{history(true);};buttons();
         bus.onClick=[this]{modify([this]{return session.addBus();});};
         prev.onClick=[this]{--page;refresh();};next.onClick=[this]{++page;refresh();};
         setResizable(true,true);
         setResizeLimits(380,435,188+171*maxTracks,1800);
         body.widthChanged=[this]{
-            caption.setBounds(202,8,std::max(0,body.getWidth()-211),30);
+            caption.setBounds(362,8,std::max(0,body.getWidth()-371),30);
             for(auto& strip:strips)strip->setSize(166,body.getHeight()-57);
             int nextCount=std::clamp((body.getWidth()-188)/171,1,int(maxTracks));
             if(nextCount==channels)return;
@@ -245,6 +276,7 @@ struct Mixer final:DocumentWindow {
     }
     template<typename Fn>void modify(Fn action){
         try{
+            past.clear();future.clear();buttons();
             int target=action();dirty=true;
             page=std::max(0,target)/channels;
         }catch(const std::exception& e){
@@ -289,6 +321,15 @@ struct Mixer final:DocumentWindow {
         auto add=[&](int i,int x){
             auto& strip=strips.emplace_back(std::make_unique<Strip>(session,i,dirty,editors));
             body.addAndMakeVisible(*strip);strip->setBounds(x,47,166,body.getHeight()-57);
+            strip->recordChange=[this](int channel,int control,float a,float b,bool same){
+                if(same&&!past.empty()&&past.back().channel==channel&&past.back().control==control)
+                    past.back().after=b;
+                else{
+                    if(past.size()>=128)past.pop_front();
+                    past.push_back({channel,control,a,b});
+                }
+                future.clear();buttons();
+            };
             strip->reroute=[this](int source){
                 Component::SafePointer<Mixer> safe(this);
                 MessageManager::callAsync([safe,source]{if(safe!=nullptr)safe->routing(source);});
@@ -299,6 +340,9 @@ struct Mixer final:DocumentWindow {
     }
     std::function<bool(const KeyPress&)> transportKey;
     bool keyPressed(const KeyPress& key)override{
+        if(key.getModifiers().isCtrlDown()&&(key.getKeyCode()=='Z'||key.getKeyCode()=='Y')){
+            history(key.getKeyCode()=='Y'||key.getModifiers().isShiftDown());return true;
+        }
         if(key==KeyPress::escapeKey||(key.getModifiers().isCtrlDown()&&key.getKeyCode()=='M')){
             closeButtonPressed();return true;
         }
