@@ -35,3 +35,27 @@ Clauden ehdotuksia kehittäjän kysymykseen "mitä kaikkea Loimeen pitäisi muut
 6. **Komentorivirenderöinti.** Kappaleen renderöinti ilman ikkunaa, jotta pluginit voi testata automaattisesti oikeassa isännässä ja mitata tuloksen.
 
 Kohdat 1 ja 2 ovat Clauden mielestä tärkeimmät. Muut otetaan, kun tarve tulee oikeassa kappaleessa vastaan, kuten [toteutusjärjestyksen](06-vaiheet.md) vaihe 4 linjaa.
+
+## Käytettävyysideoita
+
+Clauden ehdotuksia 30.12.2026 kehittäjän kysymykseen "mitäs muita käytettävyysajatuksia tulee mieleen". Näppäimet ovat ehdotuksia.
+
+### Kehittäjän suosikit
+
+Kehittäjä 30.12.2026: nämä kaksi "olisivat tosi jees".
+
+- **Kuvion versiot A/B/C.** Kuvion tilanne talteen yhdellä painalluksella, sitten vapaata kokeilua ja versioiden vertailua kierron soidessa. Ratkaistava: vaihtuuko versio heti vai kierron alussa, ja koskeeko vaihto kaikkia linkitettyjä sijoituksia.
+- **Muiden raitojen haamunuotit pianorullassa.** Esimerkiksi basso näkyy himmeänä melodian alla ilman näkymän vaihtoa. Haamunuotteja ei voi vahingossa valita eikä muokata. Ratkaistava: näytetäänkö kaikki raidat vai valitut, ja miten eripituiset kuviot kohdistetaan.
+
+### Muut
+
+- **Soolo ja mykistys trackerista näppäimellä.** Kumpaakaan ei ole [näppäinlistassa](09-tracker.md).
+- **Soita rivi tai valinta.** Yksi näppäin soittaa kohdistimen rivin ja siirtyy seuraavalle, kuten Impulse Trackerin 8. Samaan sarjaan kuuluu valitun alueen kierrätys. Näppäin valitaan erikseen, koska numerorivi on osin nuottikäytössä.
+- **Tuplaa kuvio.** 64 rivistä tulee 128 ja sisältö kopioituu jälkipuoliskolle. Tarkista ensin lyhennyksen piilottamat rivit, jottei niitä korvata huomaamatta.
+- **Komentohaku.** Ctrl+K avaa haun, joka löytää komennon nimellä ja näyttää sen näppäimen.
+- **Toisto plugin-ikkunasta.** F5–F8 ohjaavat Loimia, vaikka VST-ikkuna on aktiivinen. Poikkeaa [Työskentelyn](01-tyoskentely.md) säännöstä, jonka mukaan VST-ikkuna saa näppäimet ensin, joten muutos pitää päättää erikseen.
+- **Yksi plugin-ikkuna, joka seuraa valittua raitaa.** Ikkunan voi tarvittaessa kiinnittää paikalleen.
+
+### Kumoaminen
+
+Claude ehdotti kaikille näkymille yhteistä kumoushistoriaa, joka on mainittu myös [käytettävyyskatsauksessa](21-kaytettavyys.md). **Kehittäjä 30.12.2026:** nykyinen perus-undo riittää itselle varmaan aika pitkälle. Yhteinen historia ei siis ole nyt etusijalla.
