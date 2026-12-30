@@ -43,6 +43,7 @@ Ensimmäisen testin mittari on, onnistuuko tämä ilman ohjeita. Ensimmäinen sk
 | [Kuvioautomaatio](docs/24-kuvioautomaatio.md) | Miten säätöjen liu'ut ja käyrät kulkevat kuvion mukana? |
 | [Sanasto](docs/25-sanasto.md) | Mitä raita, sarake, kuvio ja osa tarkoittavat? |
 | [Raidat, sarakkeet ja osat](docs/26-raidat-ja-osat.md) | Onko raita soitin vai nuottikaista, ja mitä varastosta kopioidaan? |
+| [Trackerin zoomaus](docs/27-tracker-zoom.md) | Miten näytetään nuotit, jotka osuvat rivien väliin? |
 
 ## Rajaus
 
