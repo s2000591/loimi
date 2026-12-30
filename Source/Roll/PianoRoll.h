@@ -28,6 +28,11 @@ struct PianoRoll final:Component {
         auto gap=[this]{gaps.push_back(buttons.size());};
         for(auto t:tools)toolButtons.push_back(add(toolName(t),t==Tool::select?96:80,[this,t]{view.setTool(t);},t));
         gap();
+        dynamics=add("Vel [V]",76,[this]{
+            view.setVelocity(!view.velocity.active());
+            if(view.isShowing())view.grabKeyboardFocus();
+        });
+        gap();
         undo=add("Kumoa",74,[this]{view.undo();});
         redo=add("Uudelleen",92,[this]{view.redo();});
         gap();
@@ -94,6 +99,7 @@ struct PianoRoll final:Component {
                 +"     Voimakkuus "+String(n->velocity)+"     Rivi "+String(n->start/trackerRow)+(offset?" +"+String(offset):"");
         }
         if(view.selection.size()>1)s=String(int(view.selection.size()))+" valittu"+(s.isEmpty()?"":"     /     ")+s;
+        if(view.velocity.active())return s.isEmpty()?tr("V   Voimakkuus   /   Vedä ylös tai alas, hienosäädä rullalla. Esc poistuu."):s;
         return s.isEmpty()?toolName(view.tool)+tr("     /     Oikea painike: työkalut. Keskipainike: siirrä näkymää."):s;
     }
 private:
@@ -103,14 +109,15 @@ private:
     std::vector<int> widths;
     std::vector<size_t> gaps;
     std::vector<FlatButton*> toolButtons,gridButtons;
-    FlatButton *undo=nullptr,*redo=nullptr,*duplicate=nullptr,*remove=nullptr;
+    FlatButton *dynamics=nullptr,*undo=nullptr,*redo=nullptr,*duplicate=nullptr,*remove=nullptr;
     static constexpr int followWidth=96;
     FlatButton follow{"Seuranta",[this]{view.setFollow(!view.isFollowing());}};
     String note;
     void refresh(){
         note.clear();
         auto light=[](FlatButton* b,bool on){if(b->on!=on){b->on=on;b->repaint();}};
-        for(size_t i=0;i<toolButtons.size();++i)light(toolButtons[i],tools[i]==view.tool);
+        for(size_t i=0;i<toolButtons.size();++i)light(toolButtons[i],!view.velocity.active()&&tools[i]==view.tool);
+        light(dynamics,view.velocity.active());
         for(size_t i=0;i<gridButtons.size();++i)light(gridButtons[i],grids[i].second==view.grid);
         light(&follow,view.isFollowing());
         undo->setEnabled(view.doc.canUndo());redo->setEnabled(view.doc.canRedo());

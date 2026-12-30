@@ -1,4 +1,4 @@
-# Loimi 0.4.0 · Sama kuvio kahdessa editorissa
+# Loimi 0.8.1 · Sama kuvio kahdessa editorissa
 
 ## Kokeile ensin
 
@@ -8,6 +8,16 @@
 4. Valitse **Vapaa** ja siirrä nuotti lähelle toista riviä. Kun osoitin on nuotin päällä, alareuna näyttää alun, keston ja sijainnin trackerissa.
 5. Palaa **F2**-painikkeella trackeriin. Valitse sama solu ja paina Insert. F3:ssa alun pitäisi olla 240 pulssia myöhemmin. Kesto ja voimakkuus säilyvät, ellei nuotti osu katkaisuun tai kierron rajaan.
 6. Tallenna ensimmäinen kokeilu uudella nimellä Ctrl+Shift+S. Avaa tiedosto uudestaan ja kokeile myös WAV-vientiä.
+
+## Voimakkuus suoraan nuoteista
+
+Pidä **V** pohjassa väliaikaista säätöä varten. Napauta V:tä lyhyesti tai valitse **Vel [V]**, jos haluat jäädä tilaan. Palaa tavalliseen näkymään napauttamalla uudelleen tai painamalla Esc. Trackerin nuottinäppäimet toimivat kuten ennenkin.
+
+Alakaista väistyy. Täyttö näyttää voimakkuuden ja riittävän leveissä nuoteissa näkyy myös arvo 1–127. Lyhyen nuotin tarkan arvon näet tilariviltä. Vedä nuottia ylös tai alas tai hienosäädä rullalla yksi yksikkö kerrallaan. Myös nuotin reunasta vetäminen säätää tässä tilassa vain voimakkuutta.
+
+Valitse ryhmä kehyksellä tai Shift-napsautuksilla. Jokainen valittu nuotti muuttuu saman verran omasta lähtöarvostaan asteikon rajoissa. Esc kesken vedon peruu vedon. Ctrl+Z kumoaa valmiin vedon yhdellä kertaa.
+
+[Myöhemmin kokeiltavia ideoita](22-voimakkuusideat.md)
 
 ## Hiiri
 

@@ -81,6 +81,15 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         d.apply({"precise",d.notes(),{{d.nextId(),257,513,60,91}}});
         key('Z',ctrl);check(d.notes().size()==4,"roll undo");
         key('Y',ctrl);check(d.notes().size()==1,"roll redo");
+        {
+            auto& rollView=view.piano->view;
+            auto n=d.notes().front();
+            const auto y=rollView.yOf(n.pitch);
+            rollView.setVelocity(true);
+            check(rollView.lane.isEmpty()&&rollView.yOf(n.pitch)==y,"velocity stays under pointer");
+            check(rollView.keyPressed(KeyPress(KeyPress::escapeKey,ModifierKeys(),0)),"exit velocity");
+            check(!rollView.lane.isEmpty()&&d.notes().front()==n,"velocity leaves note intact");
+        }
         auto shot=view.createComponentSnapshot(view.getLocalBounds());
         juce::FileOutputStream png(dir.getChildFile("Pianorulla.png"));
         check(png.openedOk()&&PNGImageFormat().writeImageToStream(shot,png),"roll snapshot");

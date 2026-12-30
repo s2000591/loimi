@@ -6,6 +6,35 @@ using namespace loimi::tracker;
 using namespace loimi::roll;
 #define REQUIRE(x) do {if(!(x)){std::cerr<<"Failed line "<<__LINE__<<" "<<#x<<'\n';return 1;}}while(false)
 int main(){
+    VelocityMode mode;
+    mode.press(10);mode.press(480);mode.release(490);REQUIRE(!mode.active());
+    mode.press(500);mode.release(560);REQUIRE(mode.locked);
+    mode.press(600);mode.release(660);REQUIRE(!mode.active());
+    mode.press(700);mode.used=true;mode.release(770);REQUIRE(!mode.active());
+    Notes velChord{{1,120,350,48,20,2},{2,120,270,55,90,3}};
+    auto louder=adjustVelocity(velChord,12);
+    REQUIRE(louder[0].velocity==32&&louder[1].velocity==102);
+    REQUIRE(adjustVelocity(louder,-12)==velChord);
+    REQUIRE(adjustVelocity(velChord,-100)[0].velocity==1&&adjustVelocity(velChord,75)[1].velocity==127);
+    {
+        Grid source;
+        auto& c=source.song.data[0][0];
+        c=Cell(48,40);c.instrument=1;
+        c.extra.push_back({60,37,0,180,73,2});
+        source.song.data[0][4]=Cell(52);
+        source.commit();
+        RollDocument part(source,0);
+        auto before=part.notes();
+        REQUIRE(before.size()==3);
+        auto after=adjustVelocity(before,7);
+        part.apply({"velocity",before,after});
+        REQUIRE(part.notes()==after);
+        REQUIRE(source.song.data[0][0].gate==0&&source.song.data[0][0].velocity()==87);
+        REQUIRE(source.song.data[0][0].extra[0].velocity()==80);
+        REQUIRE(source.song.data[0][0].extra[0].instrument==2);
+        part.undo();REQUIRE(source.song.data[0][0].velocity()==80);
+        part.redo();REQUIRE(source.song.data[0][0].velocity()==87);
+    }
     Grid g;g.cycle(0,16);g.insertPart(false);
     RollDocument d(g,0);
     int edits=0;d.changed=[&]{++edits;};

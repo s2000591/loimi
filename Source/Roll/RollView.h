@@ -40,7 +40,7 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
     double beatWidth=120,rowHeight=22;      // zoom, logical pixels
     double left=0,top=0;                    // scroll, logical pixels
 
-    void setTool(Tool t){tool=t;setMouseCursor(toolCursor(t));changed();}
+    void setTool(Tool t){if(velocity.active())setVelocity(false);tool=t;setMouseCursor(toolCursor(t));changed();}
     void setGrid(int g){grid=g;changed();}
     void setTuning(const Tuning& t){tuning=t;resized();changed();}
     void zoomTime(double factor,int x){
@@ -102,11 +102,42 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
         drag=Drag::none;draft={};prune();
         setMouseCursor(toolCursor(tool));changed();
     }
+    VelocityMode velocity;
+    bool keepRows=false;
+    void refreshVelocity(){
+        keepRows=true;resized();keepRows=false;
+        setMouseCursor(velocity.active()?MouseCursor(MouseCursor::UpDownResizeCursor):toolCursor(tool));
+        changed();
+    }
+    void setVelocity(bool on){
+        if(drag!=Drag::none)cancel();
+        velocity={};velocity.locked=on;refreshVelocity();
+    }
+    bool keyStateChanged(bool downNow)override{
+        if(!downNow&&velocity.held&&!KeyPress::isKeyCurrentlyDown('V')){
+            velocity.release(juce::Time::getMillisecondCounterHiRes());
+            if(!velocity.active()&&drag==Drag::velocity)finishGesture();
+            refreshVelocity();
+        }
+        return false;
+    }
     bool keyPressed(const KeyPress& k)override{
+        if(k.isKeyCode('V')&&k.getModifiers().withoutMouseButtons().getRawFlags()==0){
+            if(!velocity.held&&drag==Drag::none){
+                velocity.press(juce::Time::getMillisecondCounterHiRes());refreshVelocity();
+            }
+            return true;
+        }
+        if(k.isKeyCode(KeyPress::escapeKey)&&velocity.active()&&drag==Drag::none){
+            setVelocity(false);return true;
+        }
         if(!k.isKeyCode(KeyPress::escapeKey)||drag==Drag::none)return false;
         cancel();return true;
     }
-    void focusLost(FocusChangeType)override{hushPreview();}
+    void focusLost(FocusChangeType)override{
+        hushPreview();
+        if(velocity.held){velocity.held=false;if(drag==Drag::velocity)cancel();refreshVelocity();}
+    }
 
     // ---- coordinates ------------------------------------------------------------------------
     static constexpr int keysWidth=64,rulerHeight=30,bar=16;
@@ -142,7 +173,7 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
             }
         };
         look(false);
-        if(!found)look(true);
+        if(!found&&!velocity.active())look(true);
         return found;
     }
     // One velocity bar per note. Bars that would cover each other are set side by side.
@@ -184,6 +215,7 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
         const auto p=e.getPosition();
         from=last=now=e.position;fromTime=timeAt(from.x);fromPitch=pitchAt(from.y);
         fromLeft=left;fromTop=top;fromBeat=beatWidth;crossed=false;draft={};clicked={};
+        if(velocity.held)velocity.used=true;
         if(e.mods.isMiddleButtonDown()){drag=Drag::pan;setMouseCursor(MouseCursor::DraggingHandCursor);return;}
         if(e.mods.isRightButtonDown()){
             if(roll.contains(p)||lane.contains(p)){drag=Drag::palette;if(onPalette)onPalette(p);}
@@ -269,6 +301,7 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
         if(ruler.contains(e.getPosition()))setMouseCursor(MouseCursor::UpDownLeftRightResizeCursor);
         else if(lane.contains(e.getPosition()))setMouseCursor(MouseCursor::UpDownResizeCursor);
         else if(!roll.contains(e.getPosition()))setMouseCursor(MouseCursor::NormalCursor);
+        else if(velocity.active())setMouseCursor(hover?MouseCursor::UpDownResizeCursor:MouseCursor::NormalCursor);
         else if(edits&&(hover.zone==Zone::left||hover.zone==Zone::right))setMouseCursor(MouseCursor::LeftRightResizeCursor);
         else setMouseCursor(toolCursor(tool));
         changed();
@@ -278,6 +311,17 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
         if(drag!=Drag::none)return;
         const auto p=e.getPosition();
         const double zoom=std::exp2(double(w.deltaY)*1.2);
+        if(velocity.active()&&roll.contains(p)&&!e.mods.isCtrlDown()&&!e.mods.isShiftDown()&&w.deltaY!=0){
+            auto hit=hitAt(e.position);
+            if(hit){
+                velocity.used=true;
+                hover=hit;
+                if(!selection.count(hit.note.id))selection={hit.note.id};
+                auto before=selected();
+                commit({"Voimakkuus",before,adjustVelocity(before,w.deltaY>0?1:-1)});
+                return;
+            }
+        }
         if(keys.contains(p))zoomPitch(zoom,p.y);
         else if(ruler.contains(p)||e.mods.isCtrlDown()||(roll.contains(p)&&tuning.wheel==1&&!e.mods.isShiftDown()))zoomTime(zoom,p.x);
         else if(lane.contains(p)||e.mods.isShiftDown()){left-=(w.deltaY+w.deltaX)*400;scrolled();}
@@ -303,12 +347,12 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
         auto side=r.removeFromRight(bar);
         auto base=r.removeFromBottom(bar);
         ruler=r.removeFromTop(rulerHeight);ruler.removeFromLeft(keysWidth);
-        lane=r.removeFromBottom(std::min(tuning.velocityHeight,r.getHeight()*3/10));lane.removeFromLeft(keysWidth);
+        lane=r.removeFromBottom(velocity.active()?0:std::min(tuning.velocityHeight,r.getHeight()*3/10));lane.removeFromLeft(keysWidth);
         r.removeFromBottom(4);
         keys=r.removeFromLeft(keysWidth);roll=r;
         down.setBounds(side.withTop(roll.getY()).withBottom(roll.getBottom()));
         across.setBounds(base.withTrimmedLeft(keysWidth));
-        if(!first)top=middle-roll.getHeight()/2.;
+        if(!first&&!keepRows)top=middle-roll.getHeight()/2.;
         scrolled();
     }
     void paint(Graphics& g)override{
@@ -320,7 +364,8 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
             }}
         {Graphics::ScopedSaveState s(g);g.reduceClipRegion(keys);paintKeys(g);}
         {Graphics::ScopedSaveState s(g);g.reduceClipRegion(ruler);paintRuler(g);}
-        paintLane(g);paintPlayhead(g);
+        if(!velocity.active())paintLane(g);
+        paintPlayhead(g);
     }
 private:
     std::optional<double> playhead;
@@ -416,8 +461,18 @@ private:
 
     void startNotes(bool shift){
         clicked=hitAt(from);
-        if(tool==Tool::erase){drag=Drag::erase;eraseAlong(from,from);return;}
-        if(tool==Tool::draw&&(!clicked||tuning.drawOnNote==1)){startDraw();return;}
+        if(velocity.active()&&clicked){
+            const auto id=clicked.note.id;
+            if(shift&&selection.erase(id))return;
+            if(!shift&&!selection.count(id))selection.clear();
+            selection.insert(id);
+            origin=selected();
+            draft.before=draft.after=origin;
+            drag=Drag::velocity;
+            return;
+        }
+        if(!velocity.active()&&tool==Tool::erase){drag=Drag::erase;eraseAlong(from,from);return;}
+        if(!velocity.active()&&tool==Tool::draw&&(!clicked||tuning.drawOnNote==1)){startDraw();return;}
         if(!clicked){
             marqueeBase=shift?selection:std::set<std::uint64_t>{};
             selection=marqueeBase;marquee={from,from};drag=Drag::marquee;return;
@@ -496,6 +551,10 @@ private:
         else paintVelocity(from,from);
     }
     void dragVelocity(){
+        if(velocity.active()){
+            draft.after=adjustVelocity(origin,roundToInt(from.y-now.y));
+            return;
+        }
         if(!velocityTogether){paintVelocity(last,now);return;}
         const int by=velocityAt(now.y)-velocityAt(from.y);
         draft.after=origin;
@@ -580,6 +639,21 @@ private:
     void paintNote(Graphics& g,const Note& n,bool chosen)const{
         const auto r=noteBounds(n).reduced(0,1).withTrimmedRight(1);
         if(!r.intersects(roll.toFloat()))return;
+        if(velocity.active()){
+            const auto tint=chosen?colour::amber:colour::mint;
+            g.setColour(colour::button);g.fillRect(r);
+            g.setColour(tint);
+            g.fillRect(r.withWidth(r.getWidth()*n.velocity/127.f));
+            g.drawRect(r,1.f);
+            auto label=r.getIntersection(roll.toFloat());
+            if(label.getWidth()>=25&&label.getHeight()>=12){
+                g.setFont(FontOptions(std::min(14.f,label.getHeight()),Font::bold));
+                auto text=label.withSizeKeepingCentre(24.f,label.getHeight());
+                g.setColour(colour::ink.withAlpha(.86f));g.fillRoundedRectangle(text,2.f);
+                g.setColour(colour::paper);g.drawText(String(n.velocity),text,Justification::centred,false);
+            }
+            return;
+        }
         const float strength=.45f+.55f*n.velocity/127.f;
         g.setColour((chosen?colour::amber:colour::mint).interpolatedWith(colour::ink,1-strength));
         g.fillRoundedRectangle(r,2.5f);

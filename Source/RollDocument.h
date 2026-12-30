@@ -29,6 +29,37 @@ struct RollDocument final:roll::Document {
 
     void apply(const roll::Edit& e)override{
         if(e.empty())return;
+        // A dynamics edit must preserve tracker gate=0, chord slots and column routing.
+        if(e.before.size()==e.after.size()){
+            bool dynamics=true;
+            for(size_t i=0;i<e.after.size();++i){
+                auto n=e.before[i];
+                n.velocity=e.after[i].velocity;
+                if(n!=e.after[i]||n.velocity<1||n.velocity>127||!location.count(n.id)){
+                    dynamics=false;break;
+                }
+            }
+            if(dynamics){
+                grid.remember();
+                for(const auto& n:e.after){
+                    auto [v,y,k]=location.at(n.id);
+                    auto& c=grid.song.data[track*voices+v][y];
+                    Tone& tone=k?c.extra[k-1]:static_cast<Tone&>(c);
+                    if(tone.velocity()==n.velocity)continue;
+                    tone.exactVelocity=n.velocity;
+                    tone.volume=(n.velocity+1)/2;
+                }
+                depth=std::min(128,depth+1);undone=0;
+                grid.commit();
+                for(auto& n:visible){
+                    auto [v,y,k]=location.at(n.id);
+                    const auto& c=grid.song.data[track*voices+v][y];
+                    n.velocity=k?c.extra[k-1].velocity():c.velocity();
+                }
+                if(changed)changed();
+                return;
+            }
+        }
         auto& lanes=grid.song.data;
         std::array<Lane,voices> work;
         std::copy_n(lanes.begin()+track*voices,voices,work.begin());

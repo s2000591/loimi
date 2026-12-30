@@ -20,6 +20,26 @@ struct Note {
 };
 using Notes=std::vector<Note>;
 
+// Calculate each drag from the original values, including after hitting a limit.
+inline Notes adjustVelocity(Notes notes,int delta){
+    for(auto& n:notes)n.velocity=std::clamp(n.velocity+delta,1,127);
+    return notes;
+}
+
+struct VelocityMode {
+    bool locked=false,held=false,used=false;
+    double pressed=0;
+    bool active()const{return locked||held;}
+    void press(double ms){
+        if(held)return; // keyboard repeat
+        held=true;used=false;pressed=ms;
+    }
+    void release(double ms){
+        if(held&&!used&&ms-pressed<250.)locked=!locked;
+        held=false;
+    }
+};
+
 // One finished, undoable change. "before" leaves the document and "after" enters it.
 struct Edit {
     std::string name;
