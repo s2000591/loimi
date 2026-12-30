@@ -27,7 +27,22 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
     Session& s;
     int index;
     bool& dirty;
+    struct FaderLook final:LookAndFeel_V4 {
+        int getSliderThumbRadius(Slider&)override{return 11;}
+        void drawLinearSlider(Graphics& g,int x,int y,int w,int h,float pos,float,float,
+                              Slider::SliderStyle,Slider& slider)override{
+            const float cx=x+w*.5f;
+            auto tint=slider.findColour(Slider::thumbColourId);
+            g.setColour(Colour(0xff0f191e));g.fillRoundedRectangle(cx-5,float(y),10,float(h),4);
+            g.setColour(tint.darker(.5f));g.fillRoundedRectangle(cx-4,pos,8,float(y+h)-pos,3);
+            g.setColour(Colour(0xff0c151b));g.fillRoundedRectangle(cx-31,pos-10,62,23,4);
+            g.setColour(tint);g.fillRoundedRectangle(cx-30,pos-10,60,20,4);
+            g.setColour(Colour(0xff22323a));g.fillRect(cx-28,pos-1,56.f,2.f);
+        }
+    } faderLook;
     Slider volume,pan;
+    TextButton output;
+    std::function<void(int)> reroute;
     TextButton mute{"Mute"},solo{"Solo"},add{"+ VST3 FX"},chain;
     StereoMeter meter;
     std::map<te::ExternalPlugin*,std::unique_ptr<EditorWindow>>& editors;
@@ -49,6 +64,8 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         };
         chain.onClick=[this]{menu();};
         if(i>=0){
+            button(output,10,174,146);
+            output.onClick=[this]{if(reroute)reroute(index);};
             button(mute,10,416,70);button(solo,86,416,70);
             mute.setClickingTogglesState(true);solo.setClickingTogglesState(true);
             mute.setToggleState(s.track(i).isMuted(false),dontSendNotification);
@@ -69,7 +86,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         pan.setValue(f->getPan()*100,dontSendNotification);
         pan.updateText();
         pan.onValueChange=[this,f]{f->setPan(float(pan.getValue()/100));dirty=true;};
-        volume.setBounds(8,181,96,226);volume.setSliderStyle(Slider::LinearVertical);
+        volume.setLookAndFeel(&faderLook);volume.setSliderStyle(Slider::LinearVertical);
         volume.setRange(0,1,.0001);
         volume.setValue(f->getSliderPos(),dontSendNotification);
         volume.textFromValueFunction=[](double v){
@@ -78,9 +95,19 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         volume.updateText();
         volume.setDoubleClickReturnValue(true,te::decibelsToVolumeFaderPosition(0));
         volume.onValueChange=[this,f]{f->setSliderPos(float(volume.getValue()));dirty=true;};
-        startTimerHz(30);
+        resized();startTimerHz(30);
+    }
+    ~Strip()override{volume.setLookAndFeel(nullptr);}
+    void resized()override{
+        const int base=getHeight()-40;
+        volume.setBounds(1,207,109,base-210);
+        mute.setTopLeftPosition(10,base);solo.setTopLeftPosition(86,base);
     }
     void refresh(){
+        if(index>=0){
+            int d=s.destination(index);
+            output.setButtonText("Out > "+(d<0?String("Master"):s.track(d).getName()));
+        }
         auto fx=s.effects(index);
         chain.setEnabled(!fx.empty());
         chain.setButtonText(fx.empty()?String::fromUTF8("Ei efektejä"):String(int(fx.size()))+"   /   "+fx.front()->getName());
@@ -140,29 +167,31 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         if(index<0){
             if(auto* context=s.transport().getCurrentPlaybackContext())source=&context->masterLevels;
         }else if(auto* plugin=s.track(index).getLevelMeterPlugin())source=&plugin->measurer;
-        meter.attach(source);meter.poll();repaint(84,176,77,228);
+        meter.attach(source);meter.poll();repaint(88,207,76,getHeight()-246);
     }
     void paint(Graphics& g)override{
         g.fillAll(Colour(index<0?0xff2b3337:0xff202e36));
         g.setColour(accent);g.fillRect(0,0,getWidth(),3);
         g.setFont(FontOptions(16,Font::bold));
-        g.drawText(index<0?String("MASTER"):String("RAITA ")+String(index+1),10,6,146,22,Justification::centredLeft);
+        const bool extra=index>=s.grid.count();
+        g.drawText(index<0?String("MASTER"):extra?s.track(index).getName():String("RAITA ")+String(index+1),10,6,146,22,Justification::centredLeft);
         g.setFont(14.f);g.setColour(Colour(0xffdde6e3));
-        g.drawText(index<0?String("Stereo"):s.plugins[index]?s.plugins[index]->getName():!s.audio(index).empty()?String("WAV"):String::fromUTF8("—"),10,26,146,21,Justification::centredLeft);
-        if(index<0)g.drawText("STEREO OUT",0,416,getWidth(),30,Justification::centred);
-        auto y=[](float d){return 380-int(std::clamp((d+60)/63.f,0.f,1.f)*196);};
+        g.drawText(index<0?String("Stereo"):extra?(s.kind(index)=="bus"?String("BUS"):String("VST3 OUT")):s.plugins[index]?s.plugins[index]->getName():!s.audio(index).empty()?String("WAV"):String::fromUTF8("—"),10,26,146,21,Justification::centredLeft);
+        if(index<0)g.drawText("STEREO OUT",0,getHeight()-40,getWidth(),30,Justification::centred);
+        int bottom=getHeight()-71;
+        auto y=[bottom](float d){return bottom-int(std::clamp((d+60)/63.f,0.f,1.f)*(bottom-218));};
         g.setFont(12.f);
         for(int d:{0,-6,-12,-24,-36,-48,-60})
             g.drawText(String(d),85,y(float(d))-7,28,14,Justification::centredRight);
         for(int ch=0;ch<2;++ch){
             int x=119+ch*16;
-            g.setColour(Colour(0xff10191f));g.fillRect(x,184,12,196);
+            g.setColour(Colour(0xff10191f));g.fillRect(x,218,12,bottom-218);
             int py=y(meter.db[ch]);
             for(auto band:{-60,-6,0}){
                 g.setColour(Colour(band==0?0xffff695e:band==-6?0xffffc57b:0xff83ddbb));
                 if(py<y(float(band)))g.fillRect(x,py,12,y(float(band))-py);
             }
-            g.setColour(Colours::white);g.drawText(ch?"R":"L",x,384,12,20,Justification::centred);
+            g.setColour(Colours::white);g.drawText(ch?"R":"L",x,bottom+1,12,20,Justification::centred);
         }
     }
 };
@@ -173,7 +202,7 @@ struct Mixer final:DocumentWindow {
         std::function<void()> widthChanged;
         void resized()override{if(widthChanged)widthChanged();}
     } body;
-    TextButton prev{"<"},next{">"};
+    TextButton prev{"<"},next{">"},bus{"+ Bussi"};
     Label caption;
     std::vector<std::unique_ptr<Strip>> strips;
     Session& session;
@@ -183,29 +212,73 @@ struct Mixer final:DocumentWindow {
         session(s),dirty(modified),page(active/4){
         setUsingNativeTitleBar(true);
         body.setSize(872,520);setContentNonOwned(&body,true);
-        body.addAndMakeVisible(prev);body.addAndMakeVisible(next);body.addAndMakeVisible(caption);
-        prev.setBounds(10,8,42,30);next.setBounds(58,8,42,30);caption.setBounds(113,8,730,30);
+        body.addAndMakeVisible(prev);body.addAndMakeVisible(next);body.addAndMakeVisible(caption);body.addAndMakeVisible(bus);
+        prev.setBounds(10,8,42,30);next.setBounds(58,8,42,30);bus.setBounds(108,8,85,30);
+        bus.onClick=[this]{modify([this]{return session.addBus();});};
         prev.onClick=[this]{--page;refresh();};next.onClick=[this]{++page;refresh();};
         setResizable(true,true);
-        setResizeLimits(872,520,188+171*maxTracks,520);
+        setResizeLimits(380,435,188+171*maxTracks,1800);
         body.widthChanged=[this]{
-            int nextCount=std::clamp((body.getWidth()-188)/171,4,int(maxTracks));
+            caption.setBounds(202,8,std::max(0,body.getWidth()-211),30);
+            for(auto& strip:strips)strip->setSize(166,body.getHeight()-57);
+            int nextCount=std::clamp((body.getWidth()-188)/171,1,int(maxTracks));
             if(nextCount==channels)return;
             page=page*channels/nextCount;
             channels=nextCount;
             refresh();
         };
-        refresh();centreWithSize(getWidth(),getHeight());
+        body.widthChanged();refresh();centreWithSize(getWidth(),getHeight());
+    }
+    template<typename Fn>void modify(Fn action){
+        try{
+            int target=action();dirty=true;
+            page=std::max(0,target)/channels;
+        }catch(const std::exception& e){
+            AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon,"Loimi",String::fromUTF8(e.what()));
+        }
+        refresh();
+    }
+    void routing(int i){
+        if(i<0||i>=session.mixCount())return;
+        PopupMenu options;
+        auto current=session.destination(i);
+        options.addItem(1,"Master",true,current<0);
+        for(int j=session.grid.count();j<session.mixCount();++j)
+            if(session.kind(j)=="bus")
+                options.addItem(100+j,session.track(j).getName(),session.canRoute(i,j),current==j);
+        options.addSeparator();
+        if(i<session.grid.count()&&session.plugins[i]){
+            if(session.rack(i))options.addItem(3,String::fromUTF8("Sulje lisälähdöt..."));
+            else options.addItem(2,String::fromUTF8("Avaa VST3-lisälähdöt"));
+        }
+        if(session.kind(i)=="bus")options.addItem(4,String::fromUTF8("Poista tyhjä bussi"));
+        const int choice=options.showMenu(PopupMenu::Options());
+        if(!choice)return;
+        if(choice==3&&!AlertWindow::showOkCancelBox(MessageBoxIconType::WarningIcon,"Loimi",
+            String::fromUTF8("Lisälähtöjen kanavat ja niiden miksaus poistetaan. Jatketaanko?"),"Sulje","Peru"))return;
+        modify([&]{
+            if(choice==2){int start=session.mixCount();session.splitOutputs(i);return start;}
+            if(choice==3)session.joinOutputs(i);
+            else if(choice==4)session.deleteBus(i);
+            else session.route(i,choice==1?-1:choice-100);
+            return i;
+        });
     }
     void refresh(){
         strips.clear();
-        int n=session.grid.count(),end=std::min(n,page*channels+channels);
+        int n=session.mixCount();
+        page=std::clamp(page,0,(n-1)/channels);
+        int end=std::min(n,page*channels+channels);
         prev.setEnabled(page>0);next.setEnabled(end<n);
-        caption.setText("RAIDAT   "+String(page*channels+1)+String::fromUTF8(" – ")+String(end)+"   /   "+String(n)
+        caption.setText("KANAVAT   "+String(page*channels+1)+String::fromUTF8(" – ")+String(end)+"   /   "+String(n)
             +String::fromUTF8("        Pudota efekti kanavalle     •     Kaksoisnapsautus palauttaa 0 dB tai keskikohdan"),dontSendNotification);
         auto add=[&](int i,int x){
             auto& strip=strips.emplace_back(std::make_unique<Strip>(session,i,dirty,editors));
-            body.addAndMakeVisible(*strip);strip->setTopLeftPosition(x,47);
+            body.addAndMakeVisible(*strip);strip->setBounds(x,47,166,body.getHeight()-57);
+            strip->reroute=[this](int source){
+                Component::SafePointer<Mixer> safe(this);
+                MessageManager::callAsync([safe,source]{if(safe!=nullptr)safe->routing(source);});
+            };
         };
         for(int i=page*channels;i<end;++i)add(i,10+(i%channels)*171);
         add(-1,12+171*channels);

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.24)
-project(Loimi VERSION 0.8.1 LANGUAGES C CXX)
+project(Loimi VERSION 0.9.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
@@ -58,8 +58,14 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/muuntaja/Source/Plugin.cpp")
     target_sources(HalfGain PRIVATE tests/HalfGain.cpp)
     target_compile_definitions(HalfGain PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
     target_link_libraries(HalfGain PRIVATE juce::juce_audio_processors)
+    juce_add_plugin(DualOut COMPANY_NAME "Loimi" PLUGIN_MANUFACTURER_CODE Loim
+        PLUGIN_CODE Lduo IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE FORMATS VST3 PRODUCT_NAME "DualOut")
+    target_sources(DualOut PRIVATE tests/DualOut.cpp)
+    target_compile_definitions(DualOut PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+    target_link_libraries(DualOut PRIVATE juce::juce_audio_processors)
     add_test(NAME editor COMMAND Loimi --editor-test
         "${CMAKE_BINARY_DIR}/Muuntaja_artefacts/$<CONFIG>/VST3/Muuntaja.vst3"
-        "${CMAKE_BINARY_DIR}/HalfGain_artefacts/$<CONFIG>/VST3/HalfGain.vst3")
+        "${CMAKE_BINARY_DIR}/HalfGain_artefacts/$<CONFIG>/VST3/HalfGain.vst3"
+        "${CMAKE_BINARY_DIR}/DualOut_artefacts/$<CONFIG>/VST3/DualOut.vst3")
     set_tests_properties(editor PROPERTIES DEPENDS reload TIMEOUT 180)
 endif()

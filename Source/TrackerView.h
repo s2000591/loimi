@@ -247,8 +247,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(!mixer){
             mixer=std::make_unique<Mixer>(*session,dirty,active());
             mixer->transportKey=[this](const KeyPress& key){return keyPressed(key);};
-        }else if(mixer->page!=active()/4){
-            mixer->page=active()/4;mixer->refresh();
+        }else if(mixer->page!=active()/mixer->channels){
+            mixer->page=active()/mixer->channels;mixer->refresh();
         }
         mixer->setVisible(true);mixer->toFront(true);
     }
@@ -267,6 +267,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(result>=3){
             m.move((result-3)*voices,m.cursor.y);route(old);repaint();return;
         }
+        if(result==2&&session->rack(old)){info(tr("Sulje ensin soittimen lisälähdöt mikserissä."));return;}
         if(result==2&&!AlertWindow::showOkCancelBox(MessageBoxIconType::WarningIcon,"Loimi",
             tr("Poistetaanko raita ")+pad(old+1)+tr(" kuvioineen, klippeineen ja efekteineen? Tätä ei voi kumota."),"Poista","Peru"))return;
         stop();

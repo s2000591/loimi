@@ -1,6 +1,6 @@
-# Loimi 0.3.0 · Mikseri ja raidat
+# Loimi 0.9.0 · Mikseri ja raidat
 
-Avaa **Mikseri** tai paina trackerissa **Ctrl+M**. Ikkuna aukeaa valitun raidan kohdalta. Vasemman yläkulman nuolilla voi selata neljän raidan sivuja. Stereo-master pysyy oikeassa reunassa. Mikserissä toimivat F5–F8 ja Ctrl+S. Esc tai Ctrl+M sulkee mikseri-ikkunan. Mikserin voi siirtää toiseen näyttöön ja jättää auki soittimen oman ikkunan viereen.
+Avaa **Mikseri** tai paina trackerissa **Ctrl+M**. Ikkuna aukeaa valitun raidan kohdalta. Vasemman yläkulman nuolilla voi selata kanavasivuja, joiden koko riippuu ikkunan leveydestä. Stereo-master pysyy oikeassa reunassa. Mikserissä toimivat F5–F8 ja Ctrl+S. Esc tai Ctrl+M sulkee mikseri-ikkunan. Mikserin voi siirtää toiseen näyttöön ja jättää auki soittimen oman ikkunan viereen.
 
 ## Ensimmäinen miksaus
 
@@ -19,4 +19,16 @@ Signaali kulkee soittimesta raidan efektien kautta raidan voimakkuuteen ja panor
 
 Raitoja voi olla 1–32. Raidan poisto koskee kaikkia osia, soittimen asetuksia ja raidan efektejä. Poisto kysyy vahvistuksen. Sekä lisääminen että poistaminen pysäyttävät toiston ja tyhjentävät trackerin kumoamishistorian. Ctrl+Z koskee trackerimuokkauksia. Tee tarvittaessa ensin kopio Ctrl+Shift+S:llä.
 
-Loimi avaa L1- ja L2-projektit. Versio 0.3.0 kirjoittaa L3-muotoa, jota vanhemmat versiot eivät lue. Jos käytetty VST3 puuttuu, avaus voi epäonnistua. Säilytä alkuperäinen tiedosto.
+Loimi avaa L1- ja L2-projektit. Versio 0.9.0 kirjoittaa L3-muotoa, jota vanhemmat versiot eivät lue. Jos käytetty VST3 puuttuu, avaus voi epäonnistua. Säilytä alkuperäinen tiedosto.
+
+## Ryhmäbussit ja erillislähdöt
+
+Muuta ikkunan leveyttä ja korkeutta reunasta. Pienimmällä sivulla on yksi kanava ja master. Liukusäätimen leveästä kahvasta voi tarttua myös keskiviivan ulkopuolelta.
+
+1. Paina **+ Bussi**. Uusi kanava näkyy mikserissä viemättä nuottiraitaa.
+2. Valitse esimerkiksi bassorummun ja virvelin **Out > Master** -valikoista sama bussi. Kummankin koko signaali kulkee omien efektien ja liukujen jälkeen bussiin. Lisää kompressori bussiin.
+3. Bussin voi ohjata toiseen bussiin. Kiertävät reitit on estetty. Voit palauttaa kanavan suoraan masteriin. Ennen bussin poistoa irrota tulot ja poista sen efektit.
+4. Pysäytä toisto. Valitse VST3-soittimen Out-valikosta **Avaa VST3-lisälähdöt**. Ensimmäinen lähtöpari jää soittimen raidalle. Muut tulevat uusille mikserikanaville, joilla on omat efektit, taso, panorointi, mykistys, soolo ja reititys. Valitse myös soittimen omasta käyttöliittymästä, mitä kuhunkin lähtöön menee.
+5. Sulje lisälähdöt alkuperäisen raidan Out-valikosta ennen soittimen vaihtoa tai raidan poistoa. Poista lisälähtöjen efektit ensin. Sulkeminen poistaa lisäkanavien säädöt.
+
+Erillislähdöt tukevat VST3-soittimen ilmoittamia lähtöjä enintään 64 audiokanavaan asti. Monolähtö menee kummallekin puolelle. Monikanavainen väylä jaetaan peräkkäisiin pareihin. Käytä ensin projektikopiota. Reititykset tallentuvat .loimi-tiedostoon ja koskevat WAV-vientiä. Bussit ovat ryhmäkanavia, rinnakkaisia send-säätimiä ei ole tässä versiossa.

@@ -4,7 +4,7 @@
 #include "AutomationTest.h"
 #include "WaveTest.h"
 namespace loimi::tracker {
-inline void editorTest(te::Engine& engine,const File& vst,const File& effect,const File& dir,std::ostream& log){
+inline void editorTest(te::Engine& engine,const File& vst,const File& effect,const File& dual,const File& dir,std::ostream& log){
     const auto file=dir.getChildFile("test.loimi");
     {
         View view(engine);
@@ -221,6 +221,40 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     check(panel.strips.size()==2&&panel.strips.back()->index==-1,"master on last page");
     panel.body.setSize(1385,520);
     check(panel.channels==7&&panel.page==0&&panel.strips.size()==6&&panel.strips.back()->index==-1,"wide mixer with master");
+    panel.body.setSize(365,400);
+    check(panel.channels==1&&panel.strips.back()->getRight()<=panel.body.getWidth()
+          &&panel.strips.back()->getBottom()<=panel.body.getHeight(),"compact mixer fits");
+    {
+        Session routes(engine);
+        routes.create(dir.getChildFile("route-test.tracktionedit"));
+        routes.install(0,dual);
+        routes.grid.song.data[0][0]=Cell(60);routes.sync(true);
+        int bus=routes.addBus();
+        int sub=routes.addBus();
+        routes.route(bus,sub);
+        check(!routes.canRoute(sub,bus)&&!routes.canRoute(bus,bus),"bus feedback blocked");
+        routes.splitOutputs(0);
+        int aux=routes.mixCount()-1;
+        check(routes.kind(aux)=="out"&&routes.rack(aux)&&routes.rack(aux)->getOutputMapping(0)==3,"second pair");
+        routes.route(aux,bus);
+        routes.resizeTracks();
+        check(routes.kind(bus+1)=="bus"&&routes.destination(aux+1)==bus+1,"mixer after track insert");
+        auto project=dir.getChildFile("routed.loimi");
+        routes.save(project);
+        Session reload(engine);reload.restore(project);
+        check(reload.plugins[0]&&reload.destination(aux+1)==bus+1&&reload.destination(bus+1)==sub+1,"rack and bus recall");
+        auto testOut=dir.getChildFile("aux.wav");
+        reload.render(testOut);
+        auto level=rms(testOut);
+        log<<"Second stereo pair RMS "<<level<<std::endl;
+        check(level>.005f,"extra VST3 output reaches master");
+        reload.track(bus+1).setMute(true);
+        auto muted=dir.getChildFile("muted-bus.wav");
+        reload.render(muted);
+        check(rms(muted)<level*.01f,"bus mute silences extra pair");
+        reload.joinOutputs(0);
+        check(!reload.rack(0)&&reload.plugins[0]&&reload.mixCount()==7,"collapse rack");
+    }
     Session ordered(engine);
     ordered.restore(dir.getChildFile("order.loimi"));
     auto& song=ordered.grid;
