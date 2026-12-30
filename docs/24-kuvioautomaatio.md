@@ -14,6 +14,7 @@
 - **Vapaasti piirrettävät käyrät** olisivat myös kivat.
 - **Kuvion lopussa säädin palaa lähtöarvoon.**
 - **Soivat hännät ratkaistaan myöhemmin.** Paluu lähtöarvoon voi muuttaa sointia kesken pitkän nuotin tai kaiun.
+- **Kaksi käyrää samalla säätimellä ratkaistaan myöhemmin.** Kuvio- ja kappalekäyrän suhdetta ei ole päätetty. Vaihtoehdot ovat avoimissa kysymyksissä.
 
 ## Clauden tarkennukset
 
@@ -64,7 +65,7 @@ Automaatiosaraketta ei ole ennen kuin sitä tarvitaan. Käännä pluginin sääd
 
 ## Avoimet kysymykset
 
-1. **Kuvio- ja kappalekäyrä samassa säätimessä.** [Laajennusten](05-laajennukset.md) sääntö on, ettei kaksi kirjoittajaa saa kilpailla. Yksinkertaisin alku: säätimellä on joko kuvio- tai kappalekäyrä, ja Loimi tarjoaa vaihtoa. Clauden ehdotus myöhemmäksi: kappalekäyrä siirtää kuviokäyrän arvoja, jolloin pitkä nousu avaa koko pulputusta. Nykyiset kappalekäyrät ovat absoluuttisia arvoja, joten tämä olisi uusi tila eikä saa muuttaa vanhojen projektien sointia.
+1. **Kuvio- ja kappalekäyrä samassa säätimessä.** Kehittäjä 30.12.2026: ratkaistaan myöhemmin. [Laajennusten](05-laajennukset.md) sääntö on, ettei kaksi kirjoittajaa saa kilpailla. Clauden ehdotus yksinkertaisimmaksi aluksi: säätimellä on joko kuvio- tai kappalekäyrä, ja Loimi tarjoaa vaihtoa. Clauden ehdotus myöhemmäksi: kappalekäyrä siirtää kuviokäyrän arvoja, jolloin pitkä nousu avaa koko pulputusta. Nykyiset kappalekäyrät ovat absoluuttisia arvoja, joten tämä olisi uusi tila eikä saa muuttaa vanhojen projektien sointia.
 2. **Soivat hännät** kuvion vaihtuessa.
 3. **Linkitetyt osat.** Seuraako käyrä kaikkia saman kuvion sijoituksia kuten nuotit? Clauden oletus on kyllä.
 
