@@ -1228,12 +1228,13 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         auto region=m.box();
         for(int y=first;y<std::min(first+visibleRows(),m.song.length);++y){
             int py=top+(y-first)*rh;
-            auto shade=Colour(y%16==0?0xff30434a:y%4==0?0xff26363e:0xff1c292f);
+            const bool majorRow=y%16==0;
+            auto shade=Colour(majorRow?0xff335153:y%4==0?0xff26363e:0xff1c292f);
             if(y==m.cursor.y)shade=Colour(0xff3d505c);
             bool here=playingPart==m.part && y==playing;
             if(here)shade=Colour(0xff4a422f);
             rect(6,py,getWidth()-22,rh-1,shade);
-            label(6,py,left-6,rh,pad(y,3),here?amber:y%4==0?paper:muted);
+            label(6,py,left-6,rh,pad(y,3),here?amber:majorRow?mint:y%4==0?paper:muted);
             if(y==m.mark)rect(6,py,4,rh-1,mint);
             if(here)rect(12,py,4,rh-1,amber);
             for(int i=startTrack*voices;i<endTrack*voices;i++){
