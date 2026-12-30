@@ -34,4 +34,4 @@ Osien järjestäminen, lisääminen tai poistaminen ei siirrä käyrää. Kappal
 
 Pystyakseli näyttää säätimen liikeradan prosentteina. Esimerkiksi panoroinnin keskikohta on 50 %. Valitun pisteen kohdalla näkyy myös parametrin ilmoittama arvo. VST3-parametrien valikoima riippuu soittimesta. Jos tallennetun käyrän VST3-tunniste poikkeaa saman paikan nykyisestä tunnisteesta, Loimi keskeyttää avaamisen. Säilytä projektin alkuperäinen kopio.
 
-Viimeisin valitsee muokattavan säätimen. Nupin liikkeen reaaliaikainen nauhoitus, kuviokohtaiset käyrät ja pisteiden välisen kaarevuuden säätö jäävät myöhemmiksi kokeiluiksi.
+Viimeisin valitsee muokattavan säätimen. Nupin liikkeen reaaliaikainen nauhoitus, kuviokohtaiset käyrät ja pisteiden välisen kaarevuuden säätö jäävät myöhemmiksi kokeiluiksi. Kuviokäyrien ideat: [Kuvioautomaatio](24-kuvioautomaatio.md).

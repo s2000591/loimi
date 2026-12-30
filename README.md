@@ -38,6 +38,7 @@ Ensimmäisen testin mittari on, onnistuuko tämä ilman ohjeita. Ensimmäinen sk
 | [Toteutusjärjestys](docs/06-vaiheet.md) | Millä kokeella kukin vaihe hyväksytään? |
 | [Lisenssit ja jakelu](docs/07-lisenssit.md) | Mitä tarkistetaan ennen koodin tai ohjelman jakamista? |
 | [Luonnokset, projektit ja ideat](docs/23-luonnokset-ja-ideat.md) | Miten riffit ja keskeneräiset kokeilut pysyvät tallessa ja löytyvät? |
+| [Kuvioautomaatio](docs/24-kuvioautomaatio.md) | Miten säätöjen liu'ut ja käyrät kulkevat kuvion mukana? |
 
 ## Rajaus
 
