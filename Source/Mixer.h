@@ -216,7 +216,7 @@ struct Mixer final:DocumentWindow {
             closeButtonPressed();return true;
         }
         if(transportKey&&(key==KeyPress::F5Key||key==KeyPress::F6Key||key==KeyPress::F7Key
-            ||key==KeyPress::F8Key||(key.getModifiers().isCtrlDown()&&key.getKeyCode()=='S')))
+            ||key==KeyPress::F8Key||key==KeyPress::spaceKey||key==KeyPress::F11Key||(key.getModifiers().isCtrlDown()&&key.getKeyCode()=='S')))
             return transportKey(key);
         return DocumentWindow::keyPressed(key);
     }

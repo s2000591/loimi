@@ -4,7 +4,7 @@
 #include <array>
 namespace loimi::tracker {
 struct WorkspaceBar {
-    enum Item {file,save,song,loop,stop,tracker,roll,arrange,automation,audio,mixer,device,count};
+    enum Item {file,save,song,loop,stop,tracker,roll,arrange,automation,audio,mixer,device,spaceMode,write,rack,count};
     static constexpr int height=42,tracks=height+32,phrases=tracks+26,headings=phrases+22,
                          grid=headings+18,footer=32,row=21;
     static constexpr int rows(int h){return std::max(1,(h-grid-footer)/row);}
@@ -14,13 +14,14 @@ struct WorkspaceBar {
     explicit WorkspaceBar(int width){
         // Identical geometry for painting and hit testing, including gaps between groups.
         int x=78;
-        constexpr int widths[]={67,70,65,61,55,72,61,69,87,63,61,54};
-        int extra=std::clamp((width-930)/count,0,20);
+        constexpr int widths[]={51,49,42,42,42,54,39,49,59,39,48,38,100,54,68};
+        int extra=std::clamp((width-930)/int(count),0,28);
         for(int i=0;i<count;++i){
             if(i==song||i==tracker||i==mixer)x+=7;
             buttons[i]={x,widths[i]+extra};
             x+=buttons[i].w+3;
         }
+        extra=std::min(extra,20);
         x=8;
         constexpr int sizes[]={104,104,89,95,74,77,52,49,29,97,29,63};
         for(int i=0;i<12;++i){

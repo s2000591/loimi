@@ -1,4 +1,4 @@
-# Loimi 0.1.0 · Ensimmäinen tracker
+# Loimi 0.8.0 · Tracker
 
 Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Valikko luettelee Windowsin yhteisen VST3-kansion tiedostot. Mukana voi olla efektejä, sillä vasta valittu tiedosto avataan ja tarkistetaan. Vain instrumentit kelpaavat. Voit myös pudottaa luotetun .vst3-kansion suoraan raidalle. UI tai Enter avaa soittimen ikkunan. Klikkaa takaisin nuottiruutuun, kun haluat kirjoittaa.
 
@@ -10,6 +10,16 @@ Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Valik
 4. Muuta pituutta Rivit-kentän painikkeilla tai hiiren rullalla. Shift ja painike muuttavat neljä kerrallaan. Lyhennyksen piilottamat rivit säilyvät myös tiedostossa.
 5. Tallenna Ctrl+S:llä. Avaaminen onnistuu Ctrl+O:lla. Vie WAV pysäyttää toiston ja kirjoittaa patternin kahden sekunnin jälkisoinnilla Musiikki-kansion Loimi-alikansioon. Tiedostonimi näkyy alareunassa.
 
+## Toisto ja syöttö
+
+Space käynnistää oletuksena F6-kierron. Valitse yläpalkin Space-valikosta kierto alusta, kierto merkistä loppuun, toisto merkistä tai kappale alusta. Loimi muistaa valinnan. Kun merkkiä ei ole, Space käyttää alkua. F7 käyttää tällöin kursoria.
+
+Napsauta rivinumeroa tai pianorullan yläasteikkoa. Vihreä merkki jää paikalleen, vaikka siirrät muokkauskursoria. Rivinumeron oikea painike poistaa merkin. Asteikon vetäminen vierittää ja zoomaa edelleen.
+
+Edit OFF suojaa trackerin nuottisyöttöä toiston aikana. Kokeile nuotteja tietokoneen näppäimistöllä tai kytke kirjoitus päälle painikkeesta tai Ctrl+E:llä. Pysäytettynä voi kirjoittaa normaalisti. MIDI-otto aloitetaan erikseen REC-painikkeella.
+
+Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa valitun INS-numeron ja menee kursorin raidalle. Myös MIDI-otto käyttää valittua soitinta. Oman raidan soitin palauttaa raidan mukaisen syötön. Avaa-painike avaa soittimen ikkunan. Näkymä-valikosta voi valita automaattisen sovituksen tai 50–200 prosentin koon. Jos VST3 ei tue skaalausta, käytä vierityspalkkeja.
+
 ## Näppäimet
 
 | Komento | Toiminta |
@@ -17,7 +27,10 @@ Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Valik
 | F1 / F2 | Näppäinohje / näytä nuottikursori |
 | F5 / F6 / Ctrl+F6 | Alusta kerran / kierto alusta / kierto kursorista |
 | Ctrl+F7 / F7 / F8 | Merkitse rivi / soita merkistä tai kursorista / pysäytä |
-| F9–F12 | Patternin alku, neljännes, puoliväli ja kolme neljännestä |
+| F9 / F10 / Shift+F11 / F12 | Audio, neljännes, puoliväli ja kolme neljännestä |
+| F11 | Koko näyttö päälle tai pois |
+| Space | Valittu toistotapa / seis |
+| Ctrl+J / Ctrl+E | Soitinlista / trackerin muokkaus toiston aikana |
 | Ctrl+F | Vieritys toiston mukana päälle tai pois |
 | Nuolet, Tab, Shift+Tab | Kenttä kerrallaan, seuraava raita, edellinen raita |
 | Home / End, PgUp / PgDn | Ensimmäinen / viimeinen rivi, 16 riviä ylös / alas |
@@ -25,7 +38,7 @@ Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Valik
 | Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P | Ylempi koskettimisto |
 | / ja * | Oktaavi alas / ylös, myös numeronäppäimistöllä |
 | Alt+1–9 / Alt+0 | Riviaskeleen pituus / seuraava nuottisarake samalla rivillä |
-| Piste / välilyönti | Tyhjennä paikallaan / toista viimeinen syöte |
+| Piste / Alt+R | Tyhjennä paikallaan / toista viimeinen syöte |
 | 1 / § tai < | Katkaisu / nuotin vapautus |
 | VOL ja kaksi numeroa | Voimakkuus 00–64. Piste palauttaa oletuksen 48. |
 | Insert / Delete | Siirrä soluja alas / ylös aktiivisessa sarakkeessa. Shift mukana siirtää kaikissa. Delete valinnalla tyhjentää valinnan. |

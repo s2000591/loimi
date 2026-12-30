@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Bench.h"
+#include "EditorHost.h"
 #include "../tests/RenderCheck.h"
 namespace loimi {
 using namespace juce;
@@ -20,16 +21,17 @@ struct EditorWindow : DocumentWindow, private AudioProcessorListener {
     AudioPluginInstance& processor;
     EditorWindow(AudioPluginInstance& p): DocumentWindow(p.getName(),Colours::black,closeButton),processor(p) {
         setUsingNativeTitleBar(true);
-        auto* panel=processor.createEditorIfNeeded();
-        if(!panel)panel=new GenericAudioProcessorEditor(processor);
-        processor.addListener(this);
-        setContentOwned(panel,true);
+        auto* host=new EditorHost(processor);
+        setContentOwned(host,false);
+        setResizable(true,true);
+        host->zoom.onChange=[this,host]{host->apply(*this,true);};
+        host->apply(*this,false);
         centreWithSize(getWidth(),getHeight());
+        processor.addListener(this);
     }
     void closeButtonPressed() override {setVisible(false);}
     ~EditorWindow() override {
         processor.removeListener(this);
-        processor.editorBeingDeleted(dynamic_cast<AudioProcessorEditor*>(getContentComponent()));
         clearContentComponent();
     }
 };
@@ -198,7 +200,7 @@ struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
     const String getApplicationName()override{return "Loimi";}
-    const String getApplicationVersion()override{return "0.7.5";}
+    const String getApplicationVersion()override{return "0.8.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
         const bool testing=args.contains("--editor-test")||args.contains("--check")||args.contains("--reload");

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Mixer.h"
+#include "PlaybackOptions.h"
+#include "Rack.h"
 #include "WorkspaceBar.h"
 #include "MidiRecording.h"
 #include "WaveView.h"
@@ -36,10 +38,82 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     String message;
     double showUntil=0;
     std::optional<Point> blockStart;
+    PlaybackOptions playback;
+    std::unique_ptr<Rack> rack;
+    static File modeFile(){
+        return File::getSpecialLocation(File::userApplicationDataDirectory)
+            .getChildFile("Loimi").getChildFile("space-mode.txt");
+    }
+    void chooseMode(){
+        PopupMenu menu;
+        const char* names[]={"Kierrä patternia alusta (F6)","Kierrä merkistä loppuun",
+                             "Soita merkistä kerran","Soita kappale alusta (F5)"};
+        for(int i=0;i<PlaybackOptions::modes;++i)
+            menu.addItem(i+1,tr(names[i]),true,playback.mode==i);
+        if(int result=menu.showMenu(PopupMenu::Options())){
+            playback.mode=result-1;
+            auto f=modeFile();
+            f.getParentDirectory().createDirectory();
+            if(!f.replaceWithText(String(playback.mode)))info(tr("Space-asetusta ei voitu tallentaa."));
+            repaint();
+        }
+    }
+    void toggleWrite(){
+        playback.writeDuringPlay=!playback.writeDuringPlay;
+        grid().volumeDigit=-1;
+        info(playback.writeDuringPlay?tr("Trackerin muokkaus toiston aikana sallittu"):tr("Toiston aikana vain esikuuntelu"));
+    }
+    void space(){
+        if(session->transport().isPlaying()||recording||capture){stop();return;}
+        auto& m=grid();
+        auto request=playback.request(m.mark,(wave||automation)?m.song.length:m.clipRows(m.part,active()));
+        if(wave)session->setLoop();
+        start(request.row,request.repeat,request.whole,playback.mode==PlaybackOptions::markLoop);
+    }
+    void setMarker(int row){
+        grid().mark=std::clamp(row,-1,grid().song.length-1);
+        info(row<0?tr("Aloitusmerkki poistettu"):tr("Aloitus   /   ")+pad(grid().mark,3));
+        if(piano)piano->view.repaint();
+    }
+    int inputTrack(){return playback.destination(active());}
+    bool locked(){return playback.locked(session->transport().isPlaying());}
+    void refreshRack(){
+        if(!rack)return;
+        rack->input=playback.input;
+        rack->slots={-1};
+        rack->names.clear();
+        rack->names.add(tr("Oman raidan soitin"));
+        for(int i=0;i<grid().count();++i)if(session->plugins[i]){
+            rack->slots.push_back(i);
+            rack->names.add(instrumentName(i)+"   /   Raita "+pad(i+1));
+        }
+        rack->resized();rack->list.repaint();repaint();
+    }
+    void selectInput(int i){
+        if(recording||capture||i < -1||i>=grid().count()||(i>=0&&!session->plugins[i]))return;
+        release();playback.input=i;refreshRack();routeKeyboard(inputTrack());
+        info(tr("Syöttö   /   ")+instrumentName(i));
+        if(isShowing()){getTopLevelComponent()->toFront(true);grabKeyboardFocus();}
+    }
+    void showRack(){
+        if(!rack){
+            rack=std::make_unique<Rack>();
+            rack->select=[this](int i,bool openEditor){
+                run([&]{
+                    if(capture||recording)return;
+                    if(openEditor)panel(i);else selectInput(i);
+                });
+            };
+            rack->key=[this](const KeyPress& key){return keyPressed(key);};
+        }
+        refreshRack();
+        rack->setVisible(true);rack->toFront(true);
+    }
     using Bar=WorkspaceBar;
     static constexpr int top=Bar::grid,left=64,rh=Bar::row;
     explicit View(te::Engine& e):engine(e),session(std::make_unique<Session>(e)),
         folder(File::getSpecialLocation(File::userMusicDirectory).getChildFile("Loimi")){
+        playback.mode=std::clamp(modeFile().loadFileAsString().getIntValue(),0,int(PlaybackOptions::modes)-1);
         folder.createDirectory();
         session->create(folder.getNonexistentChildFile("Uusi",".loimi",false));
         setWantsKeyboardFocus(true);
@@ -149,6 +223,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon,"Loimi",tr(msg));
         };
         piano=std::make_unique<roll::PianoRoll>(*document);
+        piano->view.setStart=[this](int row){setMarker(row);};
+        piano->view.getStart=[this]{return grid().mark;};
         piano->view.onPreviewStart=[this](int pitch,int velocity,int instrument){
             release();
             int dest=instrument==-1?active():instrument;
@@ -201,12 +277,17 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(result==2)windows[old].reset();
         session->resizeTracks(result==1?-1:old);
         if(result==2){
+            playback.removed(old);
+            if(pending)for(auto& n:pending->notes){
+                if(n.instrument==old)n.instrument=-2;
+                else if(n.instrument>old)--n.instrument;
+            }
             for(int i=old;i<m.count();++i)windows[i]=std::move(windows[i+1]);
         }else m.move((m.count()-1)*voices,m.cursor.y);
-        blockStart.reset();dirty=true;
+        refreshRack();blockStart.reset();dirty=true;
         info(tr("Raitoja   ")+String(m.count())+tr("    /    Raitamuutos tyhjensi kumoamishistorian."));
         if(visible){showMixer();mixer->setBounds(bounds);}
-        routeKeyboard(active());grabKeyboardFocus();
+        routeKeyboard(inputTrack());grabKeyboardFocus();
     }
     void info(String s){if(arranger){arranger->hint=s;arranger->repaint();}if(wave){wave->hint=s;wave->repaint();}message=s;showUntil=Time::getMillisecondCounterHiRes()+4000.;repaint();}
     template<class F> void run(F action){
@@ -290,9 +371,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else if(result==4)applyTake();
         else if(result==5){pending.reset();info(tr("Otto hylätty."));}
         else if(result>=10){
-            if(auto* p=session->plugins[active()])p->midiPanic();
+            if(auto* p=session->plugins[inputTrack()])p->midiPanic();
             auto port=ports.at(result-10);
-            midiID=port->getDeviceID();routeKeyboard(active());
+            midiID=port->getDeviceID();routeKeyboard(inputTrack());
             info("MIDI   /   "+port->getName()+"    Ctrl+R   REC");
         }
         grabKeyboardFocus();
@@ -301,14 +382,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(piano)toggleRoll();
         if(automation)toggleAutomation();
         if(pending){info(tr("Lisää tai hylkää edellinen otto MIDI-valikosta."));return;}
-        if(!session->plugins[active()]){info(tr("Lisää ensin soitin raidalle (Ctrl+I)."));return;}
+        if(!session->plugins[inputTrack()]){info(tr("Lisää ensin soitin raidalle (Ctrl+I)."));return;}
         auto port=selectedPort();
         if(!port){info(tr("Kytke koskettimisto ja valitse tulo MIDI-valikosta."));return;}
         if(!engine.getDeviceManager().deviceManager.getCurrentAudioDevice()){
             info(tr("Valitse ensin äänilaite Audio-valikosta."));return;
         }
         stop();
-        if(!routeKeyboard(active())){info(tr("MIDI-tulo avautuu. Kokeile REC uudelleen."));return;}
+        if(!routeKeyboard(inputTrack())){info(tr("MIDI-tulo avautuu. Kokeile REC uudelleen."));return;}
         recording=std::make_unique<MidiRecording>(*session,active(),port,lead,click);
         if(mixer)mixer->setEnabled(false);
         info(port->getName()+"   /   "+String(grid().loopLength(active()))+tr(" riviä   /   ")+String(grid().linked(active()))+" osassa");
@@ -318,11 +399,13 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(!rec)return;
         if(mixer)mixer->setEnabled(true);
         rec->close();
+        if(inputTrack()!=active())if(auto* p=session->plugins[inputTrack()])p->midiPanic();
         playing=playingPart=-1;reveal(grid().cursor.y);
         if(cancel)info("Otto peruttu.");
         else if(rec->inbox.overflow.load())info(tr("MIDI-puskuri täyttyi. Otto hylätty."));
         else if(!rec->take.started)info("Ei uusia nuotteja.");
         else{
+            for(auto& note:rec->take.notes)note.instrument=playback.input;
             pending=std::make_unique<MidiTake>(std::move(rec->take));
             applyTake();
         }
@@ -387,17 +470,19 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(capture){endAudio();return;}
         if(wave)session->setLoop();
         if(recording){finishRecording();return;}
-        if(auto* p=session->plugins[active()])p->midiPanic();
+        if(auto* p=session->plugins[inputTrack()])p->midiPanic();
         if(piano){piano->cancel();piano->setPlayhead({});}
         release();
         session->transport().stop(false,false);
         playing=playingPart=-1;reveal(grid().cursor.y);
     }
-    void start(int at,bool loop,bool all=false){
+    void start(int at,bool loop,bool all=false,bool fromMark=false){
         release();
         auto& m=grid();
         int shift=(wave||automation)?0:m.startRow(m.part,active())-m.offset(m.part);
-        session->start(at+shift,loop,all,shift,(wave||automation)?0:m.clipRows(m.part,active()));
+        int length=(wave||automation)?m.song.length:m.clipRows(m.part,active());
+        const int offset=fromMark?std::clamp(at,0,length-1):0;
+        session->start(at+shift,loop,all,shift+offset,length-offset);
         info(loop?tr("Patternin toisto    /    F8 pysäyttää"):tr("Toisto    /    F8 pysäyttää"));
     }
     void reveal(int row){
@@ -421,7 +506,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             repaint();
         }else if(retries&&++retryFrame%5==0){
             --retries;
-            run([this]{if(routeKeyboard(active(),false))retries=0;});
+            run([this]{if(routeKeyboard(inputTrack(),false))retries=0;});
         }
         if(shownDirty!=dirty){shownDirty=dirty;repaint();}
         if(previewKey && !KeyPress::isKeyCurrentlyDown(previewKey))release();
@@ -479,8 +564,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     void route(int before){
         if(active()!=before){
             release();
+            if(playback.input>=0)return;
             if(auto* p=session->plugins[before])p->midiPanic();
-            if(session->plugins[active()]||session->plugins[before])routeKeyboard(active());
+            if(session->plugins[active()]||session->plugins[before])routeKeyboard(inputTrack());
         }
     }
     void loadSynth(int i,File f){
@@ -493,7 +579,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         session->install(i,f);dirty=true;
         if(mixer)mixer->repaint();
         grid().move(i*voices,grid().cursor.y);grid().volume=false;
-        routeKeyboard(i);
+        refreshRack();routeKeyboard(inputTrack());
         info(session->plugins[i]->getName()+tr("    /    Kirjoita Z X C V tai Q W E R. F6 soittaa."));
         if(isShowing())grabKeyboardFocus();
     }
@@ -538,7 +624,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         opt.dialogBackgroundColour=Colour(0xff20282e);
         opt.content.setOwned(new AudioDeviceSelectorComponent(engine.getDeviceManager().deviceManager,0,64,2,2,false,false,true,true));
         opt.content->setSize(520,420);opt.runModal();
-        routeKeyboard(active());grabKeyboardFocus();
+        routeKeyboard(inputTrack());grabKeyboardFocus();
     }
     void save(bool saveAs){
         release();
@@ -583,8 +669,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             for(auto& n:cell.extra)if(n.instrument>=0)n.instrument=-2;
         }
         arranger.reset();wave.reset();automation.reset();piano.reset();document.reset();mixer.reset();windows={};session=std::move(next);project=dest;
-        blockStart.reset();dirty=false;first=0;info(fresh?"Uusi patterni":dest.getFileName());
-        routeKeyboard(active());grabKeyboardFocus();
+        playback.input=-1;refreshRack();blockStart.reset();dirty=false;first=0;info(fresh?"Uusi patterni":dest.getFileName());
+        routeKeyboard(inputTrack());grabKeyboardFocus();
         for(int i=0;i<grid().count();++i)for(auto* w:session->audio(i)){
             auto file=w->getOriginalFile();
             if(!file.existsAsFile()){info("WAV puuttuu / "+file.getFullPathName());return;}
@@ -664,6 +750,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         return pad(slot+1)+"   "+(session->plugins[slot]?session->plugins[slot]->getName():tr("Tyhjä"));
     }
     void applyInstrument(int target,int slot=-1){
+        if(locked())return;
         auto& m=grid();
         auto& c=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
         if(!m.anchor&&c.note<0){info(tr("Valitse ensin nuotti."));return;}
@@ -671,6 +758,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         info(tr("Soitin vaihdettu. Ctrl+Z kumoaa."));
     }
     void instrumentMenu(){
+        if(locked())return;
         auto& m=grid();
         auto& c=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
         if(!m.anchor&&c.note<0){info(tr("Valitse ensin nuotti tai alue. Ctrl+I lataa soittimen."));return;}
@@ -698,6 +786,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(isShowing())grabKeyboardFocus();
     }
     void cycleInstrument(int d){
+        if(locked())return;
         auto& m=grid();auto& c=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
         int slot=std::max(-1,c.instrument);
         for(int i=0;i<=m.count();++i){
@@ -705,14 +794,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(slot<0||(slot!=active()&&session->plugins[slot])){applyInstrument(slot);return;}
         }
     }
-    void enter(Cell c,int code){
+    void enter(Cell c,int code,bool repeat=false){
         auto& g=grid();
-        auto& old=g.song.data[g.cursor.x][g.cursor.y%g.loopLength(active())];
-        if(c.note>=0&&old.note>=0&&c.instrument==-1)c.instrument=old.instrument;
+        if(!repeat)playback.assign(c);
         int dest=c.instrument==-1?active():c.instrument;
         if(dest>=0&&dest<g.count())preview(dest,c,code);
+        if(locked())return;
         g.put(c);changed();
-        if(dest<0||!session->plugins[dest])info(tr("Nuotti kirjoitettu. Lisää soitin raidan otsikosta tai Ctrl+I."));
+        if(dest<0||dest>=g.count()||!session->plugins[dest])info(tr("Nuotti kirjoitettu. Lisää soitin raidan otsikosta tai Ctrl+I."));
     }
     void closeArranger(){
         playing=playingPart=-1;arranger.reset();reveal(grid().cursor.y);
@@ -829,7 +918,15 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         bool ctrl=mods.isCtrlDown(),shift=mods.isShiftDown(),alt=mods.isAltDown();
         int code=k.getKeyCode();
         int ch=int(k.getTextCharacter());
-        if(help){help=false;repaint();if(code!=KeyPress::F8Key)return;}
+        if(code==KeyPress::F11Key&&!shift&&!alt&&!ctrl){
+            auto& desktop=Desktop::getInstance();
+            auto* topLevel=getTopLevelComponent();
+            if(topLevel->isOnDesktop())
+                desktop.setKioskModeComponent(desktop.getKioskModeComponent()==topLevel?nullptr:topLevel);
+            return;
+        }
+        if(help){help=false;repaint();if(code!=KeyPress::F8Key&&code!=KeyPress::spaceKey)return;}
+        if(code==KeyPress::spaceKey&&!ctrl&&!alt&&!shift){space();return;}
         if(recording){
             if(code==KeyPress::escapeKey)finishRecording(true);
             else if(code==KeyPress::F8Key||(ctrl&&code=='R'))finishRecording();
@@ -840,6 +937,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             else if(code==KeyPress::F8Key||(ctrl&&code=='R'))endAudio();
             return;
         }
+        if(ctrl&&code=='J'){showRack();return;}
+        if(ctrl&&code=='E'){toggleWrite();return;}
         if(ctrl&&code=='G'){toggleArranger();return;}
         if(code==KeyPress::F3Key&&wave){navigate(Bar::roll);return;}
         if(arranger){arrangementKey(code,ctrl,shift,alt);return;}
@@ -884,7 +983,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(k.isKeyCode(KeyPress::F5Key)){start(0,false,true);return;}
         if(k.isKeyCode(KeyPress::F6Key)){start(ctrl?y:0,true);return;}
         if(k.isKeyCode(KeyPress::F7Key)){
-            if(ctrl){g.mark=y;info("Merkki   /   "+pad(y,3));}
+            if(ctrl)setMarker(y);
             else start(g.mark>=0?g.mark:y,false);
             return;
         }
@@ -895,6 +994,12 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(k.isKeyCode(KeyPress::tabKey)){
             g.volume=false;
             g.move(((before+(shift||ctrl?g.count()-1:1))%g.count())*voices,y);finish();return;
+        }
+        if(locked()&&((ctrl&&(code=='X'||code=='V'||code=='Z'||code=='Y'||code==KeyPress::backspaceKey))
+            ||(alt&&(code=='Z'||code=='O'||code=='M'||code=='Q'||code=='A'))
+            ||code==KeyPress::insertKey||code==KeyPress::deleteKey||code=='.'||ch=='.'
+            ||code==KeyPress::numberPadDecimalPoint||code==KeyPress::numberPadDelete)){
+            info(tr("Muokkaus toiston aikana on pois. Ctrl+E ottaa sen käyttöön."));return;
         }
         if(ctrl){
             if(code==KeyPress::pageUpKey||code==KeyPress::pageDownKey){
@@ -919,6 +1024,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code=='F'){follow=!follow;repaint();return;}
         }
         if(alt){
+            if(code=='R'){if(g.last.note!=empty){enter(g.last,code,true);if(!locked())finish();}return;}
             if(code=='I'){instrumentMenu();return;}
             if(code==KeyPress::upKey||code==KeyPress::downKey){cycleInstrument(code==KeyPress::upKey?-1:1);return;}
             if(code=='N'){phrase(before,-1);return;}
@@ -967,8 +1073,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }else if(ch=='/'||code==KeyPress::numberPadDivide){adjust(2,-1);return;}
         else if(ch=='*'||code==KeyPress::numberPadMultiply){adjust(2,1);return;}
         else if(code==KeyPress::backspaceKey){g.move(x,y-1);}
-        else if(code==KeyPress::spaceKey){if(g.last.note!=empty){enter(g.last,code);finish();}return;}
-        else if(g.volume){
+        else if(g.volume&&!locked()){
             if(code>='0'&&code<='9'){g.digit(code-'0');edit();}
             else if(code>=KeyPress::numberPad0&&code<=KeyPress::numberPad9){g.digit(code-KeyPress::numberPad0);edit();}
             return;
@@ -977,7 +1082,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }else{
             int note=code<128?g.pitch(char(code)):empty;
             if(note<0||code==previewKey)return;
-            enter({note},code);
+            enter({note},code);if(locked())return;
         }
         finish();
     }
@@ -1015,7 +1120,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else{first=std::clamp(first-d*3,0,std::max(0,grid().song.length-visibleRows()));repaint();}
     }
     void mouseDrag(const MouseEvent& e)override{
-        if(arranger||wave||recording||piano||automation||help||e.getMouseDownY()<top||e.getMouseDownY()>=top+visibleRows()*rh)return;
+        if(arranger||wave||recording||piano||automation||help||e.getMouseDownX()<left||e.getMouseDownY()<top||e.getMouseDownY()>=top+visibleRows()*rh)return;
         int before=active();
         grid().move(laneAt(e.x),rowAt(e.y),true);
         run([&]{route(before);});
@@ -1057,6 +1162,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             case Bar::stop:stop();break;
             case Bar::mixer:showMixer();break;
             case Bar::device:settings();break;
+            case Bar::spaceMode:chooseMode();break;
+            case Bar::write:toggleWrite();break;
+            case Bar::rack:showRack();break;
             default:if(action>=Bar::tracker&&action<=Bar::audio)navigate(action);
         }
     }
@@ -1110,7 +1218,11 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             }
             if(currentView()!=Bar::tracker)return;
             if(e.y<Bar::tracks){controlAction(e.x,e.mods.isShiftDown());return;}
-            if(e.y>=top+visibleRows()*rh||e.x<left)return;
+            if(e.y>=top+visibleRows()*rh)return;
+            if(e.x<left){
+                if(e.y>=top)setMarker(e.mods.isPopupMenu()?-1:rowAt(e.y));
+                return;
+            }
             auto l=layout();int x=laneAt(e.x),i=x/voices,old=active();
             if(e.y<Bar::phrases){
                 grid().move(x,grid().cursor.y);route(old);repaint();
@@ -1148,7 +1260,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         Bar bar(getWidth());
         rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
         g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
-        g.setFont(13.f);label(0,22,78,17,dirty?"0.7.5 *":"0.7.5",dirty?amber:muted);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.8.0 *":"0.8.0",dirty?amber:muted);
         if(capture||recording){
             g.setFont(FontOptions(15,Font::bold));
             rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);
@@ -1166,14 +1278,20 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }else{
             const char* names[]={"Projekti","Tallenna","F5 Alku","F6 Osa","F8 Seis","Tracker","Rulla","Sovitus","Automaatio","Audio","Mikseri","Laite"};
             const char* wide[]={"Projekti","Tallenna","F5 Alusta","F6 Soita","F8 Seis","F2 Tracker","F3 Rulla","Sovitus","Automaatio","F9 Audio","Mikseri","Laite"};
-            g.setFont(FontOptions(getWidth()<1050?14.f:15.f,Font::bold));
+            const char* compact[]={"Projekti","Tallenna","F5","F6","F8","Tracker","Rulla","Sovitus","Autom.","Audio","Mix","Laite"};
+            const char* modes[]={"Space: F6","Space: silm.","Space: merk.","Space: F5"};
+            g.setFont(FontOptions(getWidth()<1120?12.f:14.f,Font::bold));
             for(int i=0;i<Bar::count;++i){
                 auto [x,w]=bar.buttons[i];
                 bool selected=i==currentView();
                 Colour bg=selected?Colour(0xff31584e):i==Bar::loop?mint:i==Bar::song?Colour(0xff23443f):Colour(0xff23333c);
                 g.setColour(bg);g.fillRoundedRectangle(float(x),5.f,float(w),32.f,4.f);
                 if(selected)rect(x+4,35,w-8,2,mint);
-                label(x,5,w,32,getWidth()>=1120?wide[i]:names[i],i==Bar::loop?ink:selected||i==Bar::song?mint:paper);
+                if(i==Bar::spaceMode)label(x,5,w,32,tr(modes[playback.mode])+tr(" ▾"),paper);
+                else if(i==Bar::write)label(x,5,w,32,playback.writeDuringPlay?"Edit ON":"Edit OFF",playback.writeDuringPlay?amber:muted);
+                else if(i==Bar::rack)label(x,5,w,32,playback.input<0?String("Soittimet"):"INS "+pad(playback.input+1),mint);
+                else label(x,5,w,32,getWidth()>=1270?wide[i]:getWidth()>=1120?names[i]:compact[i],
+                           i==Bar::loop?ink:selected||i==Bar::song?mint:paper);
             }
             auto last=bar.buttons.back();
             int right=last.x+last.w+12;
@@ -1293,7 +1411,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             const char* lines[]{
                 "Z S X D C V G B H N J M    /    Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P     Nuotit",
                 "Nuoli oikealle   VOL 00–64      /      Tab ja Shift+Tab   Vaihda raitaa",
-                ".   Tyhjennä       1   Katkaisu       < tai §   Note off       Väli   Toista merkintä",
+                ".   Tyhjennä       1   Katkaisu       < tai §   Note off       Alt+R   Toista merkintä",
                 "Alt+1–9   Askel      Alt+0   Seuraava sarake      / ja *   Oktaavi",
                 "Shift+nuolet tai hiiriveto   Valitse      Alt+B / E   Alku / loppu",
                 "Alt+L   Sarake / koko patterni     Alt+D   Tahdin osa     Alt+U   Poista valinta",
@@ -1301,10 +1419,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Ctrl+Z / Y   Kumoa / tee uudelleen       Alt+Q / A   Nosta / laske puolisävel",
                 "Insert / Delete   Siirrä soluja alas / ylös     Shift mukana   Kaikki sarakkeet",
                 "F5   Alusta      F6   Kierto      Ctrl+F6   Kursorista      F8   Stop    Ctrl+R   REC    Ctrl+G   Sovitus",
-                "F7   Merkistä tai kursorista    F9   Audio    Alt+I   Soitin    Alt+↑↓   Vaihda soitin",
+                "F7   Merkistä    F9   Audio    F11   Koko näyttö    Alt+I   Soitin    Ctrl+J   Soitinlista",
                 "Ctrl+I   VST3     Enter   Soitin     Ctrl+M   Mikseri     Ctrl+T   Raidat    F1   Ohje     Ctrl+F   Seuranta",
                 "Ctrl+N / O / S   Uusi / avaa / tallenna       Ctrl+Shift+S   Tallenna nimellä",
-                "Ctrl+A   Valitse kaikki       Esc   Poista valinta       PgUp / PgDn   16 riviä",
+                "Space   Soita / seis     Ctrl+E   Muokkaus toistossa    Ctrl+A   Kaikki    Esc   Poista valinta",
                 "Ctrl+Ins   Uusi osa     Ctrl+D   Linkitetty toisto     Ctrl+Del   Poista osa",
                 "Ctrl+PgUp/Dn   Valitse osa     Ctrl+Shift+PgUp/Dn   Siirrä osaa",
                 "Alt+vasen/oikea   Vaihda kuviota     Alt+N   Tyhjä     Ctrl+Shift+D   Oma kopio"

@@ -17,6 +17,14 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
             view.workspaceAction(target);
             check(view.currentView()==target,"shared navigation");
         }
+        m.move(0,16);key(KeyPress::F7Key,ctrl);
+        m.move(0,0);key(KeyPress::F3Key);
+        check(view.piano->view.getStart()==16,"roll reads tracker start");
+        view.piano->view.setStart(8);
+        check(m.cursor.y==0&&m.mark==8,"roll marker independent of edit position");
+        key(KeyPress::F2Key);view.setMarker(-1);
+        key('E',ctrl);check(view.playback.writeDuringPlay,"enable live entry");
+        key('E',ctrl);check(!view.playback.writeDuringPlay,"protect live entry");
         key('4',alt);
         key(KeyPress::downKey);key(KeyPress::downKey);
         for(char note:std::string_view("BQEQ"))key(note);
@@ -34,6 +42,13 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         key(KeyPress::homeKey,ctrl);
         m.move(0,18);key('1');
         view.session->install(0,vst);
+        m.move(voices,0);view.selectInput(0);
+        check(view.active()==1&&view.inputTrack()==0,"input instrument independent of lane");
+        key('Q');view.release();
+        check(m.song.data[voices][0].instrument==0,"INS from rack");
+        key('R',alt);view.release();
+        check(m.song.data[voices][4].instrument==0,"Alt+R repeats INS");
+        key('Z',ctrl);key('Z',ctrl);view.selectInput(-1);
         m.move(0,2);view.first=0;
         view.session->save(file);
         key('D',ctrl);

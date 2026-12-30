@@ -226,7 +226,11 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
         }
         last=now;changed();
     }
+    std::function<void(int)> setStart;
+    std::function<int()> getStart;
     void mouseUp(const MouseEvent& e)override{
+        if(drag==Drag::ruler&&!crossed&&!e.mouseWasDraggedSinceMouseDown()&&setStart)
+            setStart(std::clamp(int(fromTime)/trackerRow,0,std::max(0,(doc.length()-1)/trackerRow)));
         now=e.position;
         if(drag==Drag::palette&&onPaletteRelease)onPaletteRelease(e.getPosition());
         finishGesture();
@@ -621,6 +625,13 @@ private:
             g.setColour(first?colour::paper:colour::muted);
             g.drawText(String(t/(4*beat)+1)+(first?String():"."+String(t/beat%4+1)),
                 juce::Rectangle<float>(x+6,float(ruler.getY()),54,float(ruler.getHeight())),Justification::centredLeft,false);
+        }
+        const int start=getStart?getStart():-1;
+        if(start>=0&&start*trackerRow<doc.length()){
+            const float x=float(xOf(start*trackerRow)),y=float(ruler.getY());
+            g.setColour(Colour(0xff83ddbb));
+            g.fillRect(x,y,2.f,float(ruler.getHeight()));
+            Path flag;flag.addTriangle(x,y,x+12,y,x,y+10);g.fillPath(flag);
         }
     }
     void paintLane(Graphics& g)const{
