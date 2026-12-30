@@ -256,7 +256,7 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         routes.save(project);
         Session reload(engine);reload.restore(project);
         check(reload.plugins[0]&&reload.destination(aux+1)==bus+1&&reload.destination(bus+1)==sub+1,"rack and bus recall");
-        auto testOut=dir.getChildFile("aux.wav");
+        auto testOut=dir.getChildFile("second-output.wav");
         reload.render(testOut);
         auto level=rms(testOut);
         log<<"Second stereo pair RMS "<<level<<std::endl;
