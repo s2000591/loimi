@@ -203,7 +203,7 @@ struct Session {
         check(!instrument||!rack(i),"Sulje ensin soittimen lisälähdöt mikserissä");
         auto desc=picked?*picked:host.inspect(path,instrument);
         if(picked){
-            check(desc.pluginFormatName=="VST3"&&!desc.isInstrument&&path.exists(),"Efekti puuttuu. Päivitä haku.");
+            check(desc.pluginFormatName=="VST3"&&desc.isInstrument==instrument&&path.exists(),"Plugin puuttuu. Päivitä haku.");
             host.engine.getPluginManager().knownPluginList.addType(desc);
         }
 

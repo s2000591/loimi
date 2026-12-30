@@ -570,14 +570,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(session->plugins[active()]||session->plugins[before])routeKeyboard(inputTrack());
         }
     }
-    void loadSynth(int i,File f){
+    void loadSynth(int i,File f,const juce::PluginDescription* picked=nullptr){
         auto bundle=f.getParentDirectory().getParentDirectory().getParentDirectory();
         if(bundle.hasFileExtension("vst3")&&f.getParentDirectory().getParentDirectory().getFileName()=="Contents")f=bundle;
         check(f.hasFileExtension("vst3"),"Select a VST3 instrument");
         if(session->plugins[i]&&!AlertWindow::showOkCancelBox(MessageBoxIconType::WarningIcon,"Loimi",
             tr("Korvataanko ")+session->plugins[i]->getName()+tr(" kaikilla sitä käyttävillä nuoteilla? Vaihtoa ei voi kumota."),"Vaihda","Peru"))return;
         stop();windows[i].reset();
-        session->install(i,f);dirty=true;
+        session->install(i,f,true,picked);dirty=true;
         if(mixer)mixer->repaint();
         grid().move(i*voices,grid().cursor.y);grid().volume=false;
         refreshRack();routeKeyboard(inputTrack());
@@ -586,26 +586,16 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     }
     void browse(int i){
         release();
-        auto root=File("C:\\Program Files\\Common Files\\VST3");
-        auto files=root.findChildFiles(File::findFilesAndDirectories,true,"*.vst3");
-        StringArray paths;
-        for(auto f:files){
-            auto bundle=f.getParentDirectory().getParentDirectory().getParentDirectory();
-            if(bundle.hasFileExtension("vst3"))continue;
-            paths.addIfNotAlreadyThere(f.getFullPathName());
-        }
-        paths.sortNatural();
-        if(!paths.isEmpty()){
-            PopupMenu menu;
-            menu.addItem(1,tr("Selaa tiedostoja…"));
-            menu.addSeparator();
-            for(int j=0;j<paths.size();++j)
-                menu.addItem(j+2,File(paths[j]).getRelativePathFrom(root));
-            int chosen=menu.showMenu(PopupMenu::Options().withTargetScreenArea(
-                localAreaToGlobal(juce::Rectangle<int>{layout().x[i],Bar::tracks,layout().width[i]*grid().columns[i],26})));
-            if(!chosen)return;
-            if(chosen>1){loadSynth(i,File(paths[chosen-2]));return;}
-        }
+        EffectPicker picker(true);
+        DialogWindow::LaunchOptions options;
+        options.content.setNonOwned(&picker);
+        options.dialogTitle="Loimi / VST3-soittimet";
+        options.dialogBackgroundColour=Colour(0xff162329);
+        options.resizable=false;
+        const int result=options.runModal();
+        picker.stopScan();
+        if(result==1){loadSynth(i,File(picker.choice.fileOrIdentifier),&picker.choice);return;}
+        if(result!=2){grabKeyboardFocus();return;}
         FileChooser chooser(tr("Valitse luotettu VST3-soitin"),File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
         if(chooser.browseForFileToOpen())loadSynth(i,chooser.getResult());
         grabKeyboardFocus();
@@ -1261,7 +1251,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         Bar bar(getWidth());
         rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
         g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
-        g.setFont(13.f);label(0,22,78,17,dirty?"0.9.0 *":"0.9.0",dirty?amber:muted);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.10.0 *":"0.10.0",dirty?amber:muted);
         if(capture||recording){
             g.setFont(FontOptions(15,Font::bold));
             rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);

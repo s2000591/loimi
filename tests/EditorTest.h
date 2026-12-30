@@ -16,7 +16,17 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         check(result!=nullptr,"VST3 probe result");
         EffectPicker::Entry entry;
         EffectPicker::read(*result,entry);
-        check(pluginFile==effect?entry.effects.size()==1:entry.effects.empty(),"FX list excludes instruments");
+        check(entry.effects.size()==1&&entry.effects.front().isInstrument==(pluginFile==dual),"Plugin role");
+        auto desc=entry.effects.front();
+        auto key=PluginTags::key(desc);
+        PluginTags tags,loaded;
+        tags.rows[key].labels=juce::StringArray{"Omat","Rummut"};
+        tags.rows[key].star=true;
+        auto db=dir.getChildFile("test-tags.xml");
+        check(tags.write(db)&&loaded.merge(db)&&loaded.merge(db),"Tag XML");
+        desc.fileOrIdentifier="moved";desc.version="2";
+        check(loaded.rows[PluginTags::key(desc)].star&&loaded.rows[key].labels.size()==2,"Stable tag identity");
+        db.deleteFile();
     }
     const auto file=dir.getChildFile("test.loimi");
     {
