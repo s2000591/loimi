@@ -44,7 +44,7 @@ Clauden ehdotuksia 30.12.2026 kehittäjän kysymykseen "mitäs muita käytettäv
 
 Kehittäjä 30.12.2026: nämä kaksi "olisivat tosi jees".
 
-- **Kuvion versiot A/B/C.** Kuvion tilanne talteen yhdellä painalluksella, sitten vapaata kokeilua ja versioiden vertailua kierron soidessa. Ratkaistava: vaihtuuko versio heti vai kierron alussa, ja koskeeko vaihto kaikkia linkitettyjä sijoituksia.
+- **Kuvion versiot A/B/C.** Kuvion tilanne talteen yhdellä painalluksella, sitten vapaata kokeilua ja versioiden vertailua kierron soidessa. Ratkaistava: vaihtuuko versio heti vai kierron alussa, ja koskeeko vaihto kaikkia linkitettyjä sijoituksia. **Kehittäjä 30.12.2026:** ei niin yksinkertainen, päätetään myöhemmin.
 - **Muiden raitojen haamunuotit pianorullassa.** Esimerkiksi basso näkyy himmeänä melodian alla ilman näkymän vaihtoa. Haamunuotteja ei voi vahingossa valita eikä muokata. Ratkaistava: näytetäänkö kaikki raidat vai valitut, ja miten eripituiset kuviot kohdistetaan.
 
 ### Muut
@@ -53,7 +53,7 @@ Kehittäjä 30.12.2026: nämä kaksi "olisivat tosi jees".
 - **Soita rivi tai valinta.** Yksi näppäin soittaa kohdistimen rivin ja siirtyy seuraavalle, kuten Impulse Trackerin 8. Samaan sarjaan kuuluu valitun alueen kierrätys. Näppäin valitaan erikseen, koska numerorivi on osin nuottikäytössä.
 - **Tuplaa kuvio.** 64 rivistä tulee 128 ja sisältö kopioituu jälkipuoliskolle. Tarkista ensin lyhennyksen piilottamat rivit, jottei niitä korvata huomaamatta.
 - **Komentohaku.** Ctrl+K avaa haun, joka löytää komennon nimellä ja näyttää sen näppäimen.
-- **Toisto plugin-ikkunasta.** F5–F8 ohjaavat Loimia, vaikka VST-ikkuna on aktiivinen. Poikkeaa [Työskentelyn](01-tyoskentely.md) säännöstä, jonka mukaan VST-ikkuna saa näppäimet ensin, joten muutos pitää päättää erikseen.
+- **Toisto plugin-ikkunasta.** F5–F8 ohjaavat Loimia, vaikka VST-ikkuna on aktiivinen. Poikkeaa [Työskentelyn](01-tyoskentely.md) säännöstä, jonka mukaan VST-ikkuna saa näppäimet ensin, joten muutos pitää päättää erikseen. **Kehittäjä 30.12.2026:** ratkaistaan myöhemmin.
 - **Yksi plugin-ikkuna, joka seuraa valittua raitaa.** Ikkunan voi tarvittaessa kiinnittää paikalleen.
 
 ### Kumoaminen
