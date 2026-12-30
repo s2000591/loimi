@@ -197,11 +197,15 @@ struct Session {
             for(auto* w:audio(i))end=std::max(end,w->getPosition().getEnd().inSeconds());
         return end;
     }
-    void install(int i,const File& path,bool instrument=true){
+    void install(int i,const File& path,bool instrument=true,const juce::PluginDescription* picked=nullptr){
         check(i>=0||!instrument,"Master accepts effects only");
         check(!instrument||audio(i).empty(),"Valitse soittimelle raita ilman audioklippejä.");
         check(!instrument||!rack(i),"Sulje ensin soittimen lisälähdöt mikserissä");
-        auto desc=host.inspect(path,instrument);
+        auto desc=picked?*picked:host.inspect(path,instrument);
+        if(picked){
+            check(desc.pluginFormatName=="VST3"&&!desc.isInstrument&&path.exists(),"Efekti puuttuu. Päivitä haku.");
+            host.engine.getPluginManager().knownPluginList.addType(desc);
+        }
 
         auto p=edit().getPluginCache().createNewPlugin(te::ExternalPlugin::xmlTypeName,desc);
         auto* next=dynamic_cast<te::ExternalPlugin*>(p.get());

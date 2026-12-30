@@ -15,11 +15,11 @@ Signaali kulkee soittimesta raidan efektien kautta raidan voimakkuuteen ja panor
 
 ## Raitojen hallinta
 
-**Raidat** tai **Ctrl+T** avaa raitaluettelon. Uusi projekti alkaa neljällä raidalla. Lisää raita luo loppuun uuden tyhjän raidan. Voit valita raidan nimestä tai siirtyä Tabilla ja Shift+Tabilla. Tracker näyttää niin monta raitaa kuin ikkunaan mahtuu luettavasti. Kullakin raidalla on kaksi nuottisaraketta ja oma kuviopankki.
+**Raidat** tai **Ctrl+T** avaa raitaluettelon. Uusi projekti alkaa neljällä raidalla. Lisää raita luo loppuun uuden tyhjän raidan. Voit valita raidan nimestä tai siirtyä Tabilla ja Shift+Tabilla. Tracker näyttää niin monta raitaa kuin ikkunaan mahtuu luettavasti. Kullakin raidalla on 1–4 näkyvää nuottisaraketta ja oma kuviopankki.
 
 Raitoja voi olla 1–32. Raidan poisto koskee kaikkia osia, soittimen asetuksia ja raidan efektejä. Poisto kysyy vahvistuksen. Sekä lisääminen että poistaminen pysäyttävät toiston ja tyhjentävät trackerin kumoamishistorian. Ctrl+Z koskee trackerimuokkauksia. Tee tarvittaessa ensin kopio Ctrl+Shift+S:llä.
 
-Loimi avaa L1- ja L2-projektit. Versio 0.9.0 kirjoittaa L3-muotoa, jota vanhemmat versiot eivät lue. Jos käytetty VST3 puuttuu, avaus voi epäonnistua. Säilytä alkuperäinen tiedosto.
+Loimi lukee ruudukon muodot L1–L6 ja tallentaa sen L6-muodossa. Mikserin lisäkanavat tallennetaan erikseen samaan projektitiedostoon. Jos käytät niitä, tarvitset avaamiseen vähintään version 0.9.0. Jos käytetty VST3 puuttuu, avaus voi epäonnistua. Säilytä alkuperäinen tiedosto.
 
 ## Ryhmäbussit ja erillislähdöt
 
@@ -32,3 +32,9 @@ Muuta ikkunan leveyttä ja korkeutta reunasta. Pienimmällä sivulla on yksi kan
 5. Sulje lisälähdöt alkuperäisen raidan Out-valikosta ennen soittimen vaihtoa tai raidan poistoa. Poista lisälähtöjen efektit ensin. Sulkeminen poistaa lisäkanavien säädöt.
 
 Erillislähdöt tukevat VST3-soittimen ilmoittamia lähtöjä enintään 64 audiokanavaan asti. Monolähtö menee kummallekin puolelle. Monikanavainen väylä jaetaan peräkkäisiin pareihin. Käytä ensin projektikopiota. Reititykset tallentuvat .loimi-tiedostoon ja koskevat WAV-vientiä. Bussit ovat ryhmäkanavia, rinnakkaisia send-säätimiä ei ole tässä versiossa.
+
+## Efektihaku
+
+**+ VST3 FX** etsii efektit VST3:n oletuskansioista ja käyttäjän omasta paikallisesta VST3-kansiosta. Lisää muita luotettuja hakemistoja **+ Kansio** -painikkeella. Ensimmäisellä kerralla luettelo täydentyy moduuli kerrallaan. Hae nimellä tai valmistajalla ja valitse kaksoisnapsautuksella. Myös **Tiedosto...** ja raahaus toimivat edelleen.
+
+Loimi tutkii moduulit erillisessä prosessissa, joka saa enintään 20 sekuntia aikaa moduulia kohti. Prosessi käyttää samoja käyttäjäoikeuksia kuin Loimi. Käytä vain luotettuja lisäosia. Soittimet suodatetaan tuloksista. Asetukset ja tunnistetut moduulit tallentuvat tiedostoon `%APPDATA%\Loimi\effects-v1.xml`. Kesken jäänyt haku jatkuu, kun avaat luettelon seuraavan kerran. **Hae uudelleen** tarkistaa myös aiemmin tunnistetut moduulit.

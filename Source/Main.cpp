@@ -203,6 +203,11 @@ struct App final: JUCEApplication {
     const String getApplicationVersion()override{return "0.9.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
+        if(args.size()==3&&args[0]=="--loimi-scan-vst3"){
+            try{if(!tracker::probeEffect(args[1],args[2]))setApplicationReturnValue(1);}
+            catch(...){setApplicationReturnValue(1);}
+            quit();return;
+        }
         const bool testing=args.contains("--editor-test")||args.contains("--check")||args.contains("--reload");
         engine=std::make_unique<te::Engine>(testing?"LoimiCheck":"Loimi",std::make_unique<RenderUI>(),nullptr);
         if(!testing){win=std::make_unique<Window>(*engine,args.contains("--bench"));return;}

@@ -5,6 +5,19 @@
 #include "WaveTest.h"
 namespace loimi::tracker {
 inline void editorTest(te::Engine& engine,const File& vst,const File& effect,const File& dual,const File& dir,std::ostream& log){
+    for(auto pluginFile:{effect,dual}){
+        auto id=juce::Uuid().toString();
+        juce::ChildProcess scanner;
+        juce::StringArray args{File::getSpecialLocation(File::currentExecutableFile).getFullPathName(),
+                                "--loimi-scan-vst3",pluginFile.getFullPathName(),id};
+        check(scanner.start(args,0)&&scanner.waitForProcessToFinish(20000),"VST3 probe process");
+        auto result=juce::XmlDocument::parse(probeResult(id));
+        probeResult(id).deleteFile();
+        check(result!=nullptr,"VST3 probe result");
+        EffectPicker::Entry entry;
+        EffectPicker::read(*result,entry);
+        check(pluginFile==effect?entry.effects.size()==1:entry.effects.empty(),"FX list excludes instruments");
+    }
     const auto file=dir.getChildFile("test.loimi");
     {
         View view(engine);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Session.h"
+#include "EffectPicker.h"
 #include <map>
 
 namespace loimi::tracker {
@@ -59,6 +60,19 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         };
         button(add,10,52,146);button(chain,10,86,146);refresh();
         add.onClick=[this]{
+            EffectPicker picker;
+            DialogWindow::LaunchOptions options;
+            options.content.setNonOwned(&picker);
+            options.dialogTitle="Loimi / VST3 FX";
+            options.dialogBackgroundColour=Colour(0xff162329);
+            options.resizable=false;
+            const int result=options.runModal();
+            picker.stopScan();
+            if(result==1){
+                attempt([&]{s.install(index,File(picker.choice.fileOrIdentifier),false,&picker.choice);dirty=true;});
+                return;
+            }
+            if(result!=2)return;
             FileChooser chooser(String::fromUTF8("Lisää VST3-efekti"),File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
             if(chooser.browseForFileToOpen())insert(chooser.getResult());
         };
