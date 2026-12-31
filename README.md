@@ -2,19 +2,9 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista kuvioista.
 
-**0.12.1 · Windows x64** — [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
+**0.12.1 · Windows x64** — [Muutosloki](CHANGELOG.md) · [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
 
 **0.12.1** tuo [mikseriin](docs/13-mikseri.md) kanavakohtaiset EQ- ja Comp-pikapaikat.
-
-**0.12.0** päivittää trackerin F1-ohjeen. Vaihda osaa miinuksella ja plussalla. Shift+F10 soolottaa raidan. Alt+Q/A transponoi valitun blokin myös toiston aikana. Mikserissä E tai 1–9 avaa efektin hiiren alla olevalta kanavalta. [Sovituksessa](docs/19-sovitus.md) F1 avaa pikaohjeen. Tallenna sovituksessa transponoitu projekti uudella nimellä, sillä vanhemmat versiot eivät lue L7-muotoa.
-
-**0.9.0** lisää [mikseriin](docs/13-mikseri.md) säätyvän koon, leveämmät liukusäätimet, VST3-efektihaun, ryhmäbussit ja VST3-soittimien erillislähdöt. Tallenna bussiprojekti uudella nimellä. Vanha versio ei avaa lisäkanavia.
-
-**0.8.1** tuo pianorullaan [V-tilan](docs/15-pianorulla.md). Säädä yksittäistä nuottia tai valintaa suoraan nuottien päältä vetämällä ja hiiren rullalla.
-
-**0.8.0** lisää koko näytön tilan (F11), Space-valikon, trackerin ja pianorullan yhteisen aloitusmerkin, soitinlistan (Ctrl+J), muokkauksen kytkimen (Ctrl+E) ja VST3-ikkunoiden sovituksen. [Kokeiluohje](docs/09-tracker.md)
-
-**0.7.5** tuo yhteisen toimintopalkin, tiiviimmän trackerin ja leveän mikserin. Avaa, uusi projekti, tallennus eri nimellä ja WAV-vienti löytyvät Projekti-valikosta. Osan numerosta pääsee osavalikkoon. Sovituksessa Ryhmä-valikon monivalinta ja kuvion oikea painike mahdollistavat hiirityöskentelyn. [Kokeilumuistio](Koemuistio.txt)
 
 Ctrl+G avaa vaakasuuntaisen sovituksen. F9 avaa audioraidan. Voit pudottaa WAV-tiedoston tyhjälle raidalle tai äänittää äänikortilta. Trackerissa REC tai Ctrl+R tallentaa MIDI-soiton valitun raidan kuvioon. MIDI-valikosta valitset tulon, metronomin ja harjoituskierroksen. F2 avaa trackerin, F3 pianorullan ja F4 automaation. Voit piirtää VST3-soittimien, efektien ja mikserin säätöjä kappaleen aikajanalle. Ctrl+M avaa mikserin ja Ctrl+T raitavalikon. Käytössä on 1–32 raitaa, 1–4 näkyvää nuottisaraketta raidalla, omat efektiketjut ja stereo-master. Voit avata aiempia Loimi-projekteja. Tallenna ensimmäinen kokeilu eri nimellä. Uusi L6-muoto edellyttää versiota 0.7.3 tai uudempaa. Käyrät tallentuvat projektin mukana.
 

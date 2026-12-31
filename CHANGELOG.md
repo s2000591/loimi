@@ -1,0 +1,45 @@
+# Loimen muutosloki
+
+Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutokset käyttöohjeista ja README-tiedostosta.
+
+## Seuraava versio
+
+<!-- Lisää tulevat käyttäjälle näkyvät muutokset tähän. -->
+
+## 0.12.1
+
+- [Mikserin](docs/13-mikseri.md) kanavilla, busseilla ja masterilla on omat EQ- ja Comp-pikapaikat. Valitse efekti nuolesta ja avaa editori nimestä.
+- Pikavalikko hyödyntää kirjaston tageja ja suosikkeja. Efektit voi ohittaa ja niiden järjestystä vaihtaa. Paikat tallentuvat projektin mukana.
+
+## 0.12.0
+
+- [Trackerissa](docs/09-tracker.md) muokkaus on oletuksena päällä ja toiston seuranta pois. Yläpalkin Ctrl+E ja Ctrl+F ohjaavat niitä erikseen. Rivien tausta on aiempaa tummempi.
+- Blokki säilyy kursoria siirrettäessä. Alt+Q/A transponoi sitä myös toiston aikana. Shift mukana siirto on oktaavi. Esc tai Alt+U poistaa valinnan.
+- Vaihda osaa miinuksella ja plussalla. Numeronäppäimistön miinus vaihtaa nyt osaa. Nuotin vapautus onnistuu edelleen näppäimillä `<` ja `§`.
+- Shift+F10 tai raidan S-painike vaihtaa soolotilaa. Mikserissä E tai 1–9 avaa efektin hiiren alla olevalta kanavalta.
+- [Sovituksessa](docs/19-sovitus.md) voi transponoida valitut MIDI-kuviot tai koko osan muuttamatta linkitettyjä toistoja. F1 avaa näkymäkohtaisen ohjeen trackerissa ja sovituksessa.
+- **Yhteensopivuus.** Sovituksen transponointi tallentuu L7-muodossa. Vanhemmat versiot eivät avaa sitä. Säilytä alkuperäinen projekti tallentamalla eri nimellä.
+
+## 0.11.0
+
+- [Kumoa ja tee uudelleen](docs/22-kumoa.md) toimivat näkymäkohtaisesti. Tracker ja sovitus jakavat kuviohistorian. Mikserillä ja WAV-näkymällä on omat historiansa.
+
+## 0.10.0
+
+- [Pluginikirjasto](docs/21-pluginikirjasto.md) kokoaa VST3-soittimet ja efektit samaan hakuun. Voit merkitä suosikkeja ja lisätä omia tageja.
+
+## 0.9.0
+
+Loimi lisää [mikseriin](docs/13-mikseri.md) säätyvän koon, leveämmät liukusäätimet, VST3-efektihaun, ryhmäbussit ja VST3-soittimien erillislähdöt. Tallenna bussiprojekti uudella nimellä. Vanha versio ei avaa lisäkanavia.
+
+## 0.8.1
+
+Loimi tuo pianorullaan [V-tilan](docs/15-pianorulla.md). Säädä yksittäistä nuottia tai valintaa suoraan nuottien päältä vetämällä ja hiiren rullalla.
+
+## 0.8.0
+
+Loimi lisää koko näytön tilan (F11), Space-valikon, trackerin ja pianorullan yhteisen aloitusmerkin, soitinlistan (Ctrl+J), muokkauksen kytkimen (Ctrl+E) ja VST3-ikkunoiden sovituksen. [Kokeiluohje](docs/09-tracker.md)
+
+## 0.7.5
+
+Loimi tuo yhteisen toimintopalkin, tiiviimmän trackerin ja leveän mikserin. Avaa, uusi projekti, tallennus eri nimellä ja WAV-vienti löytyvät Projekti-valikosta. Osan numerosta pääsee osavalikkoon. Sovituksessa Ryhmä-valikon monivalinta ja kuvion oikea painike mahdollistavat hiirityöskentelyn. [Kokeilumuistio](Koemuistio.txt)
