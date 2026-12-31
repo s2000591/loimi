@@ -1,9 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../Source/Arrangement.h"
 #include <iostream>
+#include "../Source/TimelineEdit.h"
+#include "../Source/PhraseInfo.h"
 using namespace loimi::tracker;
 #define REQUIRE(x) do {if(!(x)){std::cerr<<"Failed line "<<__LINE__<<" "<<#x<<'\n';return 1;}}while(false)
 int main(){
+    {
+        Grid a;
+        a.labels[0]={"Basso #1",3,false};a.order[0].label={"Väliosa",2,false};
+        a.move(0,0);a.put({60});a.commit();a.cycle(0,16);
+        auto p=std::make_shared<Phrase>(a.source(0));
+        p->name="Yö \"C\"";p->star=true;p->data[0][0].extra={{64},{67},{71}};
+        a.bank[0][0]=p;a.readPart();
+        REQUIRE(PhraseInfo(*p,16).chords=="Cmaj7");
+        REQUIRE(PhraseInfo(*p,16).count==4);
+        for(int i=0;i<80;i++)a.bank[0].push_back(p);
+        a.applyPlan(a.plan(0,0,1));REQUIRE(a.id(0)==81&&a.timeline(0).size()==32);
+        a.placement({1,0}).muted=true;REQUIRE(a.timeline(0).size()==16);
+        auto data=storeGrid(a);REQUIRE(data.starts_with("L8 "));
+        auto b=readGrid(data);REQUIRE(b.labels[0]==a.labels[0]&&storeGrid(b)==data);
+        REQUIRE(b.source(0).star&&b.source(0).name==p->name);
+        b.applyPlan(b.plan(0,1,1));REQUIRE(b.order.size()==4&&b.part==2&&b.linked(0)==1);
+        b.applyPlan(b.plan(2,3,3));REQUIRE(b.part==1&&b.order[2].places[0].muted);
+        b.undo();REQUIRE(b.part==2);
+        b.undo();REQUIRE(b.order.size()==2);
+        Envelope e{{{0,0},{16*rowTicks,1},{64*rowTicks,0},{80*rowTicks,.6f}}};
+        auto out=SpanMap(b,b.plan(0,0,1)).map(e);
+        REQUIRE(out.at(80*rowTicks)==1&&out.at(144*rowTicks)==.6f);
+        auto moved=SpanMap(b,b.plan(1,1,3)).map(e);
+        REQUIRE(moved.at(16*rowTicks)==.6f&&moved.at(80*rowTicks)==1);
+        p->data[0][0].instrument=2;
+        REQUIRE(forTarget(*p,true)->data[0][0].instrument==-1&&p->data[0][0].instrument==2);
+    }
+
     Grid copy;
     copy.put({61});copy.cycle(0,16);copy.placement({0,0}).semitones=3;
     REQUIRE(copy.insertPart(false,true));

@@ -314,10 +314,10 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
     }
     void paint(Graphics& g)override{
         g.fillAll(Colour(index<0?0xff2b3337:0xff202e36));
-        g.setColour(accent);g.fillRect(0,0,getWidth(),3);
+        g.setColour(index>=0&&index<s.grid.count()?trackColour(s.grid.labels[index],accent):accent);g.fillRect(0,0,getWidth(),3);
         g.setFont(FontOptions(16,Font::bold));
         const bool extra=index>=s.grid.count();
-        g.drawText(index<0?String("MASTER"):extra?s.track(index).getName():String("RAITA ")+String(index+1),10,6,146,22,Justification::centredLeft);
+        g.drawText(index<0?String("MASTER"):extra?s.track(index).getName():!s.grid.labels[index].name.empty()?String::fromUTF8(s.grid.labels[index].name.c_str()):String("RAITA ")+String(index+1),10,6,146,22,Justification::centredLeft);
         g.setFont(14.f);g.setColour(Colour(0xffdde6e3));
         g.drawText(index<0?String("Stereo"):extra?(s.kind(index)=="bus"?String("BUS"):String("VST3 OUT")):s.plugins[index]?s.plugins[index]->getName():!s.audio(index).empty()?String("WAV"):String::fromUTF8("—"),10,26,146,21,Justification::centredLeft);
         if(index<0)g.drawText("STEREO OUT",0,getHeight()-40,getWidth(),30,Justification::centred);

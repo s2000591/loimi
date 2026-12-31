@@ -5,6 +5,10 @@
 #include "AudioClips.h"
 #include <sstream>
 namespace loimi::tracker {
+inline juce::Colour trackColour(const LabelData& l,juce::Colour fallback){
+    constexpr juce::uint32 colours[]={0,0xff3d806c,0xff406fa2,0xff805f9e,0xffa26b41,0xffa4495b,0xff387c86,0xff72723a};
+    return l.colour>0&&l.colour<8?juce::Colour(colours[l.colour]):fallback;
+}
 struct Session {
     Bench host;
     Grid grid;

@@ -28,6 +28,20 @@ inline void automationTest(te::Engine& engine,const File& dir,std::ostream& log)
         check(readEnvelope(*p,83).points[2].tick==2200,"automation tempo remap");
         view.grid().song.bpm=120;view.changed();
         view.session->save(project);
+        auto& session=*view.session;
+        auto& g=session.grid;
+        auto file=dir.getChildFile("precision.wav");
+        addWave(session.track(1),file,7.75,0,.5);
+        view.arrange(1);
+        auto copies=session.audio(1);
+        check(g.part==1&&copies.size()==2,"split overlapping WAV around inserted part");
+        check(std::abs(copies[1]->getPosition().getStart().inSeconds()-15.75)<.0001&&
+              std::abs(copies[0]->getPosition().time.getLength().inSeconds()-.25)<.0001,"wave source offsets");
+        check(std::abs(readEnvelope(*p,120).at(64*rowTicks+2200)-1)<.001,"copy automation");
+        g.undo();session.sync();
+        check(session.audio(1).size()==1&&readEnvelope(*p,120).points.size()==6,"combined undo");
+        g.undo(true);session.sync();
+        check(session.audio(1).size()==2&&g.order.size()==2,"combined redo");
     }
     Session s(engine);s.restore(project);
     auto p=s.plugins[0]->getAutomatableParameterByID("0");

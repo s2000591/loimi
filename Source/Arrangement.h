@@ -2,6 +2,7 @@
 #pragma once
 #include "Tracker.h"
 #include <sstream>
+#include <iomanip>
 #include <stdexcept>
 namespace loimi::tracker {
 inline std::string storeGrid(Grid& g){
@@ -9,19 +10,35 @@ inline std::string storeGrid(Grid& g){
     std::ostringstream s;
     bool pitched=false;
     for(const auto& part:g.order)for(auto a:part.places)if(a.semitones)pitched=true;
-    s<<(pitched?"L7 ":"L6 ")<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    bool rich=false;
+    for(auto& l:g.labels)rich|=l!=LabelData{};
+    for(auto& part:g.order){
+        rich|=part.label!=LabelData{};
+        for(auto& a:part.places)rich|=a.muted;
+    }
+    for(auto& row:g.bank){
+        rich|=row.size()>maxParts;
+        for(auto& p:row)rich|=p->star||!p->name.empty();
+    }
+    pitched|=rich;
+    auto label=[&](const LabelData& l){s<<' '<<std::quoted(l.name)<<' '<<l.colour<<' '<<l.drums;};
+    s<<(rich?"L8 ":pitched?"L7 ":"L6 ")<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
     for(int n:g.columns)s<<' '<<n;
+    if(rich)for(auto& l:g.labels)label(l);
     for(const auto& section:g.order){
+        if(rich)label(section.label);
         s<<' '<<section.length;
         for(int id:section.ids)s<<' '<<id;
         for(auto a:section.places){
             s<<' '<<a.start<<' '<<a.group<<' '<<a.length;
             if(pitched)s<<' '<<a.semitones;
+            if(rich)s<<' '<<a.muted;
         }
     }
     for(const auto& row:g.bank){
         s<<' '<<row.size();
         for(const auto& ptr:row){
+            if(rich)s<<' '<<std::quoted(ptr->name)<<' '<<ptr->star;
             s<<' '<<ptr->loop;
             for(const auto& lane:ptr->data)
                 for(const auto& c:lane){
@@ -44,7 +61,9 @@ inline Grid readGrid(const std::string& data){
         return n;
     };
     std::string version;input>>version;
-    const bool pitched=version=="L7",freeClips=pitched||version=="L6",wide=freeClips||version=="L5",precise=wide||version=="L4";
+    auto name=[&](){std::string n;if(!(input>>std::quoted(n))||n.size()>1024)throw std::runtime_error("Invalid name");return n;};
+    auto label=[&](LabelData& l){l.name=name();l.colour=value(0,7);l.drums=value(0,1)!=0;};
+    const bool rich=version=="L8",pitched=rich||version=="L7",freeClips=pitched||version=="L6",wide=freeClips||version=="L5",precise=wide||version=="L4";
     auto cell=[&]{
         Cell c{value(cut,precise?127:119),value(0,64)};
         if(precise&&c.note>=0){
@@ -62,7 +81,7 @@ inline Grid readGrid(const std::string& data){
     if(version=="L1")g.song.length=value(1,capacity);
     else if(precise||version=="L3"){
         int n=value(1,maxTracks);
-        g.bank.resize(n);g.columns.resize(n,1);
+        g.labels.resize(n);g.bank.resize(n);g.columns.resize(n,1);
         g.song.data.resize(g.width());
     }
     else if(version!="L2")throw std::runtime_error("Unknown Loimi version");
@@ -74,22 +93,26 @@ inline Grid readGrid(const std::string& data){
         g.part=value(0,maxParts-1);
         g.order.resize(value(g.part+1,maxParts));
         if(wide)for(auto& n:g.columns)n=value(1,voices);
+        if(rich)for(auto& l:g.labels)label(l);
         for(auto& section:g.order){
+            if(rich)label(section.label);
             section.ids.resize(g.count());section.places.resize(g.count());
             section.length=value(1,capacity);
-            for(auto& id:section.ids)id=value(0,maxParts-1);
+            for(auto& id:section.ids)id=value(0,rich?2147483646:maxParts-1);
             if(freeClips)for(auto& a:section.places){
                 a.start=value(-1,maxRow);a.group=value(0,maxParts*maxTracks);a.length=value(0,capacity);
                 if(pitched)a.semitones=value(-48,48);
+                if(rich)a.muted=value(0,1)!=0;
             }
         }
         for(int t=0;t<g.count();t++){
             auto& row=g.bank[t];
-            row.resize(value(1,maxParts));
-            for(auto& ptr:row){
-                Phrase p;p.loop=value(0,capacity);
+            int size=value(1,rich?2147483646:maxParts);
+            row.clear();
+            for(int i=0;i<size;++i){
+                Phrase p;if(rich){p.name=name();p.star=value(0,1)!=0;}p.loop=value(0,capacity);
                 for(int v=0;v<(wide?voices:2);++v)for(auto& c:p.data[v])c=cell();
-                ptr=std::make_shared<const Phrase>(std::move(p));
+                row.push_back(std::make_shared<const Phrase>(std::move(p)));
             }
             for(const auto& section:g.order)
                 if(section.ids[t]>=int(row.size()))throw std::runtime_error("Missing track pattern");

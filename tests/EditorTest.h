@@ -117,6 +117,19 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         m.move(voices,6);m.put({60});m.move(voices,6);
         view.applyInstrument(0);
         check(m.song.data[voices][6].instrument==0,"screenshot instrument override");
+        {
+            m.commit();const auto history=m.past.size();
+            auto before=storeGrid(m);
+            PhraseBrowser browser(*view.session,0);
+            check(browser.getNumRows()>0,"phrase list");
+            browser.place(browser.matches.front(),1);
+            check(m.id(1)>0&&m.past.size()==history,"preview leaves history alone");
+            browser.resetGrid();
+            check(storeGrid(m)==before,"preview rollback");
+            auto snapshot=browser.createComponentSnapshot(browser.getLocalBounds());
+            juce::FileOutputStream stream(dir.getChildFile("Kuviovarasto.png"));
+            check(stream.openedOk()&&PNGImageFormat().writeImageToStream(snapshot,stream),"phrase snapshot");
+        }
         auto image=view.createComponentSnapshot(view.getLocalBounds());
         key('Z',ctrl);key('Z',ctrl);key(KeyPress::homeKey,ctrl);
         check(storeGrid(m)==beforeImage,"screenshot leaves arrangement intact");

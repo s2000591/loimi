@@ -2,6 +2,8 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <functional>
+#include <string>
 #include <memory>
 #include <deque>
 #include <optional>
@@ -68,7 +70,15 @@ struct Pattern {
             });
     }
 };
+struct LabelData {
+    std::string name;
+    int colour=0;
+    bool drums=false;
+    bool operator==(const LabelData&)const=default;
+};
 struct Phrase {
+    std::string name;
+    bool star=false;
     int loop=0; // 0 follows the section length
     std::array<Lane,voices> data{};
     bool operator==(const Phrase&)const=default;
@@ -76,9 +86,11 @@ struct Phrase {
 constexpr int maxParts=64;
 struct Placement {
     int start=-1,group=0,length=0,semitones=0; // -1 follows the order position, otherwise absolute rows
+    bool muted=false;
 };
 constexpr int maxRow=capacity*maxParts-1;
 struct Part {
+    LabelData label;
     int length=64;
     std::vector<Placement> places=std::vector<Placement>(tracks);
     std::vector<int> ids=std::vector<int>(tracks);
@@ -90,6 +102,8 @@ struct Event {
     bool operator==(const Event&)const=default;
 };
 struct State {
+    std::function<void(bool)> mediaEdge;
+    std::vector<LabelData> labels=std::vector<LabelData>(tracks);
     Pattern song; // Working copy of the active section
     Point cursor;
     int part=0;
@@ -132,7 +146,7 @@ struct State {
             auto& ptr=bank[t][id(t)];
             auto start=song.data.begin()+voices*t;
             if(std::equal(ptr->data.begin(),ptr->data.end(),start))continue;
-            auto next=std::make_shared<Phrase>();next->loop=ptr->loop;
+            auto next=std::make_shared<Phrase>();next->loop=ptr->loop;next->name=ptr->name;next->star=ptr->star;
             std::copy_n(start,voices,next->data.begin());
             ptr=next;
             columns[t]=std::max(columns[t],needed(t));
@@ -185,6 +199,7 @@ struct State {
         bool reorder=false;
         for(int k=0;k<int(order.size());++k)for(int t=0;t<count();++t){
             auto& section=order[k];int offsetRows=startRow(k,t);
+            if(section.places[t].muted)continue;
             reorder|=section.places[t].start>=0;
             const auto& phrase=*bank[t][section.ids[t]];
             int size=phrase.loop?phrase.loop:section.length;
@@ -292,11 +307,11 @@ struct Grid : State {
         if(remove>=0 && (count()==1||remove>=count()))return;
         commit();
         if(remove<0){
-            columns.push_back(1);
+            labels.emplace_back();columns.push_back(1);
             bank.push_back({std::make_shared<const Phrase>()});
             for(auto& section:order){section.ids.push_back(0);section.places.push_back({});}
         }else{
-            columns.erase(columns.begin()+remove);
+            labels.erase(labels.begin()+remove);columns.erase(columns.begin()+remove);
             bank.erase(bank.begin()+remove);
             for(auto& section:order){
                 section.ids.erase(section.ids.begin()+remove);
@@ -333,7 +348,7 @@ struct Grid : State {
     }
     bool insertPart(bool blank,bool independent=false){
         if(order.size()>=maxParts)return false;
-        if(blank||independent)for(auto& b:bank)if(b.size()>=maxParts)return false;
+
         commit();remember();
         Part next=order[part];
         next.places.assign(count(),{});
@@ -353,6 +368,56 @@ struct Grid : State {
         order.insert(order.begin()+part+1,next);
         ++part;cursor.y=0;resetSelection();
         return true;
+    }
+    // Source part per output span. -1 inserts silence.
+    struct Plan {
+        std::vector<int> source;
+        int target=0,amount=1,action=0;
+        bool duplicate(int n)const{return (action==1||action==5)&&n>=target&&n<target+amount;}
+    };
+    Plan plan(int a,int b,int action)const{
+        Plan p;
+        int n=int(order.size());
+        if(a<0||b<a||b>=n)return p;
+        for(int i=0;i<n;++i)p.source.push_back(i);
+        p.amount=b-a+1;p.target=a;p.action=action;
+        auto& v=p.source;
+        if(action==1||action==5||action==0){
+            p.target=b+1;
+            if(action==0)p.amount=1;
+            if(n+p.amount>maxParts)return {};
+            for(int i=0;i<p.amount;++i)v.insert(v.begin()+p.target+i,action==0?-1:a+i);
+        }else if(action==2){
+            v.erase(v.begin()+a,v.begin()+b+1);
+            p.target=std::min(a,int(v.size())-1);p.amount=1;
+        }else if(action==3&&a>0){
+            std::rotate(v.begin()+a-1,v.begin()+a,v.begin()+b+1);--p.target;
+        }else if(action==4&&b+1<n){
+            std::rotate(v.begin()+a,v.begin()+b+1,v.begin()+b+2);++p.target;
+        }else return {};
+        return p;
+    }
+    void applyPlan(const Plan& p){
+        if(p.source.empty())return;
+        commit();remember();
+        std::vector<Part> result;
+        int at=0;
+        for(int i=0;i<int(p.source.size());++i){
+            int src=p.source[i];
+            auto next=order[src<0?part:src];
+            if(src<0){next.label={};next.places.assign(count(),{});}
+            for(int t=0;t<count();++t){
+                auto& place=next.places[t];
+                if(place.start>=0)place.start=std::clamp(place.start+at-offset(src),0,maxRow);
+                if(p.duplicate(i))place.group=0;
+                if(src<0||(p.duplicate(i)&&p.action==1)){
+                    auto data=src<0?std::make_shared<const Phrase>():bank[t][next.ids[t]];
+                    next.ids[t]=int(bank[t].size());bank[t].push_back(data);
+                }
+            }
+            at+=next.length;result.push_back(std::move(next));
+        }
+        order=std::move(result);part=p.target;cursor.y=0;browseTrack=-1;cleanGroups();resetSelection();
     }
     void removePart(){
         if(order.size()==1)return;
@@ -384,7 +449,7 @@ struct Grid : State {
         if(n<0||n>=int(bank[t].size())||n==id(t))return true;
         commit();
         const bool reuse=browsing(t);
-        if(!reuse&&bank[t].size()>=maxParts)return false;
+
         remember();
         auto src=bank[t][n];
         if(reuse)bank[t][id(t)]=src;
@@ -400,7 +465,7 @@ struct Grid : State {
         commit();remember();order[part].ids[t]=n;resetSelection();
     }
     bool fork(int t,bool blank){
-        if(bank[t].size()>=maxParts)return false;
+
         commit();remember();
         auto src=bank[t][id(t)];
         bank[t].push_back(blank?std::make_shared<const Phrase>():src);
@@ -410,7 +475,7 @@ struct Grid : State {
     // Flatten only this placement, keeping explicit loop-boundary note offs.
     bool expandLoop(int t){
         int period=loopLength(t);
-        if(period>=song.length||bank[t].size()>=maxParts)return false;
+        if(period>=song.length)return false;
         commit();
         auto next=std::make_shared<Phrase>();
         for(int v=0;v<voices;++v){
@@ -431,7 +496,7 @@ struct Grid : State {
         commit();
         std::vector<int> shared;
         for(int t=0;t<count();++t)if(linked(t)>1){
-            if(bank[t].size()>=maxParts)return false;
+    
             shared.push_back(t);
         }
         if(shared.empty())return false;
@@ -485,8 +550,10 @@ struct Grid : State {
     void undo(bool redo=false){
         auto& src=redo?future:past; auto& dst=redo?past:future;
         if(src.empty())return;
-        dst.push_back(*this);
-        static_cast<State&>(*this)=src.back();src.pop_back();
+        auto edge=src.back().mediaEdge;
+        if(edge)edge(redo);
+        dst.push_back(*this);dst.back().mediaEdge=edge;
+        static_cast<State&>(*this)=src.back();mediaEdge={};src.pop_back();
         clearBlock();volumeDigit=-1;
         if(mark>=song.length)mark=-1;
     }

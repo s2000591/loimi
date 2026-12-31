@@ -6,6 +6,13 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 <!-- Lisää tulevat käyttäjälle näkyvät muutokset tähän. -->
 
+## 0.14.0
+
+- Sovituksessa voi nimetä ja värittää osia ja raitoja, valita osavälin Shiftillä, kuunnella sitä F6:lla ja mykistää MIDI-kuvion M:llä.
+- Kokonaisten osien mukana liikkuvat myös WAV-alueet ja automaatio. Ctrl+Z kumoaa rakenneoperaation.
+- Ctrl+B avaa kappalekohtaisen kuviovaraston. Kuuntele kuvioita eri soittimilla, merkitse suosikit ja ota kopio käyttöön. Raidalla voi olla yli 64 kuviota.
+- **Tallenna uudella nimellä.** Nimet, värit, suosikit, paikalliset mykistykset ja suuret varastot käyttävät L8-muotoa. Vanhat versiot eivät avaa sitä.
+
 ## 0.13.0
 
 - Trackerin tavalliset rivit ovat hieman aiempaa tummemmat. Joka neljännen ja kuudennentoista rivin alkuperäiset korostusvärit on palautettu.
