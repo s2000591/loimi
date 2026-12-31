@@ -7,6 +7,8 @@
 namespace loimi::tracker {
 using namespace juce;
 
+inline const Colour muteLight(0xffff635b),soloLight(0xffffd633);
+
 struct StereoMeter {
     te::LevelMeasurer::Client client;
     WeakReference<te::LevelMeasurer> source;
@@ -184,6 +186,9 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             button(output,10,183,146);
             output.onClick=[this]{if(reroute)reroute(index);};
             button(mute,10,416,70);button(solo,86,416,70);
+            mute.setColour(TextButton::buttonOnColourId,muteLight);
+            solo.setColour(TextButton::buttonOnColourId,soloLight);
+            for(auto* b:{&mute,&solo})b->setColour(TextButton::textColourOnId,Colour(0xff100f10));
             mute.setClickingTogglesState(true);solo.setClickingTogglesState(true);
             mute.setToggleState(s.track(i).isMuted(false),dontSendNotification);
             solo.setToggleState(s.track(i).isSolo(false),dontSendNotification);

@@ -150,6 +150,12 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         const int edge=view.layout().x[2];
         check(view.trackSwitchClick(1,edge-77,edge)&&view.session->track(1).isMuted(false)
               &&!view.session->track(0).isMuted(false)&&m.cursor==cursorBeforeSolo,"mute other track without moving");
+        {
+            auto shot=view.createComponentSnapshot(view.getLocalBounds());
+            const int y=WorkspaceBar::tracks+3;
+            check(shot.getPixelAt(3,y)==muteLight&&shot.getPixelAt(34,y)==soloLight,"mute and solo badges");
+            check(shot.getPixelAt(edge-88,y)==muteLight&&shot.getPixelAt(view.layout().x[1]-60,y)==soloLight,"active track lights");
+        }
         view.showMixer();
         check(view.mixer->strips.at(1)->mute.getToggleState(),"mute before opening mixer");
         view.mixer->history(false);

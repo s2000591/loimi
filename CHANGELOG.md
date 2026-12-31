@@ -5,6 +5,7 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 ## Seuraava versio
 
 - Trackerin raidan M-painike mykistää raidan tai palauttaa äänen siirtämättä kursoria. Ctrl+F10 tekee saman kursorin raidalle. Mykistyksen voi kumota mikserissä.
+- Aktiivinen M näkyy punaisena ja S keltaisena. Raitaotsikon vasemmassa reunassa näkyvät mykistettyjen ja soolotettujen raitojen määrät.
 - Joka neljännen rivin taustakorostus on hillitympi. Joka 16. rivin korostus säilyy ennallaan.
 
 <!-- Lisää tulevat käyttäjälle näkyvät muutokset tähän. -->

@@ -1539,7 +1539,25 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         auto l=layout();
         int startTrack=l.begin,endTrack=l.end;
         g.setFont(FontOptions(14,Font::bold));
-        label(0,Bar::tracks,left,26,"RAITA",muted);
+        int muteCount=0,soloCount=0;
+        for(int i=0;i<m.count();++i){
+            auto& track=session->track(i);
+            muteCount+=track.isMuted(false)?1:0;
+            soloCount+=track.isSolo(false)?1:0;
+        }
+        if(!muteCount&&!soloCount)label(0,Bar::tracks,left,26,"RAITA",muted);
+        else{
+            // Always visible, even when the affected track is on another page.
+            auto badge=[&](int x,int count,const char* symbol,Colour light){
+                if(!count)return;
+                rect(x,Bar::tracks+2,29,22,light);
+                g.setFont(FontOptions(count>9?12.f:15.f,Font::bold));
+                label(x,Bar::tracks+2,29,22,String(symbol)+String(count),ink);
+            };
+            badge(1,muteCount,"M",muteLight);
+            badge(32,soloCount,"S",soloLight);
+            g.setFont(FontOptions(14,Font::bold));
+        }
         label(0,Bar::phrases,left,22,"OSA "+pad(m.part+1),mint);
         label(0,Bar::headings,left,18,"RIVI",muted);
         for(int i=startTrack;i<endTrack;++i){
@@ -1549,13 +1567,22 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(x,Bar::tracks,3,26,accent);
             auto* p=session->plugins[i];
             auto audio=session->audio(i);
+            const bool isMute=session->track(i).isMuted(false),isSolo=session->track(i).isSolo(false);
+            if(isMute||isSolo){
+                const int width=w-96;
+                rect(x+4,Bar::tracks+23,width,3,isMute?muteLight:soloLight);
+                if(isMute&&isSolo)rect(x+4+width/2,Bar::tracks+23,width-width/2,3,soloLight);
+            }
             auto drawSwitch=[&](TrackSwitch control,bool on,Colour lit){
                 int bx=switchX(x+w,control);
-                rect(bx,Bar::tracks+2,26,22,on?lit:Colour(0xff19252b));
-                label(bx,Bar::tracks+2,26,22,control==TrackSwitch::mute?"M":"S",on?ink:paper);
+                if(on)rect(bx,Bar::tracks,26,26,Colours::white);
+                rect(bx+1,Bar::tracks+1,24,24,on?lit:Colour(0xff19252b));
+                g.setFont(FontOptions(on?21.f:14.f,Font::bold));
+                label(bx,Bar::tracks,26,26,control==TrackSwitch::mute?"M":"S",on?Colours::black:muted);
             };
-            drawSwitch(TrackSwitch::mute,session->track(i).isMuted(false),Colour(0xffff8980));
-            drawSwitch(TrackSwitch::solo,session->track(i).isSolo(false),amber);
+            drawSwitch(TrackSwitch::mute,isMute,muteLight);
+            drawSwitch(TrackSwitch::solo,isSolo,soloLight);
+            g.setFont(FontOptions(14,Font::bold));
             label(x+7,Bar::tracks,w-98,26,pad(i+1)+"   "+(!m.labels[i].name.empty()?tr(m.labels[i].name.c_str()):p?p->getName():audio.empty()?tr("+ VST3"):audio.front()->getName()),paper,Justification::centredLeft);
             label(x+w-36,Bar::tracks,32,26,audio.empty()?String(m.columns[i])+"+":String("WAV"),amber);
             rect(x,Bar::phrases,cw-2,22,Colour(0xff233940));
