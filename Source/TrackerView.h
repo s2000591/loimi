@@ -1163,6 +1163,12 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(ctrl&&!alt&&code=='I'&&(arranger||currentView()==Bar::tracker)){browse(before,shift);return;}
         if(ctrl&&!shift&&!alt&&code=='B'&&(arranger||currentView()==Bar::tracker)){browsePatterns(active());return;}
         if(ctrl&&!shift&&!alt&&code=='K'){commandSearch();return;}
+        // On Finnish Windows JUCE may map keypad '/' (scan 0x35) to the
+        // main keyboard '-' key code. Prefer the typed slash before navigation.
+        if(!ctrl&&!alt&&currentView()==Bar::tracker&&
+           (ch=='/'||code=='/'||code==KeyPress::numberPadDivide||(shift&&code=='7'&&(ch==0||ch=='7')))){
+            adjust(2,-1);return;
+        }
         if(!ctrl&&!alt&&(arranger||currentView()==Bar::tracker)){
             const bool next=code==KeyPress::numberPadAdd||ch=='+'||code=='+';
             const bool prev=code==KeyPress::numberPadSubtract||ch=='-'||code=='-';
@@ -1318,8 +1324,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else if(ctrl)return;
         else if(ch=='.'||code=='.'||code==KeyPress::numberPadDecimalPoint||code==KeyPress::numberPadDelete){
             g.eraseField();edit();return;
-        }else if(ch=='/'||code=='/'||code==KeyPress::numberPadDivide||(shift&&code=='7'&&(ch==0||ch=='7'))){adjust(2,-1);return;}
-        else if(ch=='*'||code=='*'||code==KeyPress::numberPadMultiply){adjust(2,1);return;}
+        }else if(ch=='*'||code=='*'||code==KeyPress::numberPadMultiply){adjust(2,1);return;}
         else if(code==KeyPress::backspaceKey){g.move(x,y-1);}
         else if(g.volume&&!locked()){
             if(code>='0'&&code<='9'){g.digit(code-'0');edit();}

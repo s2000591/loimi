@@ -139,6 +139,10 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         }
         key(KeyPress::insertKey,ctrl);
         check(m.part==1,"new section");
+        view.handle(KeyPress('-',ModifierKeys(),'/'));
+        check(m.octave==initialOctave-1&&m.part==1,"Finnish keypad slash wins over minus");
+        key('*');key('-');check(m.part==0&&m.octave==initialOctave,"minus still navigates");
+        key('+');
         key(KeyPress::numberPadSubtract);check(m.part==0&&m.song.data[0][0].note==empty,"previous section without note off");
         key(KeyPress::numberPadAdd);check(m.part==1,"next section");
         key('+');check(m.order.size()==2&&m.part==1,"do not create on plus");

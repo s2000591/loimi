@@ -4,7 +4,7 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 ## Seuraava versio
 
-- Oktaavi alas tunnistaa myös pelkän /-näppäinkoodin ja suomalaisen Shift+7:n ilman tekstimerkkiä.
+- Numeronäppäimistön / laskee oktaavia myös silloin, kun Windows antaa sille miinuksen näppäinkoodin. Shift+7 toimii edelleen.
 - Piste tyhjentää kursorin nuottisolun myös vanhan blokkivalinnan aikana. VOL-kentässä piste palauttaa arvon 48. Delete tyhjentää blokin vain kursorin ollessa sen sisällä.
 - Soittimen esikuuntelu alustetaan jo ladatessa myös ilman MIDI-tuloa. Toistoa ei tarvitse ensin käynnistää F6:lla.
 - Trackerin vasemman reunan M-laskuri poistaa kaikki raitamykistykset ja S-laskuri kaikki raitasoolot. Yksi kumous mikserissä palauttaa aiemmat valinnat.
