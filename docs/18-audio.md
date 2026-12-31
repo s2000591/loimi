@@ -8,7 +8,7 @@ Yläreunan aikajana näyttää raidan klipit, tahtiviivat ja keltaisen sijoitusm
 
 Vedä alemmassa aaltomuodossa alue. Kuuntele kierrättää kohtaa koko miksauksessa, F8 pysäyttää. Rajaa säilyttää alueen alkuperäisessä paikassa. Palauta avaa koko lähteen. Häivytys asettaa yhtä pitkän alku- ja loppuhäivytyksen. Voimakkuuspainikkeet muuttavat valittua klippiä ennen raidan efektejä. Poista irrottaa klipin projektista ja säilyttää tiedoston. Klippieditoinnissa ei vielä ole kumoamista.
 
-F5 soittaa kappaleen alusta viimeiseen klippiin tai sovituksen loppuun. F6 kierrättää trackerissa valittua osaa. Audio on sidottu absoluuttiseen aikaan. Tempon tai sovituksen muuttaminen ei siirrä, venytä tai monista klippejä. F4 avaa automaation ja Ctrl+M mikserin.
+F5 soittaa kappaleen alusta viimeiseen klippiin tai sovituksen loppuun. F6 kierrättää trackerissa valittua osaa. Audio on sidottu absoluuttiseen aikaan. Tempon vaihtaminen ei venytä klippejä. Kokonaisten osien siirrot ja kopiot käsittelevät WAV-alueet mukana. Katso [sovitus](19-sovitus.md). F4 avaa automaation ja Ctrl+M mikserin.
 
 ## Äänittäminen
 

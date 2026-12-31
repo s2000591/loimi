@@ -125,7 +125,7 @@ struct PhraseBrowser final:Component,private ListBoxModel,private Timer {
         }else return false;
         return true;
     }
-    void listBoxItemClicked(int,const MouseEvent&)override{request();}
+    void listBoxItemClicked(int,const MouseEvent&)override{grabKeyboardFocus();request();}
     void listBoxItemDoubleClicked(int,const MouseEvent&)override{finish(1);}
     void returnKeyPressed(int)override{finish(1);}
     void selectedRowsChanged(int)override{if(list.hasKeyboardFocus(false)&&selected()>=0)request();}

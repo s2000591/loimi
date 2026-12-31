@@ -12,6 +12,8 @@
 | **Osa** | Kaikkien raitojen kuviot samalta kohdalta, esimerkiksi väliosa | patterni | `Part`, `order` |
 | **Kierto** | Kuvion oma toistopituus osan sisällä | loop | `Phrase::loop` |
 | **Varasto** | Kuviot, joista otetaan kopio | pankki | `bank` on lähin vastine, mutta siihen viitataan |
+| **Sijoitus** | Kuvion esiintymä tietyssä osassa ja tietyllä raidalla | | `Placement` |
+| **Jakso** | Suunniteltu nimetty osaväli | | Myöhempi kokeilu |
 | **Kanava** | Vain mikserin kanava. MIDI-kanavasta sanotaan aina MIDI-kanava. | | `Mixer.h` |
 
 Clauden lisäykset, joita [raitamuistio](26-raidat-ja-osat.md) tarvitsee:

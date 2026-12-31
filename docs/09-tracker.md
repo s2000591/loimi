@@ -1,6 +1,18 @@
-# Loimi 0.8.0 · Tracker
+# Loimi 0.14.0 · Tracker
 
 Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Valikko luettelee Windowsin yhteisen VST3-kansion tiedostot. Mukana voi olla efektejä, sillä vasta valittu tiedosto avataan ja tarkistetaan. Vain instrumentit kelpaavat. Voit myös pudottaa luotetun .vst3-kansion suoraan raidalle. UI tai Enter avaa soittimen ikkunan. Klikkaa takaisin nuottiruutuun, kun haluat kirjoittaa.
+
+## Koko kappale trackerissa
+
+Avaa oikeaan reunaan **Osat** painamalla Ctrl+L. F5 soittaa listan alusta, F6 kierrättää nykyistä osaa ja F8 pysäyttää. Vihreä rivi kertoo mitä muokkaat ja keltainen viiva mitä kuulet.
+
+1. Kirjoita ensimmäinen osa ja nimeä se Ctrl+P:llä. Ctrl+Shift+P nimeää raidan.
+2. Tee Ctrl+Insertillä tyhjä seuraava osa tai Ctrl+D:llä itsenäinen kopio. Vaihda osaa miinuksella ja plussalla.
+3. Tee rakenne A–B–A painamalla B:ssä Ctrl+Enter ja valitsemalla A. Myös Ctrl-napsautus A:n rivillä lisää sen nykyisen osan perään. Nuoli merkitsee aiemman osan kanssa yhteisiä MIDI-kuvioita. WAV-alueet ja automaatio kopioidaan erikseen.
+4. Muokkaukset yhteisiin nuotteihin kuuluvat molemmissa A-osissa. Jos haluat viimeiseen A:han eri basson, paina sen bassoraidalla Ctrl+Shift+D ennen kirjoittamista. Voit myös kokeilla muuta kuviota [varastossa](29-kuviovarasto.md) painamalla Ctrl+B.
+5. Siirrä osaa Ctrl+Shift+PageUp/PageDown. Ctrl+Delete poistaa osan ja Ctrl+Z kumoaa. Oikea hiiripainike avaa osan valikon.
+
+Ctrl+G näyttää saman järjestyksen [sovituksessa](19-sovitus.md). Voit siirtää siellä useita osia kerralla ja palata Ctrl+G:llä jatkamaan trackerissa.
 
 ## Ensimmäinen kuvio
 
@@ -33,6 +45,7 @@ Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa
 | Ctrl+J / Ctrl+E | Soitinlista / trackerin muokkaus toiston aikana |
 | Ctrl+F | Vieritys toiston mukana päälle tai pois |
 | − / + | Edellinen / seuraava osa trackerissa ja sovituksessa, myös numeronäppäimistöllä. Ei luo uusia osia. |
+| Ctrl+B | Avaa [kuviovarasto ja pikakuuntelu](29-kuviovarasto.md) |
 | Ctrl+K | Komentohaku. Kirjoita nimi tai pikanäppäin, valitse nuolilla ja suorita Enterillä. |
 | Ctrl+Insert / Ctrl+D | Lisää tyhjä osa / itsenäinen kopio nykyisen jälkeen |
 | Shift+F10 / raidan S | Kytke soolo päälle tai pois. Näppäin koskee kursorin raitaa. S ei siirrä kursoria. Useita raitoja voi soolottaa yhdessä mikserin kanssa. |

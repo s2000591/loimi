@@ -8,6 +8,8 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 ## 0.14.0
 
+- Ctrl+L avaa trackerin osalistan. Ctrl+Enter lisää linkitetyn toiston, Ctrl+D itsenäisen kopion. Ctrl+P nimeää osan ja Ctrl+Shift+P raidan.
+
 - Sovituksessa voi nimetä ja värittää osia ja raitoja, valita osavälin Shiftillä, kuunnella sitä F6:lla ja mykistää MIDI-kuvion M:llä.
 - Kokonaisten osien mukana liikkuvat myös WAV-alueet ja automaatio. Ctrl+Z kumoaa rakenneoperaation.
 - Ctrl+B avaa kappalekohtaisen kuviovaraston. Kuuntele kuvioita eri soittimilla, merkitse suosikit ja ota kopio käyttöön. Raidalla voi olla yli 64 kuviota.

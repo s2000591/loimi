@@ -86,10 +86,11 @@ struct MediaChange {
             writeEnvelope(*targets[i],forward?curves[i].newCurve:curves[i].oldCurve,s.grid.song.bpm);
     }
 };
-inline bool editSections(Session& s,int a,int b,int action){
+inline bool editSections(Session& s,int a,int b,int action,int from=-1){
     auto& g=s.grid;
     auto p=g.plan(a,b,action);
     if(p.source.empty())return false;
+    if(from>=0)p.source[p.target]=from;
     auto media=std::make_shared<MediaChange>(s,SpanMap(g,p));
     if(!media->audio.empty()||!media->curves.empty()){
         media->apply(s,true);

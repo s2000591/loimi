@@ -6,7 +6,7 @@
 2. Avaa **F4 Auto**. Valitse vasemman yläkulman valikosta Muuntaja ja Hehku. Voit myös avata soitinikkunan, kääntää Hehkua ja painaa **Viimeisin**, jos soitin ilmoittaa säätöeleen isännälle.
 3. Napsauta käyrään kolme pistettä. Kokeile riville 0 noin 10 %, riville 8 noin 85 % ja riville 16 taas 10 %. Viimeinen piste on kierron loppurajalla. Samat alku- ja loppuarvot tekevät kierrosta tasaisen.
 4. Siirrä keskimmäistä pistettä ja vertaa tulosta **Ohita**-painikkeella. Muutos kuuluu hiiren vapauttamisen jälkeen.
-5. Palaa F2:lla ja lisää linkitetty osa Ctrl+D:llä. Paina F4 ja vaihda osa-painikkeesta koko kappaleeseen. Piirrä jälkimmäiselle puoliskolle eri kaari. F5 soittaa molemmat osat samoilla nuoteilla.
+5. Palaa F2:lla ja kopioi osa käyrineen Ctrl+D:llä. Paina F4 ja vaihda osa-painikkeesta koko kappaleeseen. Piirrä jälkimmäiselle puoliskolle eri kaari. F5 soittaa molemmat osat samoilla nuoteilla.
 6. Tallenna kokeilu eri nimellä Ctrl+Shift+S. Avaa projekti uudelleen ja vertaa toistoa WAV-vientiin.
 
 ## Työkalut

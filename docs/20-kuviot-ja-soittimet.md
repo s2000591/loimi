@@ -12,10 +12,10 @@ Uusiin nuotteihin käytetään oletuksena oman raidan soitinta. Olemassa olevan 
 
 ## Vaakasuora sovitus
 
-- Ctrl+G avaa sovituksen. **Kopioi** tai Ctrl+D lisää nykyisen osan perään itsenäisen kopion MIDI-kuvioista. WAV-klipit ja kappaleautomaatio pysyvät aikajanalla. Vanhojen projektien linkit säilyvät.
+- Ctrl+G avaa sovituksen. **Kopioi** tai Ctrl+D lisää nykyisen osan perään itsenäisen kopion MIDI-kuvioista. Valitun aikavälin WAV-klipit ja kappaleautomaatio kopioituvat mukana. Vanhojen projektien linkit säilyvät.
 - Valitse osavalikosta **Lisää linkitetty toisto**, jos haluat muokata toistojen nuotteja yhdessä. Kuvion ×-merkki kertoo, monessako osassa se on käytössä.
 - Alt+vasen/oikea selaa varastoa. Valinta tuo oman kopion. Peräkkäinen selaaminen samalla raidalla käyttää yhtä uutta paikkaa, kunnes muokkaat kopiota. Varastoon mahtuu 64 kuviota raitaa kohti.
-- Vedä MIDI-kuviota vaakasuunnassa tai käytä Shift+vasen/oikea yhden rivin askelin. Alku @ on kiinnitetty kappaleen riville, joten kuvio voi ylittää osarajan. F5 soittaa loppuun. F6 kierrättää valittua sijoitusta. F7 aloittaa kursorista.
+- Vedä MIDI-kuviota vaakasuunnassa tai käytä Shift+vasen/oikea yhden rivin askelin. Alku @ on kiinnitetty kappaleen riville, joten kuvio voi ylittää osarajan. F5 soittaa loppuun. F6 kierrättää valittua osaväliä. F7 aloittaa kursorista.
 - Napsauta ensimmäistä kuviota ja lisää muita Shift+napsautuksella. G ryhmittää valitut myös eri osista. Siirrä jostakin jäsenestä. Shift+G purkaa ryhmän ja säilyttää sijainnit. Ryhmittely kiinnittää jäsenten aloitukset nykyisille riveille.
 - Ryhmä avaa myös sijoituksen pituudet ja palautuksen osan alkuun. Pituus rajaa vain tämän esiintymän. Kierto muuttaa linkitetyn lähdekuvion jaksoa. Pura loop avaa lyhyet kierrot erikseen muokattaviksi.
 - Ctrl+veto linkittää lähdekuvion saman raidan toiseen osaan. Kohde pitää oman paikkansa. Irrota tekee itsenäisen kopion. Alt+napsautus avaa päällekkäisten kuvioiden valinnan. Ctrl+Z ja Ctrl+Y kumoavat ja palauttavat.

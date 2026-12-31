@@ -86,8 +86,8 @@ struct Arranger final:Component,private ChangeListener {
         int n=int(seconds);
         return String(n/60)+":"+String(n%60).paddedLeft('0',2);
     }
-    void editLabel(bool isTrack){
-        auto& currentLabel=isTrack?g.labels[active()]:g.order[g.part].label;
+    static bool nameDialog(Grid& g,int trackIndex,bool isTrack){
+        auto& currentLabel=isTrack?g.labels[trackIndex]:g.order[g.part].label;
         AlertWindow dialog(isTrack?"Raita":"Osa",utf("Nimi ja väri"),MessageBoxIconType::NoIcon);
         dialog.addTextEditor("title",String::fromUTF8(currentLabel.name.c_str()),"Nimi");
         dialog.addComboBox("colour",StringArray{"Oletus","Minttu","Sininen","Violetti","Oranssi","Ruusu","Turkoosi","Oliivi"},utf("Väri"));
@@ -98,12 +98,15 @@ struct Arranger final:Component,private ChangeListener {
         }
         dialog.addButton("Tallenna",1,KeyPress(KeyPress::returnKey));
         dialog.addButton("Peru",0,KeyPress(KeyPress::escapeKey));
-        if(dialog.runModalLoop()!=1)return;
+        if(dialog.runModalLoop()!=1)return false;
         g.commit();g.remember();
         currentLabel.name=dialog.getTextEditorContents("title").trim().substring(0,48).toStdString();
         currentLabel.colour=std::max(0,dialog.getComboBoxComponent("colour")->getSelectedItemIndex());
         if(isTrack)currentLabel.drums=dialog.getComboBoxComponent("type")->getSelectedItemIndex()==1;
-        command(22);
+        return true;
+    }
+    void editLabel(bool isTrack){
+        if(nameDialog(g,active(),isTrack))command(22);
     }
     void clearSelection(){
         anchorPart=-1;

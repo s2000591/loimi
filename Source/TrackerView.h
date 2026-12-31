@@ -128,6 +128,77 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     Grid& grid(){return session->grid;}
     int active(){return grid().cursor.x/voices;}
     int visibleRows()const{return Bar::rows(getHeight());}
+    bool showOrder=false;
+    int orderOrigin=0,lastOrder=-1;
+    static constexpr int rail=202;
+    int orderRows()const{return std::max(1,(getHeight()-Bar::footer-Bar::tracks-111)/26);}
+    void orderMenu(){
+        PopupMenu options;
+        auto& m=grid();
+        options.addSectionHeader(tr("Lisää valitun osan perään"));
+        for(int i=0;i<int(m.order.size());++i){
+            auto& o=m.order[i];
+            options.addItem(i+1,pad(i+1)+"   "+tr(o.label.name.c_str())+"   /   "+String(o.length)+tr(" riviä"));
+        }
+        int source=options.showMenu(PopupMenu::Options().withTargetComponent(this))-1;
+        if(source>=0)repeatSource(source);
+    }
+    void repeatSource(int source){
+        auto& m=grid();
+        if(source<0||source>=int(m.order.size()))return;
+        if(!editSections(*session,m.part,m.part,5,source)){info("Enintään 64 osaa.");return;}
+        blockStart.reset();changed();info(tr("Linkitetty toisto lisätty. Ctrl+Shift+D irrottaa raidan."));
+    }
+    void orderClick(int x,int y,bool link,bool context){
+        auto& m=grid();
+        if(y<34){if(x>rail-42){showOrder=false;repaint();}else partMenu();return;}
+        int row=(y-34)/26;
+        if(row<orderRows()){
+            int k=orderOrigin+row;
+            if(k>=int(m.order.size()))return;
+            if(link)repeatSource(k);
+            else{switchPart(k);if(context)partMenu();}
+        }else if(row==orderRows())arrange(x<rail/2?0:1);
+        else if(row==orderRows()+1){if(x<rail/2)orderMenu();else editTitle(false);}
+        else if(row==orderRows()+2)arrange(x<rail/2?3:4);
+    }
+    void editTitle(bool isTrack){
+        if(Arranger::nameDialog(grid(),active(),isTrack)){dirty=true;repaint();if(mixer)mixer->repaint();}
+    }
+    void paintOrder(Graphics& gr){
+        auto& m=grid();int n=int(m.order.size()),x=getWidth()-rail,y=Bar::tracks;
+        int rows=orderRows();
+        if(lastOrder!=m.part){
+            orderOrigin=std::clamp(orderOrigin,m.part-rows+1,m.part);
+            lastOrder=m.part;
+        }
+        orderOrigin=std::clamp(orderOrigin,0,std::max(0,n-rows));
+        gr.setColour(Colour(0xff111e25));gr.fillRect(x,y,rail,getHeight()-Bar::footer-y);
+        gr.setFont(FontOptions(14,Font::bold));gr.setColour(Colour(0xff83ddbb));
+        gr.drawText("OSAT    "+pad(m.part+1)+" / "+pad(n),x+10,y,148,32,Justification::centredLeft);
+        gr.drawText(tr("×"),x+rail-38,y,34,32,Justification::centred);
+        y+=34;
+        for(int r=0;r<rows&&orderOrigin+r<n;++r){
+            int k=orderOrigin+r,py=y+r*26;
+            auto& o=m.order[k];
+            gr.setColour(Colour(k==m.part?0xff31584e:0xff22343d));gr.fillRect(x+4,py,rail-8,24);
+            gr.setColour(trackColour(o.label,Colour(0xff4a6973)));gr.fillRect(x+4,py,4,24);
+            if(k==playingPart){gr.setColour(Colour(0xffffc57b));gr.fillRect(x+9,py+4,3,16);}
+            int ref=k;
+            for(int j=0;j<k;++j)if(m.order[j].ids==o.ids){ref=j;break;}
+            auto name=tr(o.label.name.c_str());if(name.isEmpty())name="Osa "+pad(ref+1);
+            gr.setColour(Colour(k==m.part?0xffa3efd2:0xffe6eceb));
+            gr.drawText(pad(k+1)+(ref!=k?tr(" ↗ "):"   ")+name,x+16,py,rail-64,24,Justification::centredLeft);
+            gr.setColour(Colour(0xffa1b7c1));gr.drawText(String(o.length),x+rail-48,py,36,24,Justification::centredRight);
+        }
+        y+=rows*26;
+        const char* labels[]={"Tyhjä","Kopioi","Toista…","Nimeä","↑ Siirrä","↓ Siirrä"};
+        for(int i=0;i<6;++i){
+            int xx=x+4+i%2*(rail/2),yy=y+i/2*26;
+            gr.setColour(Colour(i==2?0xff31584e:0xff30434d));gr.fillRect(xx,yy,rail/2-8,24);
+            gr.setColour(Colour(0xffe0eceb));gr.drawText(tr(labels[i]),xx,yy,rail/2-8,24,Justification::centred);
+        }
+    }
     struct Layout {
         int begin=0,end=0;
         std::array<int,maxTracks+1> x{};
@@ -136,7 +207,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     };
     Layout layout()const{
         auto& m=session->grid;
-        int available=std::max(500,getWidth()-left-16);
+        int available=std::max(500,getWidth()-left-16-(showOrder?rail:0));
         auto minWidth=[&](int t){return std::max(166,128*m.columns[t]);};
         Layout out;
         int used=0;
@@ -988,6 +1059,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             add("Laske oktaavi","Alt+Shift+A","transponoi",'A',alt|shift);
             add("Ohje","F1","näppäimet komennot",KeyPress::F1Key);
             if(!arranger){
+                add("Osalista","Ctrl+L","soittojärjestys tracker order",'L',ctrl);
+                add("Lisää aiempi osa linkitettynä","Ctrl+Enter","toista järjestys",KeyPress::returnKey,ctrl);
+                add("Nimeä ja väritä osa","Ctrl+P","nimi väri",'P',ctrl);
+                add("Nimeä ja väritä raita","Ctrl+Shift+P","nimi väri rummut",'P',ctrl|shift);
                 add("Raidan soolo","Shift+F10","solo",KeyPress::F10Key,shift);
                 add("Vaihda raidan soitin","Ctrl+I","VST3 plugin",'I',ctrl);
                 add("Avaa soitin","Enter","editori",KeyPress::returnKey);
@@ -1109,6 +1184,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code==KeyPress::deleteKey){piano->view.eraseSelected();return;}
             if(code!=KeyPress::F5Key&&code!=KeyPress::F6Key&&code!=KeyPress::F7Key&&code!=KeyPress::F8Key)return;
         }
+        if(ctrl&&code=='L'){showOrder=!showOrder;lastOrder=-1;repaint();return;}
+        if(ctrl&&code==KeyPress::returnKey){orderMenu();return;}
+        if(ctrl&&code=='P'){editTitle(shift);return;}
         if(code==KeyPress::F10Key&&shift&&!ctrl&&!alt){toggleSolo(before);return;}
         if(k.isKeyCode(KeyPress::F1Key)){help=true;repaint();return;}
         if(k.isKeyCode(KeyPress::F8Key)){stop();return;}
@@ -1223,7 +1301,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     bool isInterestedInFileDrag(const StringArray& f)override{return !capture&&!recording&&!piano&&!automation&&f.size()==1&&
         (f[0].endsWithIgnoreCase(".wav")||(!wave&&!arranger&&f[0].endsWithIgnoreCase(".vst3")));}
     void filesDropped(const StringArray& f,int x,int y)override{
-        if(!isInterestedInFileDrag(f))return;
+        if(!isInterestedInFileDrag(f)||(showOrder&&currentView()==Bar::tracker&&x>=getWidth()-rail))return;
         if(f[0].endsWithIgnoreCase(".wav")){
             run([&]{
                 if(arranger){
@@ -1247,12 +1325,13 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     void mouseWheelMove(const MouseEvent& e,const MouseWheelDetails& w)override{
         if(arranger||wave||recording||piano||automation||help||w.deltaY==0)return;
         int d=w.deltaY>0?1:-1;
+        if(showOrder&&e.x>=getWidth()-rail&&e.y>=Bar::tracks){orderOrigin-=d*3;repaint();return;}
         int item=Bar::hit(Bar(getWidth()).controls,e.x);
         if(e.y>=Bar::height&&e.y<Bar::tracks&&item>=0&&item<4)adjust(item,d);
         else{first=std::clamp(first-d*3,0,std::max(0,grid().song.length-visibleRows()));repaint();}
     }
     void mouseDrag(const MouseEvent& e)override{
-        if(arranger||wave||recording||piano||automation||help||e.getMouseDownX()<left||e.getMouseDownY()<top||e.getMouseDownY()>=top+visibleRows()*rh)return;
+        if((showOrder&&e.getMouseDownX()>=getWidth()-rail)||arranger||wave||recording||piano||automation||help||e.getMouseDownX()<left||e.getMouseDownY()<top||e.getMouseDownY()>=top+visibleRows()*rh)return;
         int before=active();
         grid().move(laneAt(e.x),rowAt(e.y),true);
         run([&]{route(before);});
@@ -1305,6 +1384,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     }
     void partMenu(){
         PopupMenu menu;
+        menu.addItem(7,"Osalista   Ctrl+L",true,showOrder);
+        menu.addItem(8,tr("Toista aiempi osa…   Ctrl+Enter"));
+        menu.addItem(9,tr("Nimi ja väri   Ctrl+P"));
+        menu.addSeparator();
         menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,"Kopioi osa   Ctrl+D");menu.addItem(6,tr("Lisää linkitetty toisto"));
         menu.addItem(3,"Poista osa",grid().order.size()>1);
         menu.addItem(4,tr("Siirrä vasemmalle"),grid().part>0);
@@ -1315,6 +1398,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         int n=menu.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
             juce::Rectangle<int>{Bar(getWidth()).controls[8].x,Bar::height,100,30})));
         if(n>=100)switchPart(n-100);
+        else if(n==7){showOrder=!showOrder;lastOrder=-1;repaint();}
+        else if(n==8)orderMenu();
+        else if(n==9)editTitle(false);
         else if(n)arrange(n-1);
     }
     void controlAction(int x,bool shift){
@@ -1355,6 +1441,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 handle(KeyPress(e.x>=getWidth()-105?'Y':'Z',ModifierKeys(ModifierKeys::ctrlModifier),0));return;
             }
             if(e.y<Bar::tracks){controlAction(e.x,e.mods.isShiftDown());return;}
+            if(showOrder&&e.x>=getWidth()-rail&&e.y<getHeight()-Bar::footer){
+                orderClick(e.x-getWidth()+rail,e.y-Bar::tracks,e.mods.isCtrlDown(),e.mods.isPopupMenu());return;
+            }
             if(e.y>=top+visibleRows()*rh)return;
             if(e.x<left){
                 if(e.y>=top)setMarker(e.mods.isPopupMenu()?-1:rowAt(e.y));
@@ -1535,6 +1624,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 int border=i%voices+1==m.columns[i/voices]?4:1;rect(x+cw-border,py,border,rh,ink);
             }
         }
+        if(showOrder)paintOrder(g);
         int base=getHeight()-Bar::footer;
         rect(0,base,getWidth(),Bar::footer,Colour(0xff213037));
         g.setFont(15.f);
@@ -1549,7 +1639,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }
         int routeWidth=std::min(430,getWidth()/3);
         label(tw,base,routeWidth,32,routeText,current.instrument>=0?amber:mint,Justification::centredLeft);
-        String detail=tr("Alt+I  Soitin      Ctrl+G  Sovitus      Ctrl+M  Mikseri      F1  Ohje");
+        String detail=tr("Ctrl+L  Osalista      Ctrl+G  Sovitus      Ctrl+M  Mikseri      F1  Ohje");
         if(showUntil>0)detail=message;
         else if(current.note>=0&&(current.gate||current.delay||!current.extra.empty()))
             detail=tr("Viive +")+String(current.delay)+"   /   Kesto "+(current.gate?String(current.gate):String("auto"))
@@ -1572,7 +1662,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "TOISTO    Space   Soita / seis      F5   Kappale      F6   Osa      Ctrl+F6   Kursorista",
                 "F7   Merkistä      Ctrl+F7   Aseta merkki      F8   Pysäytä      Ctrl+R   MIDI-otto",
                 "Ctrl+F   Seuraa toistoa      Ctrl+E   Muokkaa toiston aikana      Shift+F10   Raidan soolo",
-                "OSAT    − / + tai Ctrl+PgUp/PgDn   Edellinen / seuraava osa (kaikki raidat)",
+                "OSAT    Ctrl+L   Osalista    − / +   Vaihda osaa    Ctrl+Enter   Toista osa    Ctrl+P   Nimi",
                 "Ctrl+Insert   Tyhjä osa      Ctrl+D   Kopioi osa      Ctrl+Delete   Poista osa",
                 "Ctrl+Shift+PgUp/PgDn   Siirrä osaa      Ctrl+G   Sovitus      Sovituksessa F1   Ohje",
                 "KUVIO    Alt+← / →   Kopioi varastosta      Alt+N   Tyhjä      Ctrl+Shift+D   Irrota",
