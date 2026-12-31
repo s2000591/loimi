@@ -1015,6 +1015,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     void arrangeAction(int code){
         auto& m=grid();
         int t=active();
+        if(code==Arranger::openRollCommand){closeArranger();toggleRoll();return;}
         if(code==19){
             int a=m.offset(arranger->firstPart()),b=m.offset(arranger->lastPart())+m.order[arranger->lastPart()].length;
             release();session->start(a-m.offset(m.part),true,false,a-m.offset(m.part),b-a);return;
@@ -1119,7 +1120,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(shift&&!ctrl&&!alt&&(key==KeyPress::leftKey||key==KeyPress::rightKey)&&session->audio(t).empty()){
             m.slide(arranger->current(),key==KeyPress::leftKey?-1:1);arrangeAction(17);return;
         }
-        if(key==KeyPress::F3Key){closeArranger();toggleRoll();return;}
+        if(key==KeyPress::F3Key){arrangeAction(Arranger::openRollCommand);return;}
         if(key==KeyPress::F4Key){closeArranger();toggleAutomation();return;}
         if(key==KeyPress::F9Key){closeArranger();openWave(t);return;}
         if(key==KeyPress::F5Key){start(0,false,true);return;}

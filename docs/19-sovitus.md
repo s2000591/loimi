@@ -8,6 +8,8 @@ Kuvion yläreunassa näkyvät samalla rivillä alkavista nuoteista tunnistetut s
 
 ## Valitse, kuuntele ja siirrä
 
+Napsauta MIDI-kuviota oikealla ja valitse **Avaa pianorullassa**. Raidan nimen päältä sama valinta avaa kyseisen raidan kuvion aktiivisesta osasta. **F3** avaa valitun kuvion suoraan. Linkitetyn kuvion muutokset kuuluvat kaikissa sen toistoissa. Valitse ensin **Irrota omaksi kopioksi**, jos haluat muokata vain yhtä kohtaa.
+
 Napsauta osanumeroa ja sen jälkeen Shift pohjassa toista osanumeroa. Valinta kattaa kaikki välissä olevat osat ja raidat. Tumman alueen yläreunan viiva näyttää valinnan. Aikajana näyttää tahdin numeron ja minuutit sekä sekunnit. Yksi tahti on 16 riviä (4/4). Alareunassa näkyvät osanumerot, valinnan tahdit ja kesto sekä kokonaiskesto. **Sovita** palauttaa koko aikajanan näkyviin.
 
 - **F6** kierrättää osaväliä, **F8** pysäyttää. **Kopioi** tai Ctrl+D lisää kopion heti valinnan perään. **Siirrä** vaihtaa valinnan paikkaa viereisen osan kanssa. Ctrl+Delete poistaa valitun osavälin. Ctrl+Z kumoaa ja Ctrl+Y palauttaa.

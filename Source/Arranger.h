@@ -171,6 +171,16 @@ struct Arranger final:Component,TooltipClient,private ChangeListener {
         return {};
     }
     String getTooltip()override{return tipAt(getMouseXYRelative());}
+    static constexpr int openRollCommand=30;
+    static void addRollItem(PopupMenu& menu){
+        menu.addItem(openRollCommand,"Avaa pianorullassa    F3");
+        menu.addSeparator();
+    }
+    void openSelectedRoll(){
+        // Opening the roll destroys the arranger and its stored callback.
+        auto invoke=command;
+        invoke(openRollCommand);
+    }
     void mouseDown(const MouseEvent& e)override{
         dragPart=dragTrack=hover=-1;delta=0;
         if(e.y>=getHeight()-90){
@@ -214,7 +224,20 @@ struct Arranger final:Component,TooltipClient,private ChangeListener {
             repaint();return;
         }
         anchorPart=-1;
-        if(e.x<head){marked.clear();select(g.part,track,g.cursor.y);if(e.mods.isPopupMenu())editLabel(true);return;}
+        if(e.x<head){
+            marked.clear();select(g.part,track,g.cursor.y);
+            if(!e.mods.isPopupMenu())return;
+            if(!s.audio(track).empty()){editLabel(true);return;}
+            PopupMenu options;
+            addRollItem(options);
+            options.addItem(1,utf("Raidan nimi, väri ja tyyppi…"));
+            Component::SafePointer<Arranger> safe(this);
+            int k=options.showMenu(PopupMenu::Options().withTargetScreenArea({e.getScreenX(),e.getScreenY(),1,1}));
+            if(!safe)return;
+            if(k==openRollCommand)openSelectedRoll();
+            else if(k==1)editLabel(true);
+            return;
+        }
         bool midi=e.y>=top&&s.audio(track).empty();
         if(midi){
             part=g.hit(audioRow,track);
@@ -245,6 +268,7 @@ struct Arranger final:Component,TooltipClient,private ChangeListener {
         }
         if(midi&&e.mods.isPopupMenu()){
             PopupMenu options;
+            addRollItem(options);
             options.addItem(1,"Kopioi kuvio varastosta");
             options.addItem(4,utf("Mykistä / palauta   M"),true,g.placement(current()).muted);
             options.addItem(2,utf("Irrota omaksi kopioksi"),g.linked(track)>1);
@@ -268,13 +292,16 @@ struct Arranger final:Component,TooltipClient,private ChangeListener {
                     overlap.addItem(200+k,"Osa "+num(k)+"    /    Kuvio "+num(g.order[k].ids[track]),true,k==part);
             }
             if(targets.getNumItems())options.addSubMenu(utf("Linkitä osaan"),targets);
+            Component::SafePointer<Arranger> safe(this);
             if(overlap.getNumItems()>1)options.addSubMenu(utf("Päällekkäiset kuviot"),overlap);
             int k=options.showMenu(PopupMenu::Options().withTargetScreenArea({e.getScreenX(),e.getScreenY(),1,1}));
+            if(!safe)return;
+            if(k==openRollCommand){openSelectedRoll();return;}
             if(k==1)command(4);
             else if(k==2)command(6);
             else if(k==3)groupMenu();
             else if(k==4){if(!markedClip(current()))marked.clear();command(20);}
-            else if(k>=11&&k<=25){
+            else if((k>=11&&k<=15)||(k>=21&&k<=25)){
                 const int shifts[]={0,1,-1,12,-12,0};
                 if(!markedClip(current()))marked.clear();
                 transpose(shifts[k%10],k>=20);

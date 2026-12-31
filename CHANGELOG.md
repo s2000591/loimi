@@ -4,6 +4,8 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 ## Seuraava versio
 
+- Sovituksen MIDI-kuvion ja raidan nimen pikavalikossa on nyt **Avaa pianorullassa** (F3).
+
 - Sovituksen painikkeiden työkaluvihjeet kertovat toiminnon kohteen ja pikanäppäimen. Myös mikserin efektiriveillä on vihjeet.
 
 - Sovituksen kuvioissa näkyvät tunnistetut soinnut ja käytetyt sävelet transponoinnin jälkeen. Valitun osan sävelet näkyvät myös raitanimen alla. Rummuiksi merkityillä raidoilla sävelnimet jäävät pois.

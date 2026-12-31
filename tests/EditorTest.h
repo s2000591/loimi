@@ -162,7 +162,12 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
               view.arranger->tipAt(view.arranger->actionBounds(4).getCentre()).contains("F6")&&
               view.arranger->tipAt(Arranger::toolBounds(8).getCentre()).isEmpty()&&
               view.arranger->tipAt({98,18}).isEmpty(),"arranger contextual tips and gaps");
-        key('+');check(m.part==1,"arranger next section");key('G',ctrl);
+        key('+');check(m.part==1,"arranger next section");
+        view.arranger->select(1,1,7);
+        view.arranger->openSelectedRoll();
+        check(!view.arranger&&view.piano&&view.document->track==1&&m.part==1&&m.cursor.y==7,
+              "arranger opens selected MIDI clip in roll");
+        key(KeyPress::F2Key);m.move(0,0);
         key('Z',ctrl);check(m.order.size()==1&&m.bank[0].size()==1,"undo test section");
         key('L',ctrl);check(view.showOrder,"tracker order visible");
         key(KeyPress::insertKey,ctrl);view.repeatSource(0);
