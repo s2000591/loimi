@@ -18,6 +18,7 @@ int main(){
     REQUIRE(r.row==16&&!r.repeat&&!r.whole);
     p.mode=p.wholeSong;r=p.request(16,64);
     REQUIRE(r.row==0&&!r.repeat&&r.whole);
+    REQUIRE(!p.locked(true));p.writeDuringPlay=false;
     REQUIRE(p.locked(true)&&!p.locked(false));
     p.writeDuringPlay=true;REQUIRE(!p.locked(true));
     p.input=2;

@@ -84,6 +84,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             FileChooser chooser(String::fromUTF8("Lisää VST3-efekti"),File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
             if(chooser.browseForFileToOpen())insert(chooser.getResult());
         };
+        chain.setTooltip("E = FX 1    1-9 = FX 1-9");
         chain.onClick=[this]{menu();};
         if(i>=0){
             button(output,10,174,146);
@@ -149,6 +150,19 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         if(bundle.hasFileExtension("vst3"))path=bundle;
         attempt([&]{s.install(index,path,false);dirty=true;});
     }
+    void openEditor(te::ExternalPlugin* p){
+        auto* instance=p->getAudioPluginInstance();
+        if(!instance)return;
+        auto& w=editors[p];
+        if(!w)w=std::make_unique<EditorWindow>(*instance);
+        w->setVisible(true);w->toFront(true);
+    }
+    void openSlot(int slot){
+        attempt([&]{
+            auto fx=s.effects(index);
+            if(slot>=0&&slot<int(fx.size()))openEditor(fx[slot]);
+        });
+    }
     void menu(){
         auto fx=s.effects(index);
         PopupMenu options;
@@ -168,11 +182,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             int j=id/10;
             auto* p=fx.at(j);
             switch(id%10){
-                case 1:{
-                    auto& w=editors[p];
-                    if(!w)w=std::make_unique<EditorWindow>(*p->getAudioPluginInstance());
-                    w->setVisible(true);w->toFront(true);break;
-                }
+                case 1:openEditor(p);return;
                 case 2:p->setEnabled(!p->isEnabled());break;
                 case 3:case 4:s.swapEffects(index,j,j+(id%10==3?-1:1));break;
                 case 5:editors.erase(p);p->deleteFromParent();s.edit().restartPlayback();break;
@@ -340,6 +350,13 @@ struct Mixer final:DocumentWindow {
     }
     std::function<bool(const KeyPress&)> transportKey;
     bool keyPressed(const KeyPress& key)override{
+        const int code=key.getKeyCode();
+        if(!key.getModifiers().isAnyModifierKeyDown()&&(code=='E'||(code>='1'&&code<='9'))){
+            for(auto& strip:strips)if(strip->isMouseOver(true)){
+                strip->openSlot(code=='E'?0:code-'1');
+                return true;
+            }
+        }
         if(key.getModifiers().isCtrlDown()&&(key.getKeyCode()=='Z'||key.getKeyCode()=='Y')){
             history(key.getKeyCode()=='Y'||key.getModifiers().isShiftDown());return true;
         }

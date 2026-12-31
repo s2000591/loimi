@@ -33,7 +33,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     std::unique_ptr<WaveView> wave;
     std::unique_ptr<WaveCapture> capture;
     File folder,project;
-    bool dirty=false,help=false,follow=true;
+    bool dirty=false,help=false,follow=false;
     int first=0,playing=-1,playingPart=-1,previewTrack=-1,previewKey=0;
     String message;
     double showUntil=0;

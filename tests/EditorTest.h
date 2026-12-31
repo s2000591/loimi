@@ -46,8 +46,11 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         view.piano->view.setStart(8);
         check(m.cursor.y==0&&m.mark==8,"roll marker independent of edit position");
         key(KeyPress::F2Key);view.setMarker(-1);
-        key('E',ctrl);check(view.playback.writeDuringPlay,"enable live entry");
+        check(view.playback.writeDuringPlay&&!view.follow,"live editing without scrolling");
+        key('F',ctrl);check(view.follow&&view.playback.writeDuringPlay,"independent follow");
+        key('F',ctrl);
         key('E',ctrl);check(!view.playback.writeDuringPlay,"protect live entry");
+        key('E',ctrl);check(view.playback.writeDuringPlay,"enable live entry");
         key('4',alt);
         key(KeyPress::downKey);key(KeyPress::downKey);
         for(char note:std::string_view("BQEQ"))key(note);

@@ -2,6 +2,8 @@
 
 Avaa **Mikseri** tai paina trackerissa **Ctrl+M**. Ikkuna aukeaa valitun raidan kohdalta. Vasemman yläkulman nuolilla voi selata kanavasivuja, joiden koko riippuu ikkunan leveydestä. Stereo-master pysyy oikeassa reunassa. Mikserissä toimivat F5–F8 ja Ctrl+S. Esc tai Ctrl+M sulkee mikseri-ikkunan. Mikserin voi siirtää toiseen näyttöön ja jättää auki soittimen oman ikkunan viereen.
 
+Kun mikseri on aktiivinen, vie hiiri kanavan päälle. **E** avaa ensimmäisen efektin editorin. **1–9** avaa vastaavan efektin ketjun järjestyksessä myös busseilla ja masterissa. Tyhjä paikka ei avaa mitään.
+
 ## Ensimmäinen miksaus
 
 1. Lataa soittimet trackerissa ja käynnistä kierto F6:lla.

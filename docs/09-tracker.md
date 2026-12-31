@@ -16,7 +16,7 @@ Space käynnistää oletuksena F6-kierron. Valitse yläpalkin Space-valikosta ki
 
 Napsauta rivinumeroa tai pianorullan yläasteikkoa. Vihreä merkki jää paikalleen, vaikka siirrät muokkauskursoria. Rivinumeron oikea painike poistaa merkin. Asteikon vetäminen vierittää ja zoomaa edelleen.
 
-Edit OFF suojaa trackerin nuottisyöttöä toiston aikana. Kokeile nuotteja tietokoneen näppäimistöllä tai kytke kirjoitus päälle painikkeesta tai Ctrl+E:llä. Pysäytettynä voi kirjoittaa normaalisti. MIDI-otto aloitetaan erikseen REC-painikkeella.
+Oletuksena **Edit ON** ja **Seuraa pois**. Voit kirjoittaa nuotteja toiston aikana. Toistorivi korostuu erillään kursorista. Ctrl+F kytkee trackerin automaattisen vierityksen ja osan vaihdon sekä sovituksen vierityksen. Ctrl+E vaihtaa esikuunteluun (Edit OFF), jolloin näppäimistöllä voi kokeilla nuotteja kirjoittamatta niitä toiston aikana. MIDI-otto aloitetaan erikseen REC-painikkeella.
 
 Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa valitun INS-numeron ja menee kursorin raidalle. Myös MIDI-otto käyttää valittua soitinta. Oman raidan soitin palauttaa raidan mukaisen syötön. Avaa-painike avaa soittimen ikkunan. Näkymä-valikosta voi valita automaattisen sovituksen tai 50–200 prosentin koon. Jos VST3 ei tue skaalausta, käytä vierityspalkkeja.
 

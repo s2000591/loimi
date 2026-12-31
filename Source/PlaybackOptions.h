@@ -5,7 +5,7 @@ namespace loimi::tracker {
 struct PlaybackOptions {
     enum Mode { pattern, markLoop, markOnce, wholeSong, modes };
     int mode=pattern, input=-1;
-    bool writeDuringPlay=false;
+    bool writeDuringPlay=true;
     struct Request {int row; bool repeat,whole;};
     Request request(int mark,int length)const{
         int at=std::clamp(mark,0,std::max(0,length-1));
