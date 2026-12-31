@@ -102,7 +102,6 @@ struct Event {
     bool operator==(const Event&)const=default;
 };
 struct State {
-    std::function<void(bool)> mediaEdge;
     std::vector<LabelData> labels=std::vector<LabelData>(tracks);
     Pattern song; // Working copy of the active section
     Point cursor;
@@ -194,27 +193,32 @@ struct State {
             }
         return -1;
     }
+    template<class Emit> void emitClip(int k,int t,int offsetRows,Emit emit)const{
+        auto& section=order[k];
+        if(section.places[t].muted)return;
+        const auto& phrase=*bank[t][section.ids[t]];
+        int size=phrase.loop?phrase.loop:section.length;
+        int length=clipRows(k,t);
+        for(int base=0;base<length;base+=size){
+            const int rows=std::min(size,length-base);
+            for(const auto& lane:phrase.data)
+                visitLane(lane,rows,[&](const Tone& n,int row,int,int,int ticks){
+                    int out=n.instrument==-1?t:n.instrument;
+                    if(out<0||out>=count())return;
+                    emit(out,Event{std::clamp(n.note+section.places[t].semitones,0,127),offsetRows+base+row,
+                        (n.delay+ticks+rowTicks-1)/rowTicks,n.velocity(),n.delay,ticks});
+                });
+        }
+    }
     std::vector<std::vector<Event>> timelines()const{
         std::vector<std::vector<Event>> result(count());
         bool reorder=false;
         for(int k=0;k<int(order.size());++k)for(int t=0;t<count();++t){
-            auto& section=order[k];int offsetRows=startRow(k,t);
-            if(section.places[t].muted)continue;
-            reorder|=section.places[t].start>=0;
-            const auto& phrase=*bank[t][section.ids[t]];
-            int size=phrase.loop?phrase.loop:section.length;
-            int length=clipRows(k,t);
-            for(int base=0;base<length;base+=size){
-                const int rows=std::min(size,length-base);
-                for(const auto& lane:phrase.data)
-                    visitLane(lane,rows,[&](const Tone& n,int row,int,int,int ticks){
-                        int out=n.instrument==-1?t:n.instrument;
-                        if(out<0||out>=count())return;
-                        reorder|=out!=t;
-                        result[out].push_back({std::clamp(n.note+section.places[t].semitones,0,127),offsetRows+base+row,(n.delay+ticks+rowTicks-1)/rowTicks,
-                                          n.velocity(),n.delay,ticks});
-                    });
-            }
+            if(order[k].places[t].muted)continue;
+            reorder|=order[k].places[t].start>=0;
+            emitClip(k,t,startRow(k,t),[&](int out,Event event){
+                reorder|=out!=t;result[out].push_back(event);
+            });
         }
         if(reorder)for(auto& line:result)std::stable_sort(line.begin(),line.end(),
             [](auto& a,auto& b){return a.startTick()<b.startTick();});
@@ -232,7 +236,25 @@ struct Grid : State {
     void clearBlock(){anchor.reset();frozenEnd.reset();}
     void startBlock(Point at){anchor=at;frozenEnd.reset();}
     std::vector<std::vector<Cell>> clipboard;
-    std::deque<State> past,future;
+    // A snapshot shares immutable phrases. The active editor buffer is rebuilt
+    // on restore, never retained as a second copy of every track in history.
+    struct Snapshot {
+        std::function<void(bool)> mediaEdge;
+        decltype(State::labels) labels;
+        decltype(State::order) order;
+        decltype(State::bank) bank;
+        decltype(State::columns) columns;
+        Point cursor;
+        int part,bpm;
+        explicit Snapshot(const State& s):labels(s.labels),order(s.order),bank(s.bank),
+            columns(s.columns),cursor(s.cursor),part(s.part),bpm(s.song.bpm){}
+        void restore(State& s){
+            s.labels=std::move(labels);s.order=std::move(order);s.bank=std::move(bank);
+            s.columns=std::move(columns);s.part=part;s.song.bpm=bpm;s.cursor=cursor;
+            s.readPart();
+        }
+    };
+    std::deque<Snapshot> past,future;
     // Topology belongs to both the grid and the audio graph. A pattern
     // undo cannot safely recreate a removed plug-in instance.
     using ClipKey=std::pair<int,int>; // order index, track
@@ -543,17 +565,21 @@ struct Grid : State {
         startBlock({cursor.x,start});cursor.y=std::min(end,song.length-1);
     }
     void remember(){
-        if(past.size()>=128)past.pop_front();
-        past.push_back(*this);
+        commit();
+        past.emplace_back(*this);
+        if(past.size()>128)past.pop_front();
         future.clear();
     }
     void undo(bool redo=false){
         auto& src=redo?future:past; auto& dst=redo?past:future;
         if(src.empty())return;
-        auto edge=src.back().mediaEdge;
-        if(edge)edge(redo);
-        dst.push_back(*this);dst.back().mediaEdge=edge;
-        static_cast<State&>(*this)=src.back();mediaEdge={};src.pop_back();
+        commit();
+        dst.emplace_back(*this);
+        auto& edge=src.back().mediaEdge;
+        try{if(edge)edge(redo);}
+        catch(...){dst.pop_back();throw;}
+        dst.back().mediaEdge=std::move(edge);
+        src.back().restore(*this);src.pop_back();
         clearBlock();volumeDigit=-1;
         if(mark>=song.length)mark=-1;
     }

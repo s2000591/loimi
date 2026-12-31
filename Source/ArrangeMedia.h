@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Session.h"
+#include "SectionCommand.h"
 #include "TimelineEdit.h"
 namespace loimi::tracker {
 struct MediaChange {
@@ -86,11 +87,10 @@ struct MediaChange {
             writeEnvelope(*targets[i],forward?curves[i].newCurve:curves[i].oldCurve,s.grid.song.bpm);
     }
 };
-inline bool editSections(Session& s,int a,int b,int action,int from=-1){
+inline bool editSections(Session& s,SectionCommand command){
     auto& g=s.grid;
-    auto p=g.plan(a,b,action);
+    auto p=command.prepare(g);
     if(p.source.empty())return false;
-    if(from>=0)p.source[p.target]=from;
     auto media=std::make_shared<MediaChange>(s,SpanMap(g,p));
     if(!media->audio.empty()||!media->curves.empty()){
         media->apply(s,true);

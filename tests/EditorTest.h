@@ -52,6 +52,36 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         browser.changeRole(false);
         check(browser.getNumRows()==1&&browser.matches[0].name=="Delta","browser effects");
     }
+    {
+        Recovery recovery;
+        recovery.root=dir.getChildFile("recovery-"+juce::Uuid().toString());
+        auto project=dir.getChildFile("stress.loimi");
+        for(int pass=0;pass<8;++pass){
+            {
+                Session s(engine);s.create(dir.getChildFile("stress.tracktionedit"));
+                s.install(0,vst);s.install(0,vst);
+                auto* fx=s.install(0,effect,false);
+                fx->deleteFromParent();s.edit().restartPlayback();
+                s.install(0,effect,false);
+                s.grid.put({60+pass});
+                if(!pass){
+                    check(!recovery.tick(s,File{},recovery.due-1,true),"early backup");
+                    check(!recovery.tick(s,File{},recovery.due,false),"busy backup");
+                    check(recovery.tick(s,File{},recovery.due,true),"untitled recovery");
+                    check(recovery.contains(recovery.last)&&!recovery.contains(project),"backup paths");
+                }
+                recovery.write(s,project);
+            }
+            {
+                Session copy(engine);copy.restore(recovery.last);
+                check(copy.plugins[0]&&copy.effects(0).size()==1&&copy.grid.song.data[0][0].note==60+pass,"stress recall");
+            }
+            auto stats=processStats();
+            log<<"Lifecycle "<<pass<<" private bytes "<<stats.privateBytes<<" handles "<<stats.handles<<std::endl;
+        }
+        check(recovery.directory(project).findChildFiles(File::findFiles,false,"*.loimi").size()==5,"backup rotation");
+        recovery.root.deleteRecursively();
+    }
     const auto file=dir.getChildFile("test.loimi");
     {
         CommandSearch search;

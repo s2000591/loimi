@@ -6,6 +6,12 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 <!-- Lisää tulevat käyttäjälle näkyvät muutokset tähän. -->
 
+## 0.16.0
+
+- Muuttuneesta projektista syntyy kahden minuutin välein palautuskopio, kun toisto ja tallennus ovat pysähtyneet. Tiedostovalikossa on Avaa palautuskopio. Palautettu työ tallennetaan uudella nimellä.
+- Ctrl+K → Diagnostiikka näyttää prosessin muistinkäytön, kahvat, kumoushistorian koon, MIDI-laskennan määrän ja palautuskopion polun.
+- Trackerin kumous säilyttää 128 askelta vähemmällä muistilla. MIDI-laskenta käyttää muuttumattomien sijoitusten tapahtumia uudelleen. Projektimuoto ja pikanäppäimet säilyvät.
+
 ## 0.15.0
 
 - Ctrl+I avaa pluginiselaimen soittimiin ja Ctrl+Shift+I efekteihin trackerissa ja sovituksessa. Otsikko näyttää kohderaidan.
