@@ -4,6 +4,8 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 ## Seuraava versio
 
+- Mikserin kanavat, bussit ja master näyttävät efektit allekkain käsittelyjärjestyksessä. Jokaisella rivillä on Avaa, ohitus, siirtonuolet ja poisto. Nuolilla tehdyn siirron voi kumota. Oletusikkunassa näkyy kuusi efektiä, pidemmät ketjut voi vierittää.
+
 - Pianorullan tahtiviivaimen napsautus siirtää myös käynnissä olevan toiston valittuun kohtaan. Vihreä viiva näyttää aloitusmerkin nuottialueella.
 - Trackerin Shift+Delete ei enää siirrä soluja eikä tyhjennä blokkia. Shift+Insert toimii kuten ennen.
 - Trackerin Backspace tyhjentää edellisen rivin kentän samasta sarakkeesta ja siirtyy siihen. VOL-kentässä se palauttaa voimakkuudeksi 48. Ensimmäisellä rivillä se ei tee mitään.

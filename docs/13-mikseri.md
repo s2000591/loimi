@@ -9,8 +9,8 @@ Kun mikseri on aktiivinen, vie hiiri kanavan päälle. **E** avaa ensimmäisen e
 1. Lataa soittimet trackerissa ja käynnistä kierto F6:lla.
 2. Säädä kanavan vaakaliu'ulla panorointia ja pystyliu'ulla tasoa. Kaksoisnapsauta palauttaaksesi keskikohdan tai 0 dB. Mittarit näyttävät vasemman ja oikean kanavan huiput. Punainen tarkoittaa yli 0 dB:n tasoa.
 3. **Mute** mykistää raidan. **Solo** jättää kuultaviin sooloon valitut raidat. Tarkista nämä ennen vientiä.
-4. Pudota luotettu .vst3-efekti mikserikanavalle tai paina **+ VST3 FX**. Trackerin otsikkoon pudotetaan edelleen soitin.
-5. Avaa efektipainikkeesta ketju. Valitse efektin nimen alta Avaa, Ohita, Siirrä ylemmäs, Siirrä alemmas tai Poista. Numerot ilmaisevat käsittelyjärjestyksen. Sama toimii masterissa.
+4. Pudota luotettu .vst3-efekti mikserikanavalle tai paina **+ FX**. Trackerin otsikkoon pudotetaan edelleen soitin.
+5. Efektit näkyvät allekkain käsittelyjärjestyksessä. **Avaa** avaa rivin editorin, **On / Ohi** vaihtaa ohitusta ja **×** poistaa efektin. Siirrä efektiä nuolilla **↑ ↓**. Siirron voi kumota ja tehdä uudelleen mikserissä. Sama toimii busseissa ja masterissa.
 6. Tallenna Ctrl+S:llä trackerissa. Vie WAV käyttää samaa miksausta. Kahden sekunnin jälkisointi voi leikata pitkän kaiun.
 
 Signaali kulkee soittimesta raidan efektien kautta raidan voimakkuuteen ja panorointiin. Raidat summataan ennen master-efektejä ja masterin lopputason säätöä. Erillistä automaattista normalisointia tai limitteriä ei ole.
@@ -37,19 +37,19 @@ Erillislähdöt tukevat VST3-soittimen ilmoittamia lähtöjä enintään 64 audi
 
 ## Efektihaku
 
-**+ VST3 FX** etsii efektit VST3:n oletuskansioista ja käyttäjän omasta paikallisesta VST3-kansiosta. Lisää muita luotettuja hakemistoja **+ Kansio** -painikkeella. Ensimmäisellä kerralla luettelo täydentyy moduuli kerrallaan. Hae nimellä tai valmistajalla ja valitse kaksoisnapsautuksella. Myös **Tiedosto...** ja raahaus toimivat edelleen.
+**+ FX** etsii efektit VST3:n oletuskansioista ja käyttäjän omasta paikallisesta VST3-kansiosta. Lisää muita luotettuja hakemistoja **+ Kansio** -painikkeella. Ensimmäisellä kerralla luettelo täydentyy moduuli kerrallaan. Hae nimellä tai valmistajalla ja valitse kaksoisnapsautuksella. Myös **Tiedosto...** ja raahaus toimivat edelleen.
 
 Loimi tutkii moduulit erillisessä prosessissa, joka saa enintään 20 sekuntia aikaa moduulia kohti. Prosessi käyttää samoja käyttäjäoikeuksia kuin Loimi. Käytä vain luotettuja lisäosia. Soittimet suodatetaan tuloksista. Asetukset ja tunnistetut moduulit tallentuvat tiedostoon `%APPDATA%\Loimi\effects-v1.xml`. Kesken jäänyt haku jatkuu, kun avaat luettelon seuraavan kerran. **Hae uudelleen** tarkistaa myös aiemmin tunnistetut moduulit.
 
 ## EQ ja Comp · 0.12.1
 
-Jokaisella mikserikanavalla, myös bussilla ja masterilla, on kaksi pikapaikkaa. Tyhjä paikka ei lisää efektiä signaaliin. Avaa tyhjä paikka nimipainikkeella. Nuoli avaa valikon myös varatussa paikassa. Valitse **Kaikki VST3-efektit…**, jos luettelo on tyhjä tai haluamasi efekti puuttuu.
+Kanavan **EQ ▾** ja **Comp ▾** avaavat pikapaikkojen valikot. Valitse **Kaikki VST3-efektit…**, jos luettelo on tyhjä tai haluamasi efekti puuttuu. Tyhjä paikka ei lisää efektiä signaaliin.
 
 Lisää efektikirjastossa tagi **EQ** tai **Comp**. Näin löydät myös erikoisnimiset efektit. Valikko ehdottaa lisäksi nimen ja VST3-luokan perusteella sopivia efektejä. Dynamics-luokassa voi olla muitakin dynamiikkatyökaluja. Tagitetut ja tähdellä merkityt osumat ovat ensin. Kymmenen ensimmäisen jälkeen loput löytyvät kohdasta Muut.
 
-- Nimi avaa ladatun efektin editorin. I/O-painike ohittaa tai palauttaa efektin.
-- Nuolesta voit vaihtaa tai poistaa efektin ja vaihtaa EQ:n ja kompressorin järjestyksen. Vaihto säilyttää ohituksen, mutta korvaa vanhan efektin asetukset. Tallenna ennen vaihtoa, sillä mikserin kumous ei palauta poistettua efektiä.
-- FX ja numero näyttävät koko ketjun pituuden. Avaa siitä todellinen käsittelyjärjestys. Pikapaikat ovat tavallisia saman ketjun efektejä, joten myös E ja 1–9 seuraavat ketjun järjestystä.
+- Oletusikkunassa näkyy kuusi riviä eli esimerkiksi neljä muuta efektiä sekä EQ ja Comp. Pienessä ikkunassa tai pidemmässä ketjussa vieritä listaa hiiren rullalla.
+- Pikapaikan valikosta voit vaihtaa efektin. Vaihto säilyttää ohituksen, mutta korvaa vanhan efektin asetukset. Tallenna ennen vaihtoa tai poistoa, sillä mikserin kumous ei palauta poistettua efektiä.
+- EQ ja Comp näkyvät ketjussa omilla riveillään. Myös E ja 1–9 seuraavat ketjun järjestystä.
 - Uudet pikapaikat tulevat oletuksena ennen tavallisia efektejä, EQ ennen kompressoria. Vanhoja efektejä ei siirretä pikapaikkoihin automaattisesti. Paikat tallentuvat projektin mukana.
 
 [Myöhempi kokeilu](28-mikserin-integraatio.md)

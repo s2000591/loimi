@@ -54,12 +54,62 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
     }
     TextButton output;
     std::function<void(int)> reroute;
-    TextButton mute{"Mute"},solo{"Solo"},add{"+ VST3 FX"},chain;
+    TextButton mute{"Mute"},solo{"Solo"},add{"+ FX"};
     StereoMeter meter;
     std::map<te::ExternalPlugin*,std::unique_ptr<EditorWindow>>& editors;
-    struct Quick {
-        TextButton power,name,arrow;
-    } quick[2];
+    struct Quick { TextButton name; } quick[2];
+    struct EffectRow final:Component {
+        ValueTree state;
+        Label title;
+        TextButton power,open{"Avaa"},up{String::fromUTF8("↑")},down{String::fromUTF8("↓")},remove{String::fromUTF8("×")};
+        EffectRow(){
+            addAndMakeVisible(title);
+            title.setFont(Font(FontOptions(13,Font::bold)));
+            title.setBorderSize(BorderSize<int>(0,4,0,2));
+            for(auto* b:{&power,&open,&up,&down,&remove}){
+                addAndMakeVisible(b);
+                b->setMouseClickGrabsKeyboardFocus(false);
+                b->setColour(TextButton::buttonColourId,Colour(0xff30434d));
+            }
+            open.setColour(TextButton::buttonColourId,Colour(0xff285e68));
+            remove.setColour(TextButton::textColourOffId,Colour(0xffffada3));
+            up.setTooltip(String::fromUTF8("Siirrä ylemmäs"));
+            down.setTooltip(String::fromUTF8("Siirrä alemmas"));
+            remove.setTooltip("Poista efekti");
+        }
+        void resized()override{
+            title.setBounds(0,0,getWidth(),19);
+            auto area=getLocalBounds().withTrimmedTop(19).withHeight(24);
+            power.setBounds(area.removeFromLeft(33).reduced(1,0));
+            remove.setBounds(area.removeFromRight(22).reduced(1,0));
+            down.setBounds(area.removeFromRight(22).reduced(1,0));
+            up.setBounds(area.removeFromRight(22).reduced(1,0));
+            open.setBounds(area.reduced(1,0));
+        }
+        void paint(Graphics& g)override{
+            g.fillAll(Colour(0xff162329));
+        }
+        void bind(te::ExternalPlugin& p,int j,int count){
+            state=p.state;
+            auto tag=state.getProperty("loimiQuick").toString();
+            auto name=String(j+1)+"  "+(tag.isEmpty()?String():tag+" / ")+p.getName();
+            title.setText(name,dontSendNotification);
+            title.setTooltip(name);
+            title.setColour(Label::textColourId,Colour(!p.isEnabled()?0xff98a6aa:tag.isEmpty()?0xffedf5f5:0xffffc57b));
+            open.setTooltip("Avaa "+name);
+            power.setButtonText(p.isEnabled()?"On":"Ohi");
+            power.setTooltip(p.isEnabled()?"Ohita efekti":"Palauta efekti");
+            power.setColour(TextButton::buttonColourId,Colour(p.isEnabled()?0xff367863:0xff49393a));
+            up.setEnabled(j>0);down.setEnabled(j+1<count);
+        }
+    };
+    Component fxBody;
+    Viewport fxViewport;
+    Label emptyChain;
+    std::vector<std::unique_ptr<EffectRow>> rows;
+    static constexpr int rowHeight=46;
+    int countFX=0,meterTop=0;
+    std::function<void(int,ValueTree,ValueTree)> recordOrder;
     static String role(int k){return k==0?"EQ":"Comp";}
     te::ExternalPlugin* assigned(int k){
         for(auto* p:s.effects(index))if(p->state.getProperty("loimiQuick").toString()==role(k))return p;
@@ -154,15 +204,21 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             b.setMouseClickGrabsKeyboardFocus(false);
         };
         for(int k=0;k<2;++k){
-            auto& q=quick[k];
-            button(q.power,10,49+k*27,24);button(q.name,36,49+k*27,94);button(q.arrow,132,49+k*27,24);
-            for(auto* b:{&q.power,&q.name,&q.arrow})b->setSize(b->getWidth(),25);
-            q.arrow.setButtonText(String::fromUTF8("▾"));
-            q.arrow.onClick=[this,k]{attempt([&]{quickMenu(k);});};
-            q.name.onClick=[this,k]{attempt([&]{if(auto* p=assigned(k))openEditor(p);else quickMenu(k);});};
-            q.power.onClick=[this,k]{attempt([&]{if(auto* p=assigned(k)){p->setEnabled(!p->isEnabled());dirty=true;}});};
+            auto& b=quick[k].name;
+            button(b,k?52:6,48,k?58:44);
+            b.setButtonText(role(k)+String::fromUTF8(" ▾"));
+            b.onClick=[this,k]{attempt([&]{quickMenu(k);});};
         }
-        button(add,10,104,69);button(chain,81,104,75);refresh();
+        button(add,112,48,48);
+        add.setTooltip(String::fromUTF8("Lisää VST3-efekti"));
+        addAndMakeVisible(fxViewport);
+        fxViewport.setViewedComponent(&fxBody,false);
+        fxViewport.setScrollBarsShown(true,false);
+        fxViewport.setScrollBarThickness(10);
+        fxBody.addAndMakeVisible(emptyChain);
+        emptyChain.setText(String::fromUTF8("Ei efektejä"),dontSendNotification);
+        emptyChain.setJustificationType(Justification::centred);
+        emptyChain.setColour(Label::textColourId,Colour(0xff94a9ad));
         add.onClick=[this]{
             EffectPicker picker;
             DialogWindow::LaunchOptions options;
@@ -180,8 +236,6 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             FileChooser chooser(String::fromUTF8("Lisää VST3-efekti"),File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
             if(chooser.browseForFileToOpen())insert(chooser.getResult());
         };
-        chain.setTooltip("E = FX 1    1-9 = FX 1-9");
-        chain.onClick=[this]{menu();};
         if(i>=0){
             button(output,10,183,146);
             output.onClick=[this]{if(reroute)reroute(index);};
@@ -204,7 +258,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             slider->setColour(Slider::textBoxOutlineColourId,Colours::transparentBlack);
             slider->setTextBoxStyle(Slider::TextBoxBelow,true,100,21);
         }
-        pan.setBounds(12,135,142,46);pan.setRange(-100,100,1);
+        pan.setRange(-100,100,1);
         pan.textFromValueFunction=[](double v){return v==0?String("C"):String(v<0?"L ":"R ")+String(int(std::abs(v)));};
         pan.setDoubleClickReturnValue(true,0);
         pan.setValue(f->getPan()*100,dontSendNotification);
@@ -219,12 +273,18 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         volume.updateText();
         volume.setDoubleClickReturnValue(true,te::decibelsToVolumeFaderPosition(0));
         volume.onValueChange=[this,f]{change(0,f->getSliderPos(),float(volume.getValue()));f->setSliderPos(float(volume.getValue()));dirty=true;};
-        resized();startTimerHz(30);
+        refresh();resized();startTimerHz(30);
     }
-    ~Strip()override{volume.setLookAndFeel(nullptr);}
+    ~Strip()override{fxViewport.setViewedComponent(nullptr,false);volume.setLookAndFeel(nullptr);}
     void resized()override{
         const int base=getHeight()-40;
-        volume.setBounds(1,214,109,base-217);
+        const int listH=std::clamp(getHeight()-343,rowHeight,6*rowHeight);
+        fxViewport.setBounds(6,81,154,listH);
+        layoutChain();
+        pan.setBounds(12,82+listH,142,46);
+        if(index>=0)output.setBounds(10,130+listH,146,30);
+        meterTop=165+listH;
+        volume.setBounds(1,meterTop-4,109,base-meterTop+1);
         mute.setTopLeftPosition(10,base);solo.setTopLeftPosition(86,base);
     }
     void refresh(){
@@ -233,23 +293,56 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             output.setButtonText("Out > "+(d<0?String("Master"):s.track(d).getName()));
         }
         auto fx=s.effects(index);
-        chain.setEnabled(!fx.empty());
-        chain.setButtonText("FX "+String(int(fx.size())));
-        auto* eq=assigned(0);auto* comp=assigned(1);
-        bool reversed=eq&&comp&&std::find(fx.begin(),fx.end(),comp)<std::find(fx.begin(),fx.end(),eq);
-        positionQuick(0,eq,reversed?1:0);
-        positionQuick(1,comp,reversed?0:1);
+        for(int k=0;k<2;++k)
+            quick[k].name.setColour(TextButton::buttonColourId,Colour(assigned(k)?0xff625039:0xff30434d));
+        countFX=int(fx.size());
+        emptyChain.setVisible(countFX==0);
+        // Keep controls alive across callbacks, including removal of the last row.
+        while(int(rows.size())<countFX){
+            int j=int(rows.size());
+            auto& r=*rows.emplace_back(std::make_unique<EffectRow>());
+            fxBody.addAndMakeVisible(r);
+            r.open.onClick=[this,j]{act(j,Action::open);};
+            r.up.onClick=[this,j]{act(j,Action::up);};
+            r.down.onClick=[this,j]{act(j,Action::down);};
+            r.power.onClick=[this,j]{act(j,Action::bypass);};
+            r.remove.onClick=[this,j]{act(j,Action::remove);};
+        }
+        for(int j=0;j<int(rows.size());++j){
+            rows[j]->setVisible(j<countFX);
+            if(j<countFX)rows[j]->bind(*fx[j],j,countFX);
+            else rows[j]->state=ValueTree();
+        }
+        layoutChain();
     }
-    void positionQuick(int k,te::ExternalPlugin* p,int row){
-        auto& q=quick[k];
-        for(auto* b:{&q.power,&q.name,&q.arrow})b->setTopLeftPosition(b->getX(),49+row*27);
-        q.power.setEnabled(p!=nullptr);
-        q.power.setButtonText(!p?"-":p->isEnabled()?"I":"O");
-        q.power.setTooltip("Ohita "+role(k));
-        q.power.setColour(TextButton::buttonColourId,p&&p->isEnabled()?Colour(0xff367863):Colour(0xff26333a));
-        q.name.setColour(TextButton::buttonColourId,Colour(k?0xff37425e:0xff254949));
-        q.name.setButtonText(role(k)+(p?" "+p->getName():String(" +")));
-        q.name.setTooltip(p?p->getName():"Valitse "+role(k));
+    void layoutChain(){
+        int h=countFX*rowHeight;
+        int w=fxViewport.getWidth()-(h>fxViewport.getHeight()?10:0);
+        fxBody.setSize(w,std::max(h,fxViewport.getHeight()));
+        emptyChain.setBounds(0,0,w,rowHeight);
+        for(int j=0;j<countFX;++j)rows[j]->setBounds(0,j*rowHeight,w,rowHeight);
+    }
+    enum class Action {open,up,down,bypass,remove};
+    void act(int j,Action action){
+        attempt([&]{
+            auto fx=s.effects(index);
+            if(j>=int(fx.size())||rows[j]->state!=fx[j]->state)return;
+            auto* p=fx[j];
+            if(action==Action::open){openEditor(p);return;}
+            if(action==Action::bypass)p->setEnabled(!p->isEnabled());
+            else if(action==Action::remove){
+                editors.erase(p);p->deleteFromParent();s.edit().restartPlayback();
+            }else{
+                int target=j+(action==Action::up?-1:1);
+                if(target<0||target>=int(fx.size()))return;
+                auto a=p->state,b=fx[target]->state;
+                s.swapEffects(index,j,target);
+                if(recordOrder)recordOrder(index,a,b);
+                int y=std::clamp(fxViewport.getViewPositionY(),(target+1)*rowHeight-fxViewport.getHeight(),target*rowHeight);
+                fxViewport.setViewPosition(0,y);
+            }
+            dirty=true;
+        });
     }
     template<typename Fn>void attempt(Fn fn){
         try{fn();refresh();}
@@ -277,33 +370,6 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             if(slot>=0&&slot<int(fx.size()))openEditor(fx[slot]);
         });
     }
-    void menu(){
-        auto fx=s.effects(index);
-        PopupMenu options;
-        for(int j=0;j<int(fx.size());++j){
-            PopupMenu sub;
-            int id=j*10;
-            sub.addItem(id+1,"Avaa");
-            sub.addItem(id+2,"Ohita",true,!fx[j]->isEnabled());
-            sub.addItem(id+3,String::fromUTF8("Siirrä ylemmäs"),j>0);
-            sub.addItem(id+4,String::fromUTF8("Siirrä alemmas"),j+1<int(fx.size()));
-            sub.addSeparator();sub.addItem(id+5,"Poista");
-            options.addSubMenu(String(j+1)+"   "+fx[j]->getName()+(fx[j]->isEnabled()?"":"   (ohitettu)"),sub);
-        }
-        int id=options.showMenu(PopupMenu::Options().withTargetComponent(&chain));
-        if(id<=0)return;
-        attempt([&]{
-            int j=id/10;
-            auto* p=fx.at(j);
-            switch(id%10){
-                case 1:openEditor(p);return;
-                case 2:p->setEnabled(!p->isEnabled());break;
-                case 3:case 4:s.swapEffects(index,j,j+(id%10==3?-1:1));break;
-                case 5:editors.erase(p);p->deleteFromParent();s.edit().restartPlayback();break;
-            }
-            dirty=true;
-        });
-    }
     void timerCallback()override{
         if(!isShowing()){meter.attach(nullptr);return;}
         auto* f=s.fader(index);
@@ -315,7 +381,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         if(index<0){
             if(auto* context=s.transport().getCurrentPlaybackContext())source=&context->masterLevels;
         }else if(auto* plugin=s.track(index).getLevelMeterPlugin())source=&plugin->measurer;
-        meter.attach(source);meter.poll();repaint(88,207,76,getHeight()-246);
+        meter.attach(source);meter.poll();repaint(88,meterTop-10,76,getHeight()-meterTop-29);
     }
     void paint(Graphics& g)override{
         g.fillAll(Colour(index<0?0xff2b3337:0xff202e36));
@@ -327,13 +393,13 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         g.drawText(index<0?String("Stereo"):extra?(s.kind(index)=="bus"?String("BUS"):String("VST3 OUT")):s.plugins[index]?s.plugins[index]->getName():!s.audio(index).empty()?String("WAV"):String::fromUTF8("—"),10,26,146,21,Justification::centredLeft);
         if(index<0)g.drawText("STEREO OUT",0,getHeight()-40,getWidth(),30,Justification::centred);
         int bottom=getHeight()-71;
-        auto y=[bottom](float d){return bottom-int(std::clamp((d+60)/63.f,0.f,1.f)*(bottom-218));};
+        auto y=[this,bottom](float d){return bottom-int(std::clamp((d+60)/63.f,0.f,1.f)*(bottom-meterTop));};
         g.setFont(12.f);
         for(int d:{0,-6,-12,-24,-36,-48,-60})
             g.drawText(String(d),85,y(float(d))-7,28,14,Justification::centredRight);
         for(int ch=0;ch<2;++ch){
             int x=119+ch*16;
-            g.setColour(Colour(0xff10191f));g.fillRect(x,218,12,bottom-218);
+            g.setColour(Colour(0xff10191f));g.fillRect(x,meterTop,12,bottom-meterTop);
             int py=y(meter.db[ch]);
             for(auto band:{-60,-6,0}){
                 g.setColour(Colour(band==0?0xffff695e:band==-6?0xffffc57b:0xff83ddbb));
@@ -356,7 +422,7 @@ struct Mixer final:DocumentWindow {
     Session& session;
     bool& dirty;
     int page=0,channels=4;
-    struct Change {int channel,control;float before,after;std::vector<int> group{};};
+    struct Change {int channel,control;float before,after;std::vector<int> group{};ValueTree fxA{},fxB{};};
     std::deque<Change> past,future;
     TextButton back{"Kumoa"},forward{"Uudelleen"};
     void buttons(){back.setEnabled(!past.empty());forward.setEnabled(!future.empty());}
@@ -387,6 +453,16 @@ struct Mixer final:DocumentWindow {
             if(a.group.empty())apply(a.channel);
             else for(int i:a.group)apply(i);
         }
+        if(a.control==4){
+            auto fx=session.effects(a.channel);
+            int x=-1,y=-1;
+            for(int j=0;j<int(fx.size());++j){
+                if(fx[j]->state==a.fxA)x=j;
+                if(fx[j]->state==a.fxB)y=j;
+            }
+            if(x<0||y<0||std::abs(x-y)!=1){from.pop_back();buttons();return;}
+            session.swapEffects(a.channel,x,y);
+        }
         (redo?past:future).push_back(a);from.pop_back();
         if(a.channel>=0)page=a.channel/channels;
         dirty=true;buttons();refresh();
@@ -395,7 +471,7 @@ struct Mixer final:DocumentWindow {
     Mixer(Session& s,bool& modified,int active):DocumentWindow("Loimi  /  Mikseri",Colour(0xff121c22),closeButton),
         session(s),dirty(modified),page(active/4){
         setUsingNativeTitleBar(true);
-        body.setSize(872,520);setContentNonOwned(&body,true);
+        body.setSize(872,680);setContentNonOwned(&body,true);
         body.addAndMakeVisible(prev);body.addAndMakeVisible(next);body.addAndMakeVisible(caption);body.addAndMakeVisible(bus);
         prev.setBounds(10,8,42,30);next.setBounds(58,8,42,30);bus.setBounds(108,8,85,30);
         body.addAndMakeVisible(back);body.addAndMakeVisible(forward);
@@ -465,6 +541,10 @@ struct Mixer final:DocumentWindow {
             body.addAndMakeVisible(*strip);strip->setBounds(x,47,166,body.getHeight()-57);
             strip->recordChange=[this](int channel,int control,float a,float b,bool same){
                 record(channel,control,a,b,same);
+            };
+            strip->recordOrder=[this](int channel,ValueTree a,ValueTree b){
+                record(channel,4,0,0,false);
+                past.back().fxA=a;past.back().fxB=b;
             };
             strip->reroute=[this](int source){
                 Component::SafePointer<Mixer> safe(this);

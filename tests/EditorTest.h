@@ -437,14 +437,18 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     strip.loadQuick(1,effect);strip.loadQuick(0,effect);strip.refresh();
     check(recalled.effects(0).size()==4&&strip.assigned(0)==recalled.effects(0)[0]&&
           strip.assigned(1)==recalled.effects(0)[1],"quick insert order");
-    strip.quick[0].power.onClick();
+    check(strip.countFX==4&&strip.fxViewport.getHeight()>=6*Strip::rowHeight&&
+          !strip.rows[0]->up.isEnabled()&&!strip.rows[3]->down.isEnabled()&&
+          strip.rows[3]->open.getButtonText()=="Avaa","direct insert controls");
+    strip.rows[0]->power.onClick();
     strip.loadQuick(0,effect);
     auto* retained=strip.assigned(0);
     check(retained&&!retained->isEnabled()&&recalled.effects(0).size()==4,"replace bypassed EQ");
     try{strip.loadQuick(0,dir.getChildFile("missing.vst3"));}catch(const std::exception&){}
     check(strip.assigned(0)==retained,"keep EQ after failed load");
-    recalled.swapEffects(0,0,1);strip.refresh();
-    check(strip.quick[1].name.getY()<strip.quick[0].name.getY(),"quick display order");
+    strip.refresh();strip.rows[0]->down.onClick();
+    check(strip.rows[0]->state==strip.assigned(1)->state&&strip.rows[1]->state==retained->state&&
+          strip.rows[0]->getBottom()<=strip.rows[1]->getY()&&!retained->isEnabled(),"quick display order");
     panel.strips.back()->loadQuick(0,effect);panel.strips.back()->refresh();
     {
         auto path=dir.getChildFile("quick.loimi");recalled.save(path);
@@ -454,12 +458,16 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
               !restored.effects(0).at(1)->isEnabled()&&
               restored.effects(-1).at(0)->state.getProperty("loimiQuick").toString()=="EQ","quick recall");
     }
+    panel.history(false);
+    check(recalled.effects(0)[0]==retained,"undo insert move");
+    panel.history(true);
+    check(recalled.effects(0)[1]==retained,"redo insert move");
     auto original=recalled.fader(0)->getSliderPos();
     panel.strips.front()->volume.onDragStart();
     panel.strips.front()->volume.setValue(.31,sendNotificationSync);
     panel.strips.front()->volume.setValue(.5,sendNotificationSync);
     panel.strips.front()->volume.onDragEnd();
-    check(panel.past.size()==1,"one undo per drag");
+    check(panel.past.size()==2,"one undo per drag");
     panel.history(false);
     check(std::abs(recalled.fader(0)->getSliderPos()-original)<.001f,"volume undo");
     panel.history(true);
@@ -474,6 +482,7 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     panel.body.setSize(1385,520);
     check(panel.channels==7&&panel.page==0&&panel.strips.size()==6&&panel.strips.back()->index==-1,"wide mixer with master");
     panel.body.setSize(365,400);
+    check(panel.strips.front()->fxBody.getHeight()>panel.strips.front()->fxViewport.getHeight(),"scroll compact chain");
     check(panel.channels==1&&panel.strips.back()->getRight()<=panel.body.getWidth()
           &&panel.strips.back()->getBottom()<=panel.body.getHeight(),"compact mixer fits");
     {
