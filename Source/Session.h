@@ -197,7 +197,7 @@ struct Session {
             for(auto* w:audio(i))end=std::max(end,w->getPosition().getEnd().inSeconds());
         return end;
     }
-    void install(int i,const File& path,bool instrument=true,const juce::PluginDescription* picked=nullptr){
+    te::ExternalPlugin* install(int i,const File& path,bool instrument=true,const juce::PluginDescription* picked=nullptr,te::ExternalPlugin* before=nullptr){
         check(i>=0||!instrument,"Master accepts effects only");
         check(!instrument||audio(i).empty(),"Valitse soittimelle raita ilman audioklippejä.");
         check(!instrument||!rack(i),"Sulje ensin soittimen lisälähdöt mikserissä");
@@ -211,7 +211,7 @@ struct Session {
         auto* next=dynamic_cast<te::ExternalPlugin*>(p.get());
         check(next!=nullptr,"VST3 load failed");
         auto& list=chain(i);
-        list.insertPlugin(p,instrument?0:(i<0?-1:list.indexOf(fader(i))),nullptr);
+        list.insertPlugin(p,before?list.indexOf(before):instrument?0:(i<0?-1:list.indexOf(fader(i))),nullptr);
         check(list.indexOf(next)>=0,"VST3 insert failed");
         next->initialiseFully();
         if(!next->getAudioPluginInstance()){
@@ -223,6 +223,7 @@ struct Session {
             plugins[i]=next;
         }
         edit().restartPlayback();
+        return next;
     }
     template<class F> void visitAutomation(F fn){
         auto visit=[&](te::Plugin& plugin){

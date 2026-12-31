@@ -1,4 +1,4 @@
-# Loimi 0.9.0 · Mikseri ja raidat
+# Loimi 0.12.1 · Mikseri ja raidat
 
 Avaa **Mikseri** tai paina trackerissa **Ctrl+M**. Ikkuna aukeaa valitun raidan kohdalta. Vasemman yläkulman nuolilla voi selata kanavasivuja, joiden koko riippuu ikkunan leveydestä. Stereo-master pysyy oikeassa reunassa. Mikserissä toimivat F5–F8 ja Ctrl+S. Esc tai Ctrl+M sulkee mikseri-ikkunan. Mikserin voi siirtää toiseen näyttöön ja jättää auki soittimen oman ikkunan viereen.
 
@@ -21,7 +21,7 @@ Signaali kulkee soittimesta raidan efektien kautta raidan voimakkuuteen ja panor
 
 Raitoja voi olla 1–32. Raidan poisto koskee kaikkia osia, soittimen asetuksia ja raidan efektejä. Poisto kysyy vahvistuksen. Sekä lisääminen että poistaminen pysäyttävät toiston ja tyhjentävät trackerin kumoamishistorian. Ctrl+Z koskee trackerimuokkauksia. Tee tarvittaessa ensin kopio Ctrl+Shift+S:llä.
 
-Loimi lukee ruudukon muodot L1–L6 ja tallentaa sen L6-muodossa. Mikserin lisäkanavat tallennetaan erikseen samaan projektitiedostoon. Jos käytät niitä, tarvitset avaamiseen vähintään version 0.9.0. Jos käytetty VST3 puuttuu, avaus voi epäonnistua. Säilytä alkuperäinen tiedosto.
+Loimi lukee ruudukon muodot L1–L7. Sovituksessa transponoidut sijoitukset vaativat tallennettaessa L7-muodon. Mikserin lisäkanavat tallennetaan erikseen samaan projektitiedostoon. Jos käytät niitä, tarvitset avaamiseen vähintään version 0.9.0. Jos käytetty VST3 puuttuu, avaus voi epäonnistua. Säilytä alkuperäinen tiedosto.
 
 ## Ryhmäbussit ja erillislähdöt
 
@@ -40,3 +40,16 @@ Erillislähdöt tukevat VST3-soittimen ilmoittamia lähtöjä enintään 64 audi
 **+ VST3 FX** etsii efektit VST3:n oletuskansioista ja käyttäjän omasta paikallisesta VST3-kansiosta. Lisää muita luotettuja hakemistoja **+ Kansio** -painikkeella. Ensimmäisellä kerralla luettelo täydentyy moduuli kerrallaan. Hae nimellä tai valmistajalla ja valitse kaksoisnapsautuksella. Myös **Tiedosto...** ja raahaus toimivat edelleen.
 
 Loimi tutkii moduulit erillisessä prosessissa, joka saa enintään 20 sekuntia aikaa moduulia kohti. Prosessi käyttää samoja käyttäjäoikeuksia kuin Loimi. Käytä vain luotettuja lisäosia. Soittimet suodatetaan tuloksista. Asetukset ja tunnistetut moduulit tallentuvat tiedostoon `%APPDATA%\Loimi\effects-v1.xml`. Kesken jäänyt haku jatkuu, kun avaat luettelon seuraavan kerran. **Hae uudelleen** tarkistaa myös aiemmin tunnistetut moduulit.
+
+## EQ ja Comp · 0.12.1
+
+Jokaisella mikserikanavalla, myös bussilla ja masterilla, on kaksi pikapaikkaa. Tyhjä paikka ei lisää efektiä signaaliin. Avaa tyhjä paikka nimipainikkeella. Nuoli avaa valikon myös varatussa paikassa. Valitse **Kaikki VST3-efektit…**, jos luettelo on tyhjä tai haluamasi efekti puuttuu.
+
+Lisää efektikirjastossa tagi **EQ** tai **Comp**. Näin löydät myös erikoisnimiset efektit. Valikko ehdottaa lisäksi nimen ja VST3-luokan perusteella sopivia efektejä. Dynamics-luokassa voi olla muitakin dynamiikkatyökaluja. Tagitetut ja tähdellä merkityt osumat ovat ensin. Kymmenen ensimmäisen jälkeen loput löytyvät kohdasta Muut.
+
+- Nimi avaa ladatun efektin editorin. I/O-painike ohittaa tai palauttaa efektin.
+- Nuolesta voit vaihtaa tai poistaa efektin ja vaihtaa EQ:n ja kompressorin järjestyksen. Vaihto säilyttää ohituksen, mutta korvaa vanhan efektin asetukset. Tallenna ennen vaihtoa, sillä mikserin kumous ei palauta poistettua efektiä.
+- FX ja numero näyttävät koko ketjun pituuden. Avaa siitä todellinen käsittelyjärjestys. Pikapaikat ovat tavallisia saman ketjun efektejä, joten myös E ja 1–9 seuraavat ketjun järjestystä.
+- Uudet pikapaikat tulevat oletuksena ennen tavallisia efektejä, EQ ennen kompressoria. Vanhoja efektejä ei siirretä pikapaikkoihin automaattisesti. Paikat tallentuvat projektin mukana.
+
+[Myöhempi kokeilu](28-mikserin-integraatio.md)

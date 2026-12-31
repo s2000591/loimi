@@ -1308,7 +1308,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         Bar bar(getWidth());
         rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
         g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
-        g.setFont(13.f);label(0,22,78,17,dirty?"0.12.0 *":"0.12.0",dirty?amber:muted);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.12.1 *":"0.12.1",dirty?amber:muted);
         if(capture||recording){
             g.setFont(FontOptions(15,Font::bold));
             rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);

@@ -255,6 +255,28 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     check(ratio>.21f&&ratio<.29f,"two active half-gain inserts plus one bypassed");
     bool modified=false;
     Mixer panel(recalled,modified,0);
+    auto& strip=*panel.strips.front();
+    check(!strip.assigned(0)&&!strip.assigned(1),"ordinary inserts remain unassigned");
+    strip.loadQuick(1,effect);strip.loadQuick(0,effect);strip.refresh();
+    check(recalled.effects(0).size()==4&&strip.assigned(0)==recalled.effects(0)[0]&&
+          strip.assigned(1)==recalled.effects(0)[1],"quick insert order");
+    strip.quick[0].power.onClick();
+    strip.loadQuick(0,effect);
+    auto* retained=strip.assigned(0);
+    check(retained&&!retained->isEnabled()&&recalled.effects(0).size()==4,"replace bypassed EQ");
+    try{strip.loadQuick(0,dir.getChildFile("missing.vst3"));}catch(const std::exception&){}
+    check(strip.assigned(0)==retained,"keep EQ after failed load");
+    recalled.swapEffects(0,0,1);strip.refresh();
+    check(strip.quick[1].name.getY()<strip.quick[0].name.getY(),"quick display order");
+    panel.strips.back()->loadQuick(0,effect);panel.strips.back()->refresh();
+    {
+        auto path=dir.getChildFile("quick.loimi");recalled.save(path);
+        Session restored(engine);restored.restore(path);
+        check(restored.effects(0).at(0)->state.getProperty("loimiQuick").toString()=="Comp"&&
+              restored.effects(0).at(1)->state.getProperty("loimiQuick").toString()=="EQ"&&
+              !restored.effects(0).at(1)->isEnabled()&&
+              restored.effects(-1).at(0)->state.getProperty("loimiQuick").toString()=="EQ","quick recall");
+    }
     auto original=recalled.fader(0)->getSliderPos();
     panel.strips.front()->volume.onDragStart();
     panel.strips.front()->volume.setValue(.31,sendNotificationSync);

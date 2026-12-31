@@ -2,7 +2,9 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista kuvioista.
 
-**0.12.0 · Windows x64** — [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
+**0.12.1 · Windows x64** — [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
+
+**0.12.1** tuo [mikseriin](docs/13-mikseri.md) kanavakohtaiset EQ- ja Comp-pikapaikat.
 
 **0.12.0** päivittää trackerin F1-ohjeen. Vaihda osaa miinuksella ja plussalla. Shift+F10 soolottaa raidan. Alt+Q/A transponoi valitun blokin myös toiston aikana. Mikserissä E tai 1–9 avaa efektin hiiren alla olevalta kanavalta. [Sovituksessa](docs/19-sovitus.md) F1 avaa pikaohjeen. Tallenna sovituksessa transponoitu projekti uudella nimellä, sillä vanhemmat versiot eivät lue L7-muotoa.
 
@@ -46,6 +48,7 @@ Ensimmäisen testin mittari on, onnistuuko tämä ilman ohjeita. Ensimmäinen sk
 | [Sanasto](docs/25-sanasto.md) | Mitä raita, sarake, kuvio ja osa tarkoittavat? |
 | [Raidat, sarakkeet ja osat](docs/26-raidat-ja-osat.md) | Onko raita soitin vai nuottikaista, ja mitä varastosta kopioidaan? |
 | [Trackerin zoomaus](docs/27-tracker-zoom.md) | Miten näytetään nuotit, jotka osuvat rivien väliin? |
+| [Mikserin jatkokokeilu](docs/28-mikserin-integraatio.md) | Voisiko EQ-käyrää säätää ja kompressorin vaimennusta seurata suoraan mikserissä? |
 
 ## Rajaus
 

@@ -55,6 +55,91 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
     TextButton mute{"Mute"},solo{"Solo"},add{"+ VST3 FX"},chain;
     StereoMeter meter;
     std::map<te::ExternalPlugin*,std::unique_ptr<EditorWindow>>& editors;
+    struct Quick {
+        TextButton power,name,arrow;
+    } quick[2];
+    static String role(int k){return k==0?"EQ":"Comp";}
+    te::ExternalPlugin* assigned(int k){
+        for(auto* p:s.effects(index))if(p->state.getProperty("loimiQuick").toString()==role(k))return p;
+        return nullptr;
+    }
+    void loadQuick(int k,const File& path,const PluginDescription* desc=nullptr){
+        auto* old=assigned(k);
+        auto fx=s.effects(index);
+        auto* before=old;
+        if(!before)for(auto* p:fx){
+            if(k==0||p->state.getProperty("loimiQuick").toString()!="EQ"){before=p;break;}
+        }
+        auto* p=s.install(index,path,false,desc,before);
+        p->state.setProperty("loimiQuick",role(k),nullptr);
+        if(old){
+            p->setEnabled(old->isEnabled());
+            editors.erase(old);old->deleteFromParent();s.edit().restartPlayback();
+        }
+        dirty=true;
+    }
+    void pick(int k){
+        EffectPicker picker;
+        DialogWindow::LaunchOptions options;
+        options.content.setNonOwned(&picker);
+        options.dialogTitle="Loimi / "+role(k);
+        options.dialogBackgroundColour=Colour(0xff162329);
+        options.resizable=false;
+        int result=options.runModal();picker.stopScan();
+        if(result==1)loadQuick(k,File(picker.choice.fileOrIdentifier),&picker.choice);
+        if(result==2){
+            FileChooser chooser("VST3",File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
+            if(chooser.browseForFileToOpen())loadQuick(k,chooser.getResult());
+        }
+    }
+    void quickMenu(int k){
+        auto folder=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Loimi");
+        PluginTags tags;tags.merge(folder.getChildFile("plugin-tags.xml"));
+        EffectPicker::Entry cache;
+        if(auto db=XmlDocument::parse(folder.getChildFile("plugins-v2.xml")))
+            for(auto* item:db->getChildIterator())EffectPicker::read(*item,cache);
+        PopupMenu options,others;
+        int shown=0;
+        for(int pass=0;pass<2;++pass)for(int j=0;j<int(cache.effects.size());++j){
+            auto& d=cache.effects[j];
+            if(d.isInstrument)continue;
+            auto& data=tags.rows[PluginTags::key(d)];
+            bool tagged=data.labels.contains(role(k),true);
+            bool match=tagged||d.name.containsIgnoreCase(role(k))||
+                (k==0?PluginTags::categories(d).contains("EQ",true):d.category.containsIgnoreCase("Dynamics"));
+            if(!match||pass!=int(!tagged&&!data.star))continue;
+            auto label=(data.star?String("* "):String())+d.name+"  /  "+d.manufacturerName;
+            if(shown++<10)options.addItem(100+j,label);
+            else others.addItem(100+j,label);
+        }
+        if(others.getNumItems())options.addSubMenu("Muut",others);
+        options.addItem(1,"Kaikki VST3-efektit...");
+        if(auto* p=assigned(k)){
+            options.addSeparator();
+            options.addItem(2,"Ohita",true,!p->isEnabled());
+            options.addItem(3,String::fromUTF8("Vaihda EQ ja Comp keskenään"),assigned(1-k)!=nullptr);
+            options.addItem(4,"Poista efekti");
+        }
+        int id=options.showMenu(PopupMenu::Options().withTargetComponent(&quick[k].name));
+        if(id>=100){
+            auto& d=cache.effects.at(id-100);
+            loadQuick(k,File(d.fileOrIdentifier),&d);
+        }else if(id==1)pick(k);
+        else if(id>1){
+            auto* p=assigned(k);if(!p)return;
+            if(id==2)p->setEnabled(!p->isEnabled());
+            if(id==3){
+                auto fx=s.effects(index);
+                auto a=std::find(fx.begin(),fx.end(),p),b=std::find(fx.begin(),fx.end(),assigned(1-k));
+                if(a==fx.end()||b==fx.end())return;
+                int x=int(a-fx.begin()),y=int(b-fx.begin());
+                s.swapEffects(index,x,y);
+                if(std::abs(x-y)>1)s.swapEffects(index,y+(x<y?-1:1),x);
+            }
+            if(id==4){editors.erase(p);p->deleteFromParent();s.edit().restartPlayback();}
+            dirty=true;
+        }
+    }
     Colour accent;
     Strip(Session& session,int i,bool& modified,decltype(editors) windows)
         :s(session),index(i),dirty(modified),editors(windows),accent(i<0?0xffffc57b:0xff83ddbb){
@@ -66,7 +151,16 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             b.setColour(TextButton::buttonOnColourId,Colour(0xffa14337));
             b.setMouseClickGrabsKeyboardFocus(false);
         };
-        button(add,10,52,146);button(chain,10,86,146);refresh();
+        for(int k=0;k<2;++k){
+            auto& q=quick[k];
+            button(q.power,10,49+k*27,24);button(q.name,36,49+k*27,94);button(q.arrow,132,49+k*27,24);
+            for(auto* b:{&q.power,&q.name,&q.arrow})b->setSize(b->getWidth(),25);
+            q.arrow.setButtonText(String::fromUTF8("▾"));
+            q.arrow.onClick=[this,k]{attempt([&]{quickMenu(k);});};
+            q.name.onClick=[this,k]{attempt([&]{if(auto* p=assigned(k))openEditor(p);else quickMenu(k);});};
+            q.power.onClick=[this,k]{attempt([&]{if(auto* p=assigned(k)){p->setEnabled(!p->isEnabled());dirty=true;}});};
+        }
+        button(add,10,104,69);button(chain,81,104,75);refresh();
         add.onClick=[this]{
             EffectPicker picker;
             DialogWindow::LaunchOptions options;
@@ -87,7 +181,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         chain.setTooltip("E = FX 1    1-9 = FX 1-9");
         chain.onClick=[this]{menu();};
         if(i>=0){
-            button(output,10,174,146);
+            button(output,10,183,146);
             output.onClick=[this]{if(reroute)reroute(index);};
             button(mute,10,416,70);button(solo,86,416,70);
             mute.setClickingTogglesState(true);solo.setClickingTogglesState(true);
@@ -105,7 +199,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             slider->setColour(Slider::textBoxOutlineColourId,Colours::transparentBlack);
             slider->setTextBoxStyle(Slider::TextBoxBelow,true,100,21);
         }
-        pan.setBounds(12,124,142,48);pan.setRange(-100,100,1);
+        pan.setBounds(12,135,142,46);pan.setRange(-100,100,1);
         pan.textFromValueFunction=[](double v){return v==0?String("C"):String(v<0?"L ":"R ")+String(int(std::abs(v)));};
         pan.setDoubleClickReturnValue(true,0);
         pan.setValue(f->getPan()*100,dontSendNotification);
@@ -125,7 +219,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
     ~Strip()override{volume.setLookAndFeel(nullptr);}
     void resized()override{
         const int base=getHeight()-40;
-        volume.setBounds(1,207,109,base-210);
+        volume.setBounds(1,214,109,base-217);
         mute.setTopLeftPosition(10,base);solo.setTopLeftPosition(86,base);
     }
     void refresh(){
@@ -135,7 +229,22 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
         }
         auto fx=s.effects(index);
         chain.setEnabled(!fx.empty());
-        chain.setButtonText(fx.empty()?String::fromUTF8("Ei efektejä"):String(int(fx.size()))+"   /   "+fx.front()->getName());
+        chain.setButtonText("FX "+String(int(fx.size())));
+        auto* eq=assigned(0);auto* comp=assigned(1);
+        bool reversed=eq&&comp&&std::find(fx.begin(),fx.end(),comp)<std::find(fx.begin(),fx.end(),eq);
+        positionQuick(0,eq,reversed?1:0);
+        positionQuick(1,comp,reversed?0:1);
+    }
+    void positionQuick(int k,te::ExternalPlugin* p,int row){
+        auto& q=quick[k];
+        for(auto* b:{&q.power,&q.name,&q.arrow})b->setTopLeftPosition(b->getX(),49+row*27);
+        q.power.setEnabled(p!=nullptr);
+        q.power.setButtonText(!p?"-":p->isEnabled()?"I":"O");
+        q.power.setTooltip("Ohita "+role(k));
+        q.power.setColour(TextButton::buttonColourId,p&&p->isEnabled()?Colour(0xff367863):Colour(0xff26333a));
+        q.name.setColour(TextButton::buttonColourId,Colour(k?0xff37425e:0xff254949));
+        q.name.setButtonText(role(k)+(p?" "+p->getName():String(" +")));
+        q.name.setTooltip(p?p->getName():"Valitse "+role(k));
     }
     template<typename Fn>void attempt(Fn fn){
         try{fn();refresh();}

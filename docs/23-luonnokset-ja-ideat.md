@@ -49,7 +49,7 @@ Kehittäjä 30.12.2026: nämä kaksi "olisivat tosi jees".
 
 ### Muut
 
-- **Soolo ja mykistys trackerista näppäimellä.** Kumpaakaan ei ole [näppäinlistassa](09-tracker.md).
+- **Soolo ja mykistys trackerista näppäimellä.** Soolo toteutui versiossa 0.12.0 (Shift+F10 tai S-painike). Mykistys trackerista on yhä idea.
 - **Soita rivi tai valinta.** Yksi näppäin soittaa kohdistimen rivin ja siirtyy seuraavalle, kuten Impulse Trackerin 8. Samaan sarjaan kuuluu valitun alueen kierrätys. Näppäin valitaan erikseen, koska numerorivi on osin nuottikäytössä.
 - **Tuplaa kuvio.** 64 rivistä tulee 128 ja sisältö kopioituu jälkipuoliskolle. Tarkista ensin lyhennyksen piilottamat rivit, jottei niitä korvata huomaamatta.
 - **Komentohaku.** Ctrl+K avaa haun, joka löytää komennon nimellä ja näyttää sen näppäimen.
