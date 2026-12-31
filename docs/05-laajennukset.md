@@ -2,6 +2,8 @@
 
 [Loimi](../README.md) · Suunnitteluvara myöhempiin versioihin. Tavallinen VST3 toimii ilman Loimi-kohtaista tukea.
 
+Jatkoideat soittimen omista ohjauskomennoista, grafiikasta ja nuoteista etukäteen: [Soittimen oma kieli](35-soittimen-kieli.md).
+
 ## Yhteiset sarakkeet
 
 Ensisijainen malli on kuvaus, jonka Loimi piirtää itse. Soitin voi tarjota valinnaisia sarakeryhmiä. Käyttäjä valitsee mitä avataan ja mille raidoille. Loimi huolehtii kohdistuksesta, pisteellä poistosta, valinnasta, kopioinnista, kumoamisesta, piirtämisestä ja skaalauksesta. Ensimmäinen kokeilu voi lukea kuvauksen paikallisesta tiedostosta ilman uutta plugin-rajapintaa.

@@ -44,6 +44,7 @@ Ensimmäisen testin mittari on, onnistuuko tämä ilman ohjeita. Ensimmäinen sk
 | [Trackerin zoomaus](docs/27-tracker-zoom.md) | Miten näytetään nuotit, jotka osuvat rivien väliin? |
 | [Mikserin jatkokokeilu](docs/28-mikserin-integraatio.md) | Voisiko EQ-käyrää säätää ja kompressorin vaimennusta seurata suoraan mikserissä? |
 | [Sovituksen ja varaston jatkoideat](docs/30-sovituksen-jatko.md) | Globaali kuviovarasto, usean raidan vertailu ja rakennerivi |
+| [Soittimen oma kieli](docs/35-soittimen-kieli.md) | Miten soitinta ohjataan sen omilla sanoilla ja grafiikalla, ja miten se voisi nähdä nuotit etukäteen? |
 | [Ideoita muista DAWeista](docs/32-ideoita-muista-daweista.md) | Miten nuotin kesto näkyisi trackerissa, ja mitä muuta uusista DAWeista voisi ottaa? |
 
 ## Rajaus
