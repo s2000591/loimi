@@ -28,6 +28,30 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         check(loaded.rows[PluginTags::key(desc)].star&&loaded.rows[key].labels.size()==2,"Stable tag identity");
         db.deleteFile();
     }
+    {
+        EffectPicker browser(true,true,false);
+        juce::PluginDescription a,b,c;
+        a.name="Alpha";a.isInstrument=true;a.manufacturerName="North";a.uniqueId=1;a.category="Synth";
+        b=a;b.name="Beta";b.uniqueId=2;b.manufacturerName="West";
+        c=a;c.name="Delta";c.uniqueId=3;c.isInstrument=false;c.category="Delay";
+        browser.entries["fixture"].effects={a,b,c};
+        browser.tags.rows[PluginTags::key(a)].labels.add("Pad");
+        browser.tags.rows[PluginTags::key(b)].used=100;
+        browser.changeRole(true);
+        check(browser.getNumRows()==2,"browser role");
+        browser.search.keyPressed(KeyPress(KeyPress::downKey));
+        check(browser.list.getSelectedRow()==1,"browser navigation");
+        browser.search.setText("PAD nor syn",false);browser.filter();
+        check(browser.getNumRows()==1&&browser.matches[0].name=="Alpha","browser words");
+        browser.editTags(0);browser.clearAll.onClick();browser.favs.onClick();
+        check(browser.getNumRows()==1&&browser.matches[0].name=="Alpha","browser favorite");
+        browser.clearAll.onClick();browser.recent.onClick();
+        check(browser.getNumRows()==1&&browser.matches[0].name=="Beta","browser recent");
+        browser.vendor="North";browser.filter();
+        check(browser.getNumRows()==0&&!browser.choose.isEnabled(),"browser combined filters");
+        browser.changeRole(false);
+        check(browser.getNumRows()==1&&browser.matches[0].name=="Delta","browser effects");
+    }
     const auto file=dir.getChildFile("test.loimi");
     {
         CommandSearch search;

@@ -36,7 +36,42 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
     double deadline=0;
     std::unique_ptr<ChildProcess> child;
     std::vector<PluginDescription> matches;
-    TextEditor search;
+    struct Search final:TextEditor {
+        std::function<void(int)> moveResult;
+        bool keyPressed(const KeyPress& k)override{
+            if(moveResult&&(k.getKeyCode()==KeyPress::upKey||k.getKeyCode()==KeyPress::downKey)){
+                moveResult(k.getKeyCode()==KeyPress::upKey?-1:1);return true;
+            }
+            return TextEditor::keyPressed(k);
+        }
+    } search;
+    TextButton synthTab{"Soittimet"},fxTab{"Efektit"},favs{"Suosikit"},recent{"Viimeisimmät"},clearAll{"Tyhjennä"};
+    ComboBox maker;
+    Label details;
+    String vendor;
+    bool useDisk;
+    void changeRole(bool synth){
+        instruments=synth;
+        synthTab.setToggleState(synth,dontSendNotification);
+        fxTab.setToggleState(!synth,dontSendNotification);
+        choose.setButtonText(synth?"Lataa soitin":"Lisää efekti");
+        active.clear();vendor.clear();groups();filter();
+        if(isShowing())search.grabKeyboardFocus();
+    }
+    void toggleGroup(String t){
+        if(active.contains(t))active.removeString(t);else active.add(t);
+        groups();filter();
+    }
+    void selectedRowsChanged(int)override{
+        int i=list.getSelectedRow();
+        String info;
+        if(i>=0&&i<int(matches.size())){
+            const auto& d=matches[i];
+            info=d.name+"   /   "+d.manufacturerName+"   "+d.version+"   /   "+d.category;
+            details.setTooltip(d.fileOrIdentifier);
+        }else details.setTooltip(String());
+        details.setText(info,dontSendNotification);
+    }
     TextButton rescan{"Hae uudelleen"},browse{"Tiedosto..."},choose{"Valitse"},extra{"+ Kansio"};
     Label status;
     ListBox list{"VST3",this};
@@ -49,10 +84,20 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
     TextButton plus{"+ Lisää"},minus{"− Irrota"},star{"★"},manage{"Hallitse..."};
     StringArray active;
     void persist(){
+        if(!useDisk)return;
         folder.createDirectory();
         if(!tags.write(tagFile))status.setText("Tagien tallennus epäonnistui",dontSendNotification);
     }
     void groups(){
+        favs.setToggleState(active.contains("Suosikit"),dontSendNotification);
+        recent.setToggleState(active.contains("Viimeksi valitut"),dontSendNotification);
+        StringArray vendors;
+        for(auto& [path,e]:entries)for(auto& d:e.effects)
+            if(d.isInstrument==instruments&&d.manufacturerName.isNotEmpty())vendors.addIfNotAlreadyThere(d.manufacturerName,true);
+        vendors.sortNatural();
+        maker.clear(dontSendNotification);maker.addItem("Kaikki valmistajat",1);
+        maker.addItemList(vendors,2);
+        maker.setSelectedId(vendor.isEmpty()?1:vendors.indexOf(vendor,true)+2,dontSendNotification);
         StringArray names;
         for(auto& [id,data]:tags.rows)for(auto& t:data.labels)names.addIfNotAlreadyThere("# "+t,true);
         for(auto& [path,e]:entries)for(auto& d:e.effects)if(d.isInstrument==instruments)
@@ -109,12 +154,29 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
         }
         active.clear();groups();filter();persist();
     }
-    explicit EffectPicker(bool synth=false):instruments(synth){
-        tags.merge(tagFile);
-        setSize(710,496);
-        for(auto* c:std::array<Component*,13>{&list,&search,&rescan,&browse,&choose,&extra,&status,&group,&label,&plus,&minus,&star,&manage})addAndMakeVisible(c);
-        list.setBounds(12,56,686,330);list.setRowHeight(30);list.setMultipleSelectionEnabled(true);
-        group.setBounds(12,12,212,32);search.setBounds(231,12,240,32);
+    explicit EffectPicker(bool synth=false,bool switchable=false,bool disk=true):useDisk(disk),instruments(synth){
+        if(useDisk)tags.merge(tagFile);
+        setSize(852,558);
+        auto show=[&](Component& c,int x,int y,int w,int h=32){addAndMakeVisible(c);c.setBounds(x,y,w,h);};
+        show(synthTab,12,10,106);show(fxTab,120,10,100);
+        synthTab.setEnabled(switchable||synth);fxTab.setEnabled(switchable||!synth);
+        synthTab.onClick=[this]{changeRole(true);};fxTab.onClick=[this]{changeRole(false);};
+        show(search,232,10,340);show(favs,584,10,108);show(recent,696,10,144);
+        favs.onClick=[this]{toggleGroup("Suosikit");};
+        recent.onClick=[this]{toggleGroup("Viimeksi valitut");};
+        show(group,12,50,242);show(maker,260,50,222);show(clearAll,488,50,106);
+        maker.onChange=[this]{vendor=maker.getSelectedId()>1?maker.getText():String();filter();};
+        clearAll.onClick=[this]{search.setText(String(),false);changeRole(instruments);};
+        show(extra,604,50,102);show(rescan,712,50,128);
+        show(list,12,92,828,306);list.setRowHeight(30);list.setMultipleSelectionEnabled(true);
+        show(details,12,400,828,30);
+        show(label,12,436,325);show(plus,343,436,102);show(minus,451,436,102);
+        show(star,559,436,58);show(manage,623,436,217);
+        show(status,12,482,526,46);show(browse,544,488,130);show(choose,680,488,160);
+        search.moveResult=[this](int step){
+            if(!matches.empty())list.selectRow(std::clamp(list.getSelectedRow()+step,0,int(matches.size())-1));
+        };
+        changeRole(synth);
         group.onChange=[this]{
             auto t=group.getText();
             if(group.getSelectedId()==1)active.clear();
@@ -124,16 +186,14 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
             }
             groups();filter();
         };
-        label.setBounds(12,396,270,32);label.setTextToShowWhenEmpty("Oma tagi (Ctrl / Shift monivalintaan)",Colours::grey);
-        plus.setBounds(288,396,92,32);minus.setBounds(386,396,92,32);star.setBounds(484,396,48,32);manage.setBounds(538,396,160,32);
+        label.setTextToShowWhenEmpty("Oma tagi (Ctrl / Shift monivalintaan)",Colours::grey);
         plus.onClick=[this]{editTags(1);};minus.onClick=[this]{editTags(-1);};
         star.onClick=[this]{editTags(0);};manage.onClick=[this]{menu();};
         label.onReturnKey=plus.onClick;
-        search.setTextToShowWhenEmpty("Nimi, valmistaja tai tagi",Colours::grey);
+        search.setTextToShowWhenEmpty("Nimi, valmistaja, luokka tai tagi",Colours::grey);
         search.onTextChange=[this]{filter();};
+        search.onEscapeKey=[this]{close(0);};
         search.onReturnKey=[this]{pick(list.getSelectedRow());};
-        extra.setBounds(477,12,94,32);rescan.setBounds(577,12,121,32);
-        status.setBounds(10,444,419,36);browse.setBounds(438,446,125,32);choose.setBounds(570,446,128,32);
         choose.onClick=[this]{pick(list.getSelectedRow());};
         browse.onClick=[this]{close(2);};
         rescan.onClick=[this]{scan(true);};
@@ -141,6 +201,7 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
             FileChooser chooser(String::fromUTF8("Lisää luotettu VST3-kansio"));
             if(chooser.browseForDirectory()){custom.addIfNotAlreadyThere(chooser.getResult());scan(false);}
         };
+        if(!useDisk)return;
         if(auto xml=XmlDocument::parse(database);xml&&xml->hasTagName("EFFECTS")){
             custom=FileSearchPath(xml->getStringAttribute("folders"));
             for(auto* item:xml->getChildIterator()){
@@ -152,7 +213,7 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
         if(!database.existsAsFile())if(auto old=XmlDocument::parse(folder.getChildFile("effects-v1.xml")))custom=FileSearchPath(old->getStringAttribute("folders"));
         scan(false);
     }
-    ~EffectPicker()override{list.setModel(nullptr);stopScan();save();}
+    ~EffectPicker()override{list.setModel(nullptr);stopScan();if(useDisk)save();}
     void visibilityChanged()override{if(isShowing())search.grabKeyboardFocus();}
     void close(int code){if(auto* d=findParentComponentOfClass<DialogWindow>())d->exitModalState(code);}
     void pick(int row){
@@ -169,7 +230,8 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
         auto& data=tags.rows[PluginTags::key(d)];
         g.drawText((data.star?String("★ "):String())+d.name,9,0,234,h,Justification::centredLeft);
         g.setColour(Colour(0xffaacfca));g.setFont(13.f);
-        g.drawText(data.labels.joinIntoString(" · "),250,0,width-445,h,Justification::centredLeft);
+        g.drawText(d.category,250,0,162,h,Justification::centredLeft);
+        g.drawText(data.labels.joinIntoString(" · "),418,0,width-613,h,Justification::centredLeft);
         g.drawText(d.manufacturerName,width-190,0,180,h,Justification::centredRight);
     }
     void filter(){
@@ -177,11 +239,13 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
         auto sel=list.getSelectedRows();
         for(int i=0;i<sel.size();++i)if(sel[i]<int(matches.size()))selected.add(matches[sel[i]].createIdentifierString());
         list.deselectAllRows();matches.clear();
-        const auto q=search.getText().trim();
+        const auto words=StringArray::fromTokens(search.getText()," \t","");
         for(auto& [path,e]:entries)for(auto& d:e.effects){
             if(d.isInstrument!=instruments)continue;
             auto& data=tags.rows[PluginTags::key(d)];
-            if(!(d.name+" "+d.manufacturerName+" "+d.category+" "+data.labels.joinIntoString(" ")).containsIgnoreCase(q)&&q.isNotEmpty())continue;
+            if(vendor.isNotEmpty()&&!vendor.equalsIgnoreCase(d.manufacturerName))continue;
+            const auto fields=d.name+" "+d.manufacturerName+" "+d.category+" "+data.labels.joinIntoString(" ");
+            if(!std::all_of(words.begin(),words.end(),[&](const String& word){return word.isEmpty()||fields.containsIgnoreCase(word);}))continue;
             bool ok=true;
             for(auto& t:active){
                 if(t=="Suosikit")ok&=data.star;
@@ -202,8 +266,8 @@ struct EffectPicker final:Component, private ListBoxModel, private Timer {
         list.updateContent();
         for(int i=0;i<int(matches.size());++i)if(selected.contains(matches[i].createIdentifierString()))list.selectRow(i,true,false);
         if(!matches.empty()&&list.getNumSelectedRows()==0)list.selectRow(0,true);
-        choose.setEnabled(!matches.empty());list.repaint();
-        status.setText(String(int(matches.size()))+" kpl   /   "+String(cursor)+" / "+String(pending.size())
+        choose.setEnabled(!matches.empty());selectedRowsChanged(-1);list.repaint();
+        status.setText(String(int(matches.size()))+" osumaa   /   ↑ ↓ valitse   Enter lataa   Esc sulkee"+(pending.size()?"   /   "+String(cursor)+" / "+String(pending.size()):String())
             +(failed?"    ohitettu "+String(failed):String()),dontSendNotification);
     }
     static void read(XmlElement& xml,Entry& e){

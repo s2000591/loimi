@@ -1,6 +1,12 @@
-# Pluginikirjasto 0.10.0
+# Pluginiselain 0.15.0
 
-Avaa soitin trackerin raitavalikosta tai efekti mikserin + VST3 FX -napista.
+Avaa trackerissa tai sovituksessa **Ctrl+I** soittimille tai **Ctrl+Shift+I** efekteille. Tarkista kohderaita otsikosta. Soittimen vaihtaminen vaikuttaa kaikkiin sitä käyttäviin nuotteihin eikä vaihtoa voi kumota. Efekti lisätään ketjun loppuun ennen raidan liukua. Ctrl+M avaa mikserin.
+
+- Vaihda Soittimet- ja Efektit-painikkeilla. Hakusanat säilyvät, muut rajaukset nollautuvat. WAV-klippejä tai erillislähtösoittimen sisältävällä raidalla ja mikserin efektipaikoissa voi valita vain efektejä.
+- Kirjoita esimerkiksi osa valmistajan nimestä ja oma tagi missä tahansa järjestyksessä. Kaikkien sanojen on löydyttävä nimestä, valmistajasta, luokasta tai tageista. Haku ohittaa kirjainkoon.
+- Käytä hakukentässä nuolia ↑ ↓ ja Enteriä tai kaksoisnapsauta. Esc sulkee. Valitun pluginin tiedoissa näkyy myös versio, jos valmistaja ilmoittaa sen.
+- Rajaa valmistajan, suosikkien ja viimeisimpien valintojen mukaan. Tyhjennä poistaa hakusanat ja rajaukset. Tähti merkitsee suosikiksi, Suosikit rajaa listan.
+
 Ensimmäinen haku käy läpi molemmat tyypit. Lisää vain luotettuja kansioita.
 Myös suora tiedostovalinta ja pudotus toimivat edelleen.
 

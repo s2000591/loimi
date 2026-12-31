@@ -6,6 +6,12 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 <!-- Lisää tulevat käyttäjälle näkyvät muutokset tähän. -->
 
+## 0.15.0
+
+- Ctrl+I avaa pluginiselaimen soittimiin ja Ctrl+Shift+I efekteihin trackerissa ja sovituksessa. Otsikko näyttää kohderaidan.
+- Lisää useita hakusanoja, rajaa valmistajalla ja käytä suosikki- ja viimeisimmät-painikkeita. Hakukentässä nuolet vaihtavat valintaa ja Enter lataa.
+- Aiemmat tagit, suosikit ja projektimuoto säilyvät. Mikserin valitsimet näyttävät vain efektejä.
+
 ## 0.14.0
 
 - Ctrl+L avaa trackerin osalistan. Ctrl+Enter lisää linkitetyn toiston, Ctrl+D itsenäisen kopion. Ctrl+P nimeää osan ja Ctrl+Shift+P raidan.

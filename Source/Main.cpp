@@ -200,7 +200,7 @@ struct App final: JUCEApplication {
     std::unique_ptr<te::Engine> engine;
     std::unique_ptr<Window> win;
     const String getApplicationName()override{return "Loimi";}
-    const String getApplicationVersion()override{return "0.14.0";}
+    const String getApplicationVersion()override{return "0.15.0";}
     void initialise(const String&)override {
         const auto args=getCommandLineParameterArray();
         if(args.size()==3&&args[0]=="--loimi-scan-vst3"){

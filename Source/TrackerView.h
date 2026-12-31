@@ -672,21 +672,31 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         info(session->plugins[i]->getName()+tr("    /    Kirjoita Z X C V tai Q W E R. F6 soittaa."));
         if(isShowing())grabKeyboardFocus();
     }
-    void browse(int i){
+    void browse(int i,bool fx=false){
         release();
-        EffectPicker picker(true);
+        bool allowSynth=session->audio(i).empty()&&!session->rack(i);
+        EffectPicker picker(allowSynth&&!fx,allowSynth);
         DialogWindow::LaunchOptions options;
         options.content.setNonOwned(&picker);
-        options.dialogTitle="Loimi / VST3-soittimet";
+        options.dialogTitle="Loimi / VST3   /   Raita "+pad(i+1)+"   "+tr(grid().labels[i].name.c_str());
         options.dialogBackgroundColour=Colour(0xff162329);
         options.resizable=false;
         const int result=options.runModal();
         picker.stopScan();
-        if(result==1){loadSynth(i,File(picker.choice.fileOrIdentifier),&picker.choice);return;}
-        if(result!=2){grabKeyboardFocus();return;}
-        FileChooser chooser(tr("Valitse luotettu VST3-soitin"),File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
-        if(chooser.browseForFileToOpen())loadSynth(i,chooser.getResult());
         grabKeyboardFocus();
+        File file;
+        if(result==1)file=File(picker.choice.fileOrIdentifier);
+        else if(result==2){
+            FileChooser chooser(picker.instruments?tr("Valitse luotettu VST3-soitin"):tr("Valitse luotettu VST3-efekti"),File("C:\\Program Files\\Common Files\\VST3"),"*.vst3");
+            if(!chooser.browseForFileToOpen())return;
+            file=chooser.getResult();
+        }else return;
+        auto* description=result==1?&picker.choice:nullptr;
+        if(picker.instruments){loadSynth(i,file,description);return;}
+        auto* plugin=session->install(i,file,false,description);
+        dirty=true;
+        if(mixer)for(auto& strip:mixer->strips)if(strip->index==i)strip->refresh();
+        info("FX   /   "+pad(i+1)+"   "+plugin->getName()+tr("    Ctrl+M   Mikseri"));
     }
     void panel(int i){
         if(!session->audio(i).empty()){openWave(i);return;}
@@ -1040,6 +1050,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         };
         constexpr int ctrl=ModifierKeys::ctrlModifier,shift=ModifierKeys::shiftModifier,alt=ModifierKeys::altModifier;
         if(arranger||currentView()==Bar::tracker){
+            add("Pluginiselain / soittimet","Ctrl+I","VST3 instrumentti vaihda soitin",'I',ctrl);
+            add("Pluginiselain / efektit","Ctrl+Shift+I","VST3 FX lisää efekti",'I',ctrl|shift);
             add("Kopioi osa itsenäiseksi","Ctrl+D","patterni tuplaa monista riffi", 'D',ctrl);
             add("Lisää tyhjä osa","Ctrl+Insert","uusi patterni",KeyPress::insertKey,ctrl);
             search.add("Lisää linkitetty toisto","","osa sama kuvio linkki",[this]{
@@ -1064,7 +1076,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 add("Nimeä ja väritä osa","Ctrl+P","nimi väri",'P',ctrl);
                 add("Nimeä ja väritä raita","Ctrl+Shift+P","nimi väri rummut",'P',ctrl|shift);
                 add("Raidan soolo","Shift+F10","solo",KeyPress::F10Key,shift);
-                add("Vaihda raidan soitin","Ctrl+I","VST3 plugin",'I',ctrl);
+
                 add("Avaa soitin","Enter","editori",KeyPress::returnKey);
                 add("Raitavalikko","Ctrl+T","lisää poista raita",'T',ctrl);
                 add("Poista blokin valinta","Alt+U","tyhjennä valinta",'U',alt);
@@ -1123,6 +1135,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             else if(code==KeyPress::F8Key||(ctrl&&code=='R'))endAudio();
             return;
         }
+        if(ctrl&&!alt&&code=='I'&&(arranger||currentView()==Bar::tracker)){browse(before,shift);return;}
         if(ctrl&&!shift&&!alt&&code=='B'&&(arranger||currentView()==Bar::tracker)){browsePatterns(active());return;}
         if(ctrl&&!shift&&!alt&&code=='K'){commandSearch();return;}
         if(!ctrl&&!alt&&(arranger||currentView()==Bar::tracker)){
@@ -1225,7 +1238,6 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code=='N'){open(true);return;}
             if(code=='M'){showMixer();return;}
             if(code=='T'){trackMenu();return;}
-            if(code=='I'){browse(before);return;}
             if(code=='A'){g.selectAll();finish();return;}
             if(code=='C'){g.copy();info("Kopioitu");return;}
             if(code=='X'){g.copy(true);edit();info("Leikattu");return;}
@@ -1488,7 +1500,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         Bar bar(getWidth());
         rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
         g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
-        g.setFont(13.f);label(0,22,78,17,dirty?"0.14.0 *":"0.14.0",dirty?amber:muted);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.15.0 *":"0.15.0",dirty?amber:muted);
         if(capture||recording){
             g.setFont(FontOptions(15,Font::bold));
             rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);
@@ -1676,7 +1688,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Valinta säilyy kursoria siirrettäessä. Delete tyhjentää valinnan. Ctrl+A valitsee kaiken.",
                 "Ctrl+C / X / V   Kopioi / leikkaa / liitä      Ctrl+Shift+V   Täytä vain tyhjät",
                 "TYÖKALUT    Ctrl+M   Mikseri      Mikserissä hiiri kanavalle ja E tai 1–9   Avaa efekti",
-                "Ctrl+I   VST3      Enter   Soitin      Alt+I   Nuotin soitin      Ctrl+J   Soittimet      Ctrl+T   Raidat",
+                "Ctrl+I   VST3   Shift mukana   FX    Enter   Soitin    Alt+I   Nuotin soitin    Ctrl+J   Soittimet    Ctrl+T   Raidat",
                 "F2   Tracker      F3   Rulla      F4   Automaatio      F9   Audio      F11   Koko näyttö",
                 "Ctrl+Z / Y   Kumoa / tee uudelleen      Ctrl+N / O / S   Uusi / avaa / tallenna",
                 "Ctrl+B   Varasto    Ctrl+K   Komentohaku      Ctrl+Shift+S   Tallenna nimellä      F1   Näppäinohje"

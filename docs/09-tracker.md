@@ -1,6 +1,6 @@
 # Loimi 0.14.0 · Tracker
 
-Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Valikko luettelee Windowsin yhteisen VST3-kansion tiedostot. Mukana voi olla efektejä, sillä vasta valittu tiedosto avataan ja tarkistetaan. Vain instrumentit kelpaavat. Voit myös pudottaa luotetun .vst3-kansion suoraan raidalle. UI tai Enter avaa soittimen ikkunan. Klikkaa takaisin nuottiruutuun, kun haluat kirjoittaa.
+Käynnistä Loimi.exe. Lataa tuttu soitin raidan nimestä tai Ctrl+I:llä. Ctrl+Shift+I avaa [pluginiselaimen](21-pluginikirjasto.md) suoraan raidan efekteihin. Voit myös pudottaa luotetun .vst3-kansion suoraan raidalle. UI tai Enter avaa soittimen ikkunan. Klikkaa takaisin nuottiruutuun, kun haluat kirjoittaa.
 
 ## Koko kappale trackerissa
 
