@@ -56,7 +56,8 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         Recovery recovery;
         recovery.root=dir.getChildFile("recovery-"+juce::Uuid().toString());
         auto project=dir.getChildFile("stress.loimi");
-        for(int pass=0;pass<8;++pass){
+        ProcessStats warmed;
+        for(int pass=0;pass<16;++pass){
             {
                 Session s(engine);s.create(dir.getChildFile("stress.tracktionedit"));
                 s.install(0,vst);s.install(0,vst);
@@ -76,8 +77,17 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
                 Session copy(engine);copy.restore(recovery.last);
                 check(copy.plugins[0]&&copy.effects(0).size()==1&&copy.grid.song.data[0][0].note==60+pass,"stress recall");
             }
+            // This test runs inside JUCEApplication::initialise. Returning to the
+            // message loop is necessary for deferred release of VST instances.
+            auto queued=processStats();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(pass==15?2000:300);
             auto stats=processStats();
-            log<<"Lifecycle "<<pass<<" private bytes "<<stats.privateBytes<<" handles "<<stats.handles<<std::endl;
+            log<<"Lifecycle queued "<<queued.privateBytes<<" after dispatch "<<pass<<" bytes "<<stats.privateBytes<<" handles "<<stats.handles<<std::endl;
+            if(pass==4)warmed=stats;
+            if(pass==15){
+                check(stats.privateBytes<=warmed.privateBytes+64ULL*1024*1024,"sustained process memory growth");
+                check(stats.handles<=warmed.handles+32,"sustained handle growth");
+            }
         }
         check(recovery.directory(project).findChildFiles(File::findFiles,false,"*.loimi").size()==5,"backup rotation");
         recovery.root.deleteRecursively();
