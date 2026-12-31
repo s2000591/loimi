@@ -1476,7 +1476,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         for(int y=first;y<std::min(first+visibleRows(),m.song.length);++y){
             int py=top+(y-first)*rh;
             const bool majorRow=y%16==0;
-            auto shade=Colour(majorRow?0xff335153:y%4==0?0xff26363e:0xff19252b);
+            auto shade=Colour(majorRow?0xff335153:y%4==0?0xff26363e:0xff162127);
             if(y==m.cursor.y)shade=Colour(0xff3d505c);
             bool here=playingPart==m.part && y==playing;
             if(here)shade=Colour(0xff4a422f);
