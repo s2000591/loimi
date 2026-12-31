@@ -158,6 +158,10 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         key(KeyPress::numberPadAdd);check(m.part==1,"next section");
         key('+');check(m.order.size()==2&&m.part==1,"do not create on plus");
         key('G',ctrl);key('-');check(m.part==0,"arranger previous section");
+        check(view.arranger&&view.arranger->tipAt(Arranger::toolBounds(6).getCentre()).contains("Ctrl+Shift+D")&&
+              view.arranger->tipAt(view.arranger->actionBounds(4).getCentre()).contains("F6")&&
+              view.arranger->tipAt(Arranger::toolBounds(8).getCentre()).isEmpty()&&
+              view.arranger->tipAt({98,18}).isEmpty(),"arranger contextual tips and gaps");
         key('+');check(m.part==1,"arranger next section");key('G',ctrl);
         key('Z',ctrl);check(m.order.size()==1&&m.bank[0].size()==1,"undo test section");
         key('L',ctrl);check(view.showOrder,"tracker order visible");

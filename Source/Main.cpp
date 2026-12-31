@@ -176,6 +176,7 @@ struct Desk final : Component, FileDragAndDropTarget, private Timer {
     }
 };
 struct Window final: DocumentWindow {
+    TooltipWindow tooltips{nullptr,550};
     tracker::View* view=nullptr;
     Window(te::Engine& engine,bool bench):DocumentWindow("Loimi",Colours::black,allButtons){
         setUsingNativeTitleBar(true);

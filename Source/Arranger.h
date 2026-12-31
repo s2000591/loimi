@@ -5,7 +5,7 @@
 namespace loimi::tracker {
 using namespace juce;
 // A projection of the same order and phrase bank used by the tracker.
-struct Arranger final:Component,private ChangeListener {
+struct Arranger final:Component,TooltipClient,private ChangeListener {
     Session& s;
     Grid& g;
     static constexpr int head=166,top=92,height=58;
@@ -25,7 +25,7 @@ struct Arranger final:Component,private ChangeListener {
     void showGuide(){
         AlertWindow::showMessageBoxAsync(MessageBoxIconType::InfoIcon,
             utf("Sovitus – ensimmäisestä loopista kappaleeksi"),
-            utf("Valitse osaväli napsauttamalla ensimmäistä ja Shift pohjassa viimeistä osanumeroa. F6 kierrättää valintaa. M mykistää valitun kuvion. Kuvion yläreuna näyttää soinnut ja sävelet. Vasemmalla näkyvät valitun osan sävelet. Raita: nimi → Rummut piilottaa sävelnimet. Varasto avaa pikakuuntelun. Osa on yksi jakso kaikilla raidoilla. Kuvio on yhden raidan nuotit. Sama kuvio voi soida monessa osassa.\\n\\n"
+            utf("Valitse osaväli napsauttamalla ensimmäistä ja Shift pohjassa viimeistä osanumeroa. F6 kierrättää valintaa. M mykistää valitun kuvion. Kuvion yläreuna näyttää soinnut ja sävelet. Vasemmalla näkyvät valitun osan sävelet. Raita: nimi → Rumpuraidalla sävelnimet piilotetaan. Varasto avaa pikakuuntelun. Osa on yksi jakso kaikilla raidoilla. Kuvio on yhden raidan nuotit. Sama kuvio voi soida monessa osassa.\\n\\n"
                 "1. Valitse ensimmäinen osa. Lisää sen perään tyhjä osa painamalla + Osa tai tee itsenäinen kopio painamalla Kopioi (Ctrl+D). Vaihda osaa näppäimillä − ja +.\\n\\n"
                 "2. Kokeile rumpufilliä. Kaksoisnapsauta kopion rumpukuviota. Muokkaa nuotteja trackerissa. Alkuperäinen säilyy. Linkitetyn toiston saat osanumeron oikeasta painikkeesta. Palaa sovitukseen Ctrl+G:llä.\\n\\n"
                 "3. Vaihda sävellajia. Napsauta bassokuviota ja lisää melodia Shift+napsautuksella. Napsauta valintaa oikealla ja valitse Transponoi valinta. Alt+Q/A nostaa tai laskee puolisävelen, Alt+0 palauttaa. Linkit säilyvät.\\n\\n"
@@ -133,10 +133,48 @@ struct Arranger final:Component,private ChangeListener {
         else if(k==3){g.resetPosition(key);command(17);}
         else if(k>=4){g.commit();g.remember();g.placement(key).length=k==4?0:k-100;command(17);}
     }
+    static juce::Rectangle<int> toolBounds(int i){return {10+i*90,6,86,32};}
+    juce::Rectangle<int> actionBounds(int i)const{return {10+i*100,getHeight()-87,96,31};}
+    String tipAt(juce::Point<int> point)const{
+        if(dragPart>=0)return {};
+        static constexpr const char* bankTip="Kuuntele kappaleen kuvioita ja kopioi valitsemasi kuvio aktiiviselle raidalle. Ctrl+B";
+        static constexpr const char* upper[]={
+            "Lisää tyhjä osa. Nykyisen osan nuotteja ei kopioida. Ctrl+Insert",
+            "Kopioi valitut osat niiden perään. Kopion nuotteja voi muokata erikseen. Ctrl+D",
+            "Poista valitut osat kaikilta raidoilta, myös niiden WAV-alueet ja automaatio. Ctrl+Delete",
+            "Valitse useita kuvioita, ryhmitä ne tai muuta kuvion kestoa. G ryhmittää, Shift+G purkaa ryhmän.",
+            bankTip,
+            "Valitse, montako riviä kuviosta toistetaan. Muutos koskee myös samaan kuvioon linkitettyjä osia.",
+            "Tee tämän raidan kuviosta oma kopio tähän osaan. Muut osat säilyttävät alkuperäisen kuvion. Ctrl+Shift+D",
+            "Kirjoita kierrot auki yhteen uuteen kuvioon. Voit muokata vaikka vain viimeistä kierrosta."
+        };
+        static constexpr const char* lower[]={
+            "Muuta osan nimeä ja väriä.",
+            "Muuta raidan nimeä, väriä tai tyyppiä. Rumpuraidalla sävelnimet piilotetaan.",
+            "Vaihda valittujen osien paikkaa edellisen osan kanssa kaikilla raidoilla.",
+            "Vaihda valittujen osien paikkaa seuraavan osan kanssa kaikilla raidoilla.",
+            "Toista valittua osaa tai osaväliä silmukassa. Valitse väli napsauttamalla viimeistä osanumeroa Shift pohjassa. F6",
+            "Mykistä tai palauta valitut kuviot vain näissä kohdissa. Saman kuvion muut toistot säilyvät. M",
+            bankTip,
+            "Näytä koko kappale kerralla. Palauta zoomaus ja näkymä alkuun."
+        };
+        for(int i=0;i<8;++i){
+            if(toolBounds(i).contains(point)){
+                if(i>=3&&!s.audio(active()).empty())return utf("Valitse ensin MIDI-raita. Tämä toiminto ei muokkaa WAV-alueita.");
+                return utf(upper[i]);
+            }
+            if(actionBounds(i).contains(point)){
+                if(i==6&&!s.audio(active()).empty())return utf("Valitse MIDI-raita kuviovarastoa varten.");
+                return utf(lower[i]);
+            }
+        }
+        return {};
+    }
+    String getTooltip()override{return tipAt(getMouseXYRelative());}
     void mouseDown(const MouseEvent& e)override{
         dragPart=dragTrack=hover=-1;delta=0;
         if(e.y>=getHeight()-90){
-            if(e.y<getHeight()-52&&e.x>=10&&e.x<910){
+            if(e.x>=10&&e.x<910&&actionBounds((e.x-10)/100).contains(e.getPosition())){
                 switch((e.x-10)/100){
                     case 0:editLabel(false);break;
                     case 1:editLabel(true);break;
@@ -154,6 +192,7 @@ struct Arranger final:Component,private ChangeListener {
         if(e.y<44){
             if(e.x<10)return;
             int k=(e.x-10)/90;
+            if(k>=10||!toolBounds(k).contains(e.getPosition()))return;
             if(k==8||k==9){zoom=std::clamp(k==8?zoom/2:zoom*2,1,512);reveal();}
             else if(k==3){if(s.audio(active()).empty())groupMenu();}
             else if(k<8)command(k);
@@ -301,7 +340,7 @@ struct Arranger final:Component,private ChangeListener {
         };
         const char* tools[]={"+ Osa","Kopioi","Poista osa",multi?"Valitaan +":"Ryhmä","Varasto","Kierto","Irrota","Pura loop","− Zoom","+ Zoom"};
         for(int i=0;i<10;++i){
-            box(10+i*90,6,86,32,Colour(i<4?0xff30434d:i<8?0xff30594f:0xff293a42));
+            gr.setColour(Colour(i<4?0xff30434d:i<8?0xff30594f:0xff293a42));gr.fillRect(toolBounds(i));
             gr.setFont(14.f);label(14+i*90,6,81,32,utf(tools[i]),i==3&&multi?amber:paper);
         }
         label(14,47,110,19,"OSA "+num(g.part)+" / "+String(int(g.order.size())),mint);
@@ -400,7 +439,7 @@ struct Arranger final:Component,private ChangeListener {
         }
         const char* actions[]={"Osa: nimi","Raita: nimi","← Siirrä","Siirrä →","Kierrä F6","Mykistä M","Varasto","Sovita","Pysäytä"};
         for(int i=0;i<9;++i){
-            box(10+i*100,getHeight()-87,96,31,Colour(i==4||i==6?0xff30594f:0xff30434d));
+            gr.setColour(Colour(i==4||i==6?0xff30594f:0xff30434d));gr.fillRect(actionBounds(i));
             label(17+i*100,getHeight()-87,86,31,utf(actions[i]),paper);
         }
         int len=g.offset(lastPart())+g.order[lastPart()].length-g.offset(firstPart());

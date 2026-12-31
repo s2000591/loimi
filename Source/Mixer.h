@@ -75,7 +75,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             remove.setColour(TextButton::textColourOffId,Colour(0xffffada3));
             up.setTooltip(String::fromUTF8("Siirrä ylemmäs"));
             down.setTooltip(String::fromUTF8("Siirrä alemmas"));
-            remove.setTooltip("Poista efekti");
+            remove.setTooltip(String::fromUTF8("Poista efekti. Mikserin kumous ei palauta sitä."));
         }
         void resized()override{
             title.setBounds(0,0,getWidth(),19);
@@ -207,6 +207,7 @@ struct Strip final:Component,FileDragAndDropTarget,private Timer {
             auto& b=quick[k].name;
             button(b,k?52:6,48,k?58:44);
             b.setButtonText(role(k)+String::fromUTF8(" ▾"));
+            b.setTooltip(String::fromUTF8("Valitse tai vaihda pikapaikan efekti / ")+role(k));
             b.onClick=[this,k]{attempt([&]{quickMenu(k);});};
         }
         button(add,112,48,48);
