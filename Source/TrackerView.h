@@ -960,6 +960,22 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             else if(code==KeyPress::F8Key||(ctrl&&code=='R'))endAudio();
             return;
         }
+        if(!ctrl&&!alt&&(arranger||currentView()==Bar::tracker)){
+            const bool next=code==KeyPress::numberPadAdd||ch=='+'||code=='+';
+            const bool prev=code==KeyPress::numberPadSubtract||ch=='-'||code=='-';
+            if(next||prev){
+                int target=g.part+(next?1:-1);
+                if(target<0)info(tr("Ensimmäinen osa"));
+                else if(target>=int(g.order.size()))
+                    info(tr("Viimeinen osa. Ctrl+Insert lisää tyhjän, Ctrl+D linkitetyn osan."));
+                else{
+                    if(arranger){arranger->clearSelection();arranger->audioRow=-1;}
+                    switchPart(target);
+                    if(arranger)arranger->reveal();
+                }
+                return;
+            }
+        }
         if(ctrl&&code=='J'){showRack();return;}
         if(ctrl&&code=='F'){workspaceAction(Bar::follow);return;}
         if(ctrl&&code=='E'){toggleWrite();return;}
@@ -1104,7 +1120,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code>='0'&&code<='9'){g.digit(code-'0');edit();}
             else if(code>=KeyPress::numberPad0&&code<=KeyPress::numberPad9){g.digit(code-KeyPress::numberPad0);edit();}
             return;
-        }else if(code=='1'||ch=='<'||ch==167||ch==96||code==KeyPress::numberPadSubtract){
+        }else if(code=='1'||ch=='<'||ch==167||ch==96){
             enter({code=='1'?cut:off},code);finish();return;
         }else{
             int note=code<128?g.pitch(char(code)):empty;
@@ -1344,8 +1360,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(currentView()!=Bar::tracker)return;
             rect(0,Bar::height,getWidth(),32,Colour(0xff1a282f));
             String controls[]={"BPM "+String(m.song.bpm),"Rivit "+String(m.song.length),
-                "Okt "+String(m.octave),"Askel "+String(m.step),"Raidat +","MIDI","REC","<",
-                "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),">","+ Linkki"};
+                "Okt "+String(m.octave),"Askel "+String(m.step),"Raidat +","MIDI","REC","-",
+                "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),"+","+ Linkki"};
             for(int i=0;i<11;++i){
                 auto [x,w]=bar.controls[i];
                 int y=Bar::height+2;
@@ -1478,7 +1494,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Ctrl+N / O / S   Uusi / avaa / tallenna       Ctrl+Shift+S   Tallenna nimellä",
                 "Space   Soita / seis     Ctrl+E   Muokkaus toistossa    Ctrl+A   Kaikki    Esc   Poista valinta",
                 "Ctrl+Ins   Uusi osa     Ctrl+D   Linkitetty toisto     Ctrl+Del   Poista osa",
-                "Ctrl+PgUp/Dn   Valitse osa     Ctrl+Shift+PgUp/Dn   Siirrä osaa",
+                "− / +   Edellinen / seuraava osa     Ctrl+Shift+PgUp/Dn   Siirrä osaa",
                 "Alt+vasen/oikea   Vaihda kuviota     Alt+N   Tyhjä     Ctrl+Shift+D   Oma kopio"
             };
             for(int i=0;i<17;i++)label(x+26,y+54+i*28,742,26,tr(lines[i]),i%2?muted:paper,Justification::centredLeft);

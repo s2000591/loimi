@@ -25,7 +25,7 @@ struct Arranger final:Component,private ChangeListener {
         AlertWindow::showMessageBoxAsync(MessageBoxIconType::InfoIcon,
             utf("Sovitus – ensimmäisestä loopista kappaleeksi"),
             utf("Aika kulkee vasemmalta oikealle. Osa on yksi jakso kaikilla raidoilla. Kuvio on yhden raidan nuotit. Sama kuvio voi soida monessa osassa.\\n\\n"
-                "1. Valitse ensimmäinen osa. Lisää sen perään tyhjä osa painamalla + Osa tai toista nykyiset kuviot painamalla + Linkki.\\n\\n"
+                "1. Valitse ensimmäinen osa. Lisää sen perään tyhjä osa painamalla + Osa tai toista nykyiset kuviot painamalla + Linkki. Vaihda osaa näppäimillä − ja +.\\n\\n"
                 "2. Kokeile rumpufilliä. Valitse linkitetyn toiston rumpukuvio, paina Irrota ja kaksoisnapsauta kuviota. Muokkaa nuotteja trackerissa. Ilman irrotusta myös alkuperäinen muuttuu. Palaa sovitukseen Ctrl+G:llä.\\n\\n"
                 "3. Vaihda sävellajia. Napsauta bassokuviota ja lisää melodia Shift+napsautuksella. Napsauta valintaa oikealla ja valitse Transponoi valinta. Alt+Q/A nostaa tai laskee puolisävelen, Alt+0 palauttaa. Linkit säilyvät.\\n\\n"
                 "4. F5 soittaa kappaleen alusta, F6 kierrättää osaa ja F8 pysäyttää. Ctrl+Z kumoaa.\\n\\n"
