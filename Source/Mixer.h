@@ -246,6 +246,17 @@ struct Mixer final:DocumentWindow {
     std::deque<Change> past,future;
     TextButton back{"Kumoa"},forward{"Uudelleen"};
     void buttons(){back.setEnabled(!past.empty());forward.setEnabled(!future.empty());}
+    std::function<void()> soloChanged;
+    void record(int channel,int control,float a,float b,bool same){
+        if(same&&!past.empty()&&past.back().channel==channel&&past.back().control==control)
+            past.back().after=b;
+        else{
+            if(past.size()>=128)past.pop_front();
+            past.push_back({channel,control,a,b});
+        }
+        future.clear();buttons();
+        if(control==3&&soloChanged)soloChanged();
+    }
     void history(bool redo){
         for(auto& strip:strips)if(strip->dragging)return;
         auto& from=redo?future:past;
@@ -259,6 +270,7 @@ struct Mixer final:DocumentWindow {
         (redo?past:future).push_back(a);from.pop_back();
         if(a.channel>=0)page=a.channel/channels;
         dirty=true;buttons();refresh();
+        if(a.control==3&&soloChanged)soloChanged();
     }
     Mixer(Session& s,bool& modified,int active):DocumentWindow("Loimi  /  Mikseri",Colour(0xff121c22),closeButton),
         session(s),dirty(modified),page(active/4){
@@ -332,13 +344,7 @@ struct Mixer final:DocumentWindow {
             auto& strip=strips.emplace_back(std::make_unique<Strip>(session,i,dirty,editors));
             body.addAndMakeVisible(*strip);strip->setBounds(x,47,166,body.getHeight()-57);
             strip->recordChange=[this](int channel,int control,float a,float b,bool same){
-                if(same&&!past.empty()&&past.back().channel==channel&&past.back().control==control)
-                    past.back().after=b;
-                else{
-                    if(past.size()>=128)past.pop_front();
-                    past.push_back({channel,control,a,b});
-                }
-                future.clear();buttons();
+                record(channel,control,a,b,same);
             };
             strip->reroute=[this](int source){
                 Component::SafePointer<Mixer> safe(this);

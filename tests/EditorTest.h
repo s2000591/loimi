@@ -51,6 +51,14 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         view.workspaceAction(WorkspaceBar::follow);check(!view.follow,"follow button");
         view.workspaceAction(WorkspaceBar::write);check(!view.playback.writeDuringPlay,"protect live entry");
         key('E',ctrl);check(view.playback.writeDuringPlay,"enable live entry");
+        const auto cursorBeforeSolo=m.cursor;
+        key(KeyPress::F10Key,ModifierKeys::shiftModifier);
+        check(view.session->track(0).isSolo(false)&&m.cursor==cursorBeforeSolo,"tracker solo");
+        view.toggleSolo(1);
+        check(view.session->track(0).isSolo(false)&&view.session->track(1).isSolo(false),"multiple solos");
+        view.toggleSolo(1);
+        key(KeyPress::F10Key,ModifierKeys::shiftModifier);
+        check(!view.session->track(0).isSolo(false)&&!view.session->track(1).isSolo(false),"clear solo");
         key('4',alt);
         key(KeyPress::downKey);key(KeyPress::downKey);
         for(char note:std::string_view("BQEQ"))key(note);

@@ -242,10 +242,23 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(isShowing())piano->view.grabKeyboardFocus();
         repaint();
     }
+    void toggleSolo(int i){
+        auto& track=session->track(i);
+        const bool was=track.isSolo(false);
+        track.setSolo(!was);
+        dirty=true;
+        if(mixer){
+            mixer->record(i,3,was,!was,false);
+            for(auto& strip:mixer->strips)if(strip->index==i)
+                strip->solo.setToggleState(!was,dontSendNotification);
+        }
+        info("Raita "+pad(i+1)+(was?"   Solo OFF":"   Solo ON"));
+    }
     void showMixer(){
         release();
         if(!mixer){
             mixer=std::make_unique<Mixer>(*session,dirty,active());
+            mixer->soloChanged=[this]{repaint();};
             mixer->transportKey=[this](const KeyPress& key){return keyPressed(key);};
         }else if(mixer->page!=active()/mixer->channels){
             mixer->page=active()/mixer->channels;mixer->refresh();
@@ -971,6 +984,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code==KeyPress::deleteKey){piano->view.eraseSelected();return;}
             if(code!=KeyPress::F5Key&&code!=KeyPress::F6Key&&code!=KeyPress::F7Key&&code!=KeyPress::F8Key)return;
         }
+        if(code==KeyPress::F10Key&&shift&&!ctrl&&!alt){toggleSolo(before);return;}
         if(k.isKeyCode(KeyPress::F1Key)){help=true;repaint();return;}
         if(k.isKeyCode(KeyPress::F8Key)){stop();return;}
         if(k.isKeyCode(KeyPress::F5Key)){start(0,false,true);return;}
@@ -1222,6 +1236,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             }
             auto l=layout();int x=laneAt(e.x),i=x/voices,old=active();
             if(e.y<Bar::phrases){
+                if(e.x>=l.x[i+1]-62&&e.x<l.x[i+1]-36){toggleSolo(i);return;}
                 grid().move(x,grid().cursor.y);route(old);repaint();
                 if(!session->audio(i).empty())openWave(i);
                 else if(e.x>=l.x[i+1]-36)columnMenu(i);
@@ -1335,7 +1350,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(x,Bar::tracks,3,26,accent);
             auto* p=session->plugins[i];
             auto audio=session->audio(i);
-            label(x+7,Bar::tracks,w-44,26,pad(i+1)+"   "+(p?p->getName():audio.empty()?tr("+ VST3"):audio.front()->getName()),paper,Justification::centredLeft);
+            const bool solo=session->track(i).isSolo(false);
+            rect(x+w-62,Bar::tracks+2,26,22,solo?amber:Colour(0xff19252b));
+            label(x+w-62,Bar::tracks+2,26,22,"S",solo?ink:paper);
+            label(x+7,Bar::tracks,w-70,26,pad(i+1)+"   "+(p?p->getName():audio.empty()?tr("+ VST3"):audio.front()->getName()),paper,Justification::centredLeft);
             label(x+w-36,Bar::tracks,32,26,audio.empty()?String(m.columns[i])+"+":String("WAV"),amber);
             rect(x,Bar::phrases,cw-2,22,Colour(0xff233940));
             rect(x+cw,Bar::phrases,cw-4,22,Colour(0xff233940));
@@ -1435,7 +1453,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Ctrl+Z / Y   Kumoa / tee uudelleen       Alt+Q / A   Nosta / laske puolisävel",
                 "Insert / Delete   Siirrä soluja alas / ylös     Shift mukana   Kaikki sarakkeet",
                 "F5   Alusta      F6   Kierto      Ctrl+F6   Kursorista      F8   Stop    Ctrl+R   REC    Ctrl+G   Sovitus",
-                "F7   Merkistä    F9   Audio    F11   Koko näyttö    Alt+I   Soitin    Ctrl+J   Soitinlista",
+                "F7   Merkistä    Shift+F10   Soolo    F9   Audio    F11   Koko näyttö    Alt+I   Soitin    Ctrl+J   Soitinlista",
                 "Ctrl+I   VST3     Enter   Soitin     Ctrl+M   Mikseri     Ctrl+T   Raidat    F1   Ohje     Ctrl+F   Seuranta",
                 "Ctrl+N / O / S   Uusi / avaa / tallenna       Ctrl+Shift+S   Tallenna nimellä",
                 "Space   Soita / seis     Ctrl+E   Muokkaus toistossa    Ctrl+A   Kaikki    Esc   Poista valinta",

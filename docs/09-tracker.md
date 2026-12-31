@@ -32,6 +32,7 @@ Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa
 | Space | Valittu toistotapa / seis |
 | Ctrl+J / Ctrl+E | Soitinlista / trackerin muokkaus toiston aikana |
 | Ctrl+F | Vieritys toiston mukana päälle tai pois |
+| Shift+F10 / raidan S | Kytke soolo päälle tai pois. Näppäin koskee kursorin raitaa. S ei siirrä kursoria. Useita raitoja voi soolottaa yhdessä mikserin kanssa. |
 | Nuolet, Tab, Shift+Tab | Kenttä kerrallaan, seuraava raita, edellinen raita |
 | Home / End, PgUp / PgDn | Ensimmäinen / viimeinen rivi, 16 riviä ylös / alas |
 | Z S X D C V G B H N J M | Alempi oktaavi puolisävelaskelittain |
