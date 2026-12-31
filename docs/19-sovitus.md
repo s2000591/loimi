@@ -32,3 +32,13 @@ Aikajana näyttää myös viimeisen osan yli jatkuvat äänitteet. WAV-tiedoston
 Uudella raidalla on yksi nuottisarake. Raidannimen vieressä oleva 1+ avaa valinnan 1–4. Saraketta, jossa on nuotteja tai katkaisuja jossakin raidan kuviossa, ei voi piilottaa. Lisäsävelet mahtuvat edelleen samaan soluun ja näkyvät pianorullassa. Vanhojen L1–L4-projektien käytössä olevat sarakkeet tulevat näkyviin. Tallenna uudella nimellä. L5-projekti tarvitsee Loimin 0.7.2 tai uudemman.
 
 Ensimmäinen aikajana käyttää yhteisiä osarajoja. Eripituiset kierrot alkavat alusta osan vaihtuessa. MIDI-kuvioiden vapaa sijoittelu keskelle osaa ja valittujen raitojen ryhmittely omiksi moniraitaisiksi klippeikseen jäävät jatkokehitykseen.
+
+## Sovituksen pikaohje ja transponointi
+
+**?** osanumeron vieressä tai **F1** avaa ohjeen. Tee toinen osa painamalla **+ Linkki**. Valitse toisesta osasta basso, lisää melodia Shift+napsautuksella ja jätä rummut valitsematta. Napsauta valittua kuviota oikealla ja valitse **Transponoi valinta**. Koko osan komento vaikuttaa myös MIDI-rumpuihin. WAV-äänet eivät muutu.
+
+**Alt+Q/A** nostaa tai laskee yhden puolisävelaskeleen, Shift mukana oktaavin. **Alt+0** nollaa siirron. **Ctrl+Z** kumoaa. Nämä komennot koskevat sovitusnäkymää. Trackerin Alt+Q/A muuttaa itse nuotteja.
+
+Sovitus näyttää siirron kuvion numeron vieressä. Siirto koskee vain kyseistä esiintymää. Alkuperäinen nuottidata ja muut toistot säilyvät. Rajat ovat ±48 puolisävelaskelta ja soiva MIDI-alue 0–127. Uusi linkitetty osa perii lähtöosan siirrot.
+
+Tallenna transponoitu projekti uudella nimellä. Se käyttää L7-muotoa, jota vanha versio ei avaa. Jos kaikki siirrot ovat nollassa, tallennus käyttää edelleen L6-muotoa.

@@ -7,12 +7,17 @@ namespace loimi::tracker {
 inline std::string storeGrid(Grid& g){
     g.commit();
     std::ostringstream s;
-    s<<"L6 "<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    bool pitched=false;
+    for(const auto& part:g.order)for(auto a:part.places)if(a.semitones)pitched=true;
+    s<<(pitched?"L7 ":"L6 ")<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
     for(int n:g.columns)s<<' '<<n;
     for(const auto& section:g.order){
         s<<' '<<section.length;
         for(int id:section.ids)s<<' '<<id;
-        for(auto a:section.places)s<<' '<<a.start<<' '<<a.group<<' '<<a.length;
+        for(auto a:section.places){
+            s<<' '<<a.start<<' '<<a.group<<' '<<a.length;
+            if(pitched)s<<' '<<a.semitones;
+        }
     }
     for(const auto& row:g.bank){
         s<<' '<<row.size();
@@ -39,7 +44,7 @@ inline Grid readGrid(const std::string& data){
         return n;
     };
     std::string version;input>>version;
-    const bool freeClips=version=="L6",wide=freeClips||version=="L5",precise=wide||version=="L4";
+    const bool pitched=version=="L7",freeClips=pitched||version=="L6",wide=freeClips||version=="L5",precise=wide||version=="L4";
     auto cell=[&]{
         Cell c{value(cut,precise?127:119),value(0,64)};
         if(precise&&c.note>=0){
@@ -75,6 +80,7 @@ inline Grid readGrid(const std::string& data){
             for(auto& id:section.ids)id=value(0,maxParts-1);
             if(freeClips)for(auto& a:section.places){
                 a.start=value(-1,maxRow);a.group=value(0,maxParts*maxTracks);a.length=value(0,capacity);
+                if(pitched)a.semitones=value(-48,48);
             }
         }
         for(int t=0;t<g.count();t++){

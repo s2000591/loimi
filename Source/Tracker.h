@@ -75,7 +75,7 @@ struct Phrase {
 };
 constexpr int maxParts=64;
 struct Placement {
-    int start=-1,group=0,length=0; // -1 follows the order position, otherwise absolute rows
+    int start=-1,group=0,length=0,semitones=0; // -1 follows the order position, otherwise absolute rows
 };
 constexpr int maxRow=capacity*maxParts-1;
 struct Part {
@@ -196,7 +196,7 @@ struct State {
                         int out=n.instrument==-1?t:n.instrument;
                         if(out<0||out>=count())return;
                         reorder|=out!=t;
-                        result[out].push_back({n.note,offsetRows+base+row,(n.delay+ticks+rowTicks-1)/rowTicks,
+                        result[out].push_back({std::clamp(n.note+section.places[t].semitones,0,127),offsetRows+base+row,(n.delay+ticks+rowTicks-1)/rowTicks,
                                           n.velocity(),n.delay,ticks});
                     });
             }
@@ -220,6 +220,19 @@ struct Grid : State {
     // undo cannot safely recreate a removed plug-in instance.
     using ClipKey=std::pair<int,int>; // order index, track
     Placement& placement(ClipKey key){return order.at(key.first).places.at(key.second);}
+    bool shiftClips(const std::vector<ClipKey>& keys,int delta){
+        // Zero resets each placement, including mixed selections.
+        std::vector<std::pair<ClipKey,int>> changes;
+        for(auto key:keys){
+            int old=placement(key).semitones;
+            int value=delta?std::clamp(old+delta,-48,48):0;
+            if(old!=value)changes.emplace_back(key,value);
+        }
+        if(changes.empty())return false;
+        commit();remember();
+        for(auto [key,value]:changes)placement(key).semitones=value;
+        return true;
+    }
     std::vector<ClipKey> members(ClipKey key){
         int id=placement(key).group;
         if(!id)return {key};
@@ -322,6 +335,7 @@ struct Grid : State {
         commit();remember();
         Part next=order[part];
         next.places.assign(count(),{});
+        if(!blank)for(int t=0;t<count();++t)next.places[t].semitones=order[part].places[t].semitones;
         if(blank)for(int t=0;t<count();t++){
             next.ids[t]=int(bank[t].size());
             bank[t].push_back(std::make_shared<const Phrase>());

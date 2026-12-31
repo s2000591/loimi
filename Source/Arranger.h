@@ -15,11 +15,28 @@ struct Arranger final:Component,private ChangeListener {
     std::map<String,std::unique_ptr<AudioThumbnail>> thumbs;
     std::function<void(int,int,int)> select;
     std::function<void(int)> command;
+    std::function<void(int,bool)> transpose;
     String hint;
     bool multi=false;
     static String utf(const char* x){return String::fromUTF8(x);}
     static String num(int n){return String(n+1).paddedLeft('0',2);}
+    TextButton helpButton{"?"};
+    void showGuide(){
+        AlertWindow::showMessageBoxAsync(MessageBoxIconType::InfoIcon,
+            utf("Sovitus – ensimmäisestä loopista kappaleeksi"),
+            utf("Aika kulkee vasemmalta oikealle. Osa on yksi jakso kaikilla raidoilla. Kuvio on yhden raidan nuotit. Sama kuvio voi soida monessa osassa.\\n\\n"
+                "1. Valitse ensimmäinen osa. Lisää sen perään tyhjä osa painamalla + Osa tai toista nykyiset kuviot painamalla + Linkki.\\n\\n"
+                "2. Kokeile rumpufilliä. Valitse linkitetyn toiston rumpukuvio, paina Irrota ja kaksoisnapsauta kuviota. Muokkaa nuotteja trackerissa. Ilman irrotusta myös alkuperäinen muuttuu. Palaa sovitukseen Ctrl+G:llä.\\n\\n"
+                "3. Vaihda sävellajia. Napsauta bassokuviota ja lisää melodia Shift+napsautuksella. Napsauta valintaa oikealla ja valitse Transponoi valinta. Alt+Q/A nostaa tai laskee puolisävelen, Alt+0 palauttaa. Linkit säilyvät.\\n\\n"
+                "4. F5 soittaa kappaleen alusta, F6 kierrättää osaa ja F8 pysäyttää. Ctrl+Z kumoaa.\\n\\n"
+                "Vedä kuviota siirtääksesi sitä. Kierto toistaa lyhyen kuvion osan sisällä. Pura loop tekee kierroista erikseen muokattavia."),utf("Sulje"));
+    }
     explicit Arranger(Session& session):s(session),g(s.grid){
+        addAndMakeVisible(helpButton);
+        helpButton.setBounds(head-39,48,32,34);
+        helpButton.setMouseClickGrabsKeyboardFocus(false);
+        helpButton.setTooltip("Sovitus  /  F1");
+        helpButton.onClick=[this]{showGuide();};
         formats.registerBasicFormats();
         hint=utf("Kaksoisnapsauta muokataksesi. Oikea painike avaa valikon. Vedä kuviota siirtääksesi. Ctrl+veto linkittää. Shift+napsautus valitsee useita.");
     }
@@ -136,6 +153,17 @@ struct Arranger final:Component,private ChangeListener {
             options.addItem(1,"Vaihda kuviota");
             options.addItem(2,utf("Irrota omaksi kopioksi"),g.linked(track)>1);
             options.addItem(3,utf("Ryhmä ja kesto"));
+            PopupMenu pitch,whole;
+            for(auto* menu:{&pitch,&whole}){
+                int base=menu==&pitch?10:20;
+                menu->addItem(base+1,"+1");
+                menu->addItem(base+2,"-1");
+                menu->addItem(base+3,"+12");
+                menu->addItem(base+4,"-12");
+                menu->addItem(base+5,"Palauta 0");
+            }
+            options.addSubMenu(markedClip(current())?"Transponoi valinta":"Transponoi kuvio",pitch);
+            options.addSubMenu("Transponoi koko osa (MIDI)",whole);
             PopupMenu targets,overlap;
             for(int k=0;k<int(g.order.size());++k){
                 if(k!=part)targets.addItem(100+k,"Osa "+num(k));
@@ -149,6 +177,11 @@ struct Arranger final:Component,private ChangeListener {
             if(k==1)command(4);
             else if(k==2)command(6);
             else if(k==3)groupMenu();
+            else if(k>=11&&k<=25){
+                const int shifts[]={0,1,-1,12,-12,0};
+                if(!markedClip(current()))marked.clear();
+                transpose(shifts[k%10],k>=20);
+            }
             else if(k>=200)select(k-200,track,audioRow-g.startRow(k-200,track));
             else if(k>=100){
                 int source=g.order[part].ids[track];
@@ -213,8 +246,8 @@ struct Arranger final:Component,private ChangeListener {
             box(10+i*90,6,86,32,Colour(i<4?0xff30434d:i<8?0xff30594f:0xff293a42));
             gr.setFont(14.f);label(14+i*90,6,81,32,utf(tools[i]),i==3&&multi?amber:paper);
         }
-        label(14,47,146,19,"OSA "+num(g.part)+" / "+String(int(g.order.size())),mint);
-        label(14,68,146,20,"RIVI "+String(origin)+"   "+String(zoom)+"x",muted);
+        label(14,47,110,19,"OSA "+num(g.part)+" / "+String(int(g.order.size())),mint);
+        label(14,68,110,20,"RIVI "+String(origin)+"   "+String(zoom)+"x",muted);
         auto seconds=g.song.seconds(1);
         int span=spanRows(),w=getWidth()-head-12;
         auto pos=[&](double row){return head+int(std::round((row-origin)*w/span));};
@@ -270,6 +303,7 @@ struct Arranger final:Component,private ChangeListener {
                         if(base!=start)for(int dy=6;dy<height-5;dy+=7)box(x,y+dy,1,4,paper.withAlpha(.56f));
                         if(base==start||base-period<origin){
                             String title=num(id);
+                            if(place.semitones)title+=(place.semitones>0?" +":" ")+String(place.semitones);
                             if(place.group)title+="  G"+String(place.group);
                             if(links>1)title+=utf("  ×")+String(links);
                             if(place.start>=0)title+="  @"+String(start);
@@ -296,7 +330,7 @@ struct Arranger final:Component,private ChangeListener {
             "    Kesto "+String(g.clipRows(g.part,active()))+"    Linkit "+String(g.linked(active())):String("WAV");
         label(14,getHeight()-44,264,22,summary,mint);
         label(280,getHeight()-44,getWidth()-292,22,hint,paper);
-        label(14,getHeight()-23,getWidth()-28,21,utf("Shift+klikkaus   Valitse    G   Ryhmä    Shift+G   Pura    Ctrl+veto   Linkitä    Ctrl+rulla   Zoom    Shift+rulla   Aika"),muted);
+        label(14,getHeight()-23,getWidth()-28,21,utf("Alt+Q/A   Transponoi    Shift+klikkaus   Valitse    G   Ryhmä    Shift+G   Pura    Ctrl+veto   Linkitä    Ctrl+rulla   Zoom    Shift+rulla   Aika"),muted);
     }
 };
 }

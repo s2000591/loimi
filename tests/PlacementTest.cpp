@@ -5,6 +5,21 @@
 using namespace loimi::tracker;
 #define REQUIRE(x) do{if(!(x)){std::cerr<<"Line "<<__LINE__<<" "<<#x<<'\n';return 1;}}while(false)
 int main(){
+    Grid song;
+    song.put({60});song.move(voices,0);song.put({36});song.commit();
+    REQUIRE(song.insertPart(false));
+    REQUIRE(storeGrid(song).starts_with("L6 "));
+    REQUIRE(song.shiftClips({{1,0}},2));
+    REQUIRE(song.timeline(0)[0].note==60&&song.timeline(0)[1].note==62);
+    REQUIRE(song.timeline(1)[1].note==36&&song.song.data[0][0].note==60);
+    auto saved=storeGrid(song);REQUIRE(saved.starts_with("L7 "));
+    REQUIRE(readGrid(saved).timelines()==song.timelines());
+    song.undo(false);REQUIRE(song.timeline(0)[1].note==60);
+    song.undo(true);REQUIRE(song.timeline(0)[1].note==62);
+    REQUIRE(song.shiftClips({{1,0},{1,1}},-12));
+    REQUIRE(song.timeline(0)[1].note==50&&song.timeline(1)[1].note==24);
+    REQUIRE(song.shiftClips({{1,0},{1,1}},0));
+    REQUIRE(!song.shiftClips({{1,0}},0)&&storeGrid(song).starts_with("L6 "));
     Grid g;g.move(0,0);g.put({60});g.move(0,4);g.put({61});g.move(0,8);g.put({62});
     g.move(0,4);g.assignInstrument(2);g.commit();
     REQUIRE(g.timeline(0).size()==2&&g.timeline(0)[0].ticks==4*rowTicks);

@@ -876,16 +876,35 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         release();grid().commit();
         arranger=std::make_unique<Arranger>(*session);
         arranger->select=[this](int p,int t,int row){run([&]{selectBlock(p,t,row);});};
+        arranger->transpose=[this](int delta,bool whole){run([&]{transposeArrangement(delta,whole);});};
         arranger->command=[this](int code){run([&]{arrangeAction(code);});};
         addAndMakeVisible(*arranger);resized();repaint();
         if(isShowing())grabKeyboardFocus();
     }
+    void transposeArrangement(int delta,bool whole){
+        auto& m=grid();
+        auto keys=arranger->marked;
+        if(whole){
+            keys.clear();
+            for(int t=0;t<m.count();++t)if(session->audio(t).empty())keys.emplace_back(m.part,t);
+        }else if(keys.empty()&&session->audio(active()).empty())keys.push_back(arranger->current());
+        if(keys.empty()){info("Valitse MIDI-kuvio.");return;}
+        if(m.shiftClips(keys,delta))changed();
+        int value=m.placement(keys.front()).semitones;
+        info(keys.size()==1?String("Transponointi: ")+(value>0?"+":"")+String(value)
+            :String(int(keys.size()))+tr(" MIDI-kuviota   /   Ctrl+Z kumoaa"));
+        arranger->repaint();
+    }
     void arrangementKey(int key,bool ctrl,bool shift,bool alt){
         auto& m=grid();int t=active();
         if(key==KeyPress::escapeKey||key==KeyPress::F2Key){closeArranger();return;}
+        if(key==KeyPress::F1Key){arranger->showGuide();return;}
         if(key==KeyPress::returnKey){arrangeAction(11);return;}
         if(key==KeyPress::homeKey){selectBlock(0,t,0);arranger->reveal();return;}
         if(key==KeyPress::endKey){selectBlock(int(m.order.size())-1,t,0);arranger->reveal();return;}
+        if(alt&&!ctrl&&(key=='Q'||key=='A'||key=='0')){
+            transposeArrangement(key=='0'?0:(key=='Q'?1:-1)*(shift?12:1),false);return;
+        }
         if(key=='G'&&!ctrl){arrangeAction(shift?16:15);return;}
         if(shift&&!ctrl&&!alt&&(key==KeyPress::leftKey||key==KeyPress::rightKey)&&session->audio(t).empty()){
             m.slide(arranger->current(),key==KeyPress::leftKey?-1:1);arrangeAction(17);return;
