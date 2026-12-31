@@ -123,6 +123,15 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
             check(m.song.data[0][0].note==empty,"delete inside block");
             m.clearBlock();m.columns[0]=1;m.past.clear();m.future.clear();
         }
+        const int initialOctave=m.octave;
+        key('/');check(m.octave==initialOctave-1,"slash without text");
+        key('*');key('7',ModifierKeys::shiftModifier);
+        check(m.octave==initialOctave-1,"Finnish Shift+7 without text");
+        key(KeyPress::numberPadMultiply);key(KeyPress::numberPadDivide);
+        check(m.octave==initialOctave-1,"keypad octave down");
+        key('*');view.handle(KeyPress('7',ModifierKeys(ModifierKeys::shiftModifier),'/'));
+        check(m.octave==initialOctave-1&&m.cursor.y==0&&m.song.data[0][0].note==empty,"slash never enters a note");
+        key('*');
         check(view.visibleRows()==28&&view.rowAt(View::top+27*View::rh)==27,"laptop row geometry");
         for(int target:{WorkspaceBar::arrange,WorkspaceBar::roll,WorkspaceBar::automation,WorkspaceBar::audio,WorkspaceBar::tracker}){
             view.workspaceAction(target);

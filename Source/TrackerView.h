@@ -1318,8 +1318,8 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else if(ctrl)return;
         else if(ch=='.'||code=='.'||code==KeyPress::numberPadDecimalPoint||code==KeyPress::numberPadDelete){
             g.eraseField();edit();return;
-        }else if(ch=='/'||code==KeyPress::numberPadDivide){adjust(2,-1);return;}
-        else if(ch=='*'||code==KeyPress::numberPadMultiply){adjust(2,1);return;}
+        }else if(ch=='/'||code=='/'||code==KeyPress::numberPadDivide||(shift&&code=='7'&&(ch==0||ch=='7'))){adjust(2,-1);return;}
+        else if(ch=='*'||code=='*'||code==KeyPress::numberPadMultiply){adjust(2,1);return;}
         else if(code==KeyPress::backspaceKey){g.move(x,y-1);}
         else if(g.volume&&!locked()){
             if(code>='0'&&code<='9'){g.digit(code-'0');edit();}
@@ -1754,7 +1754,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "KUVIO    Alt+← / →   Kopioi varastosta      Alt+N   Tyhjä      Ctrl+Shift+D   Irrota",
                 "NUOTIT    Z S X D C V G B H N J M    /    Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P",
                 "Tab / Shift+Tab   Vaihda raitaa      →   VOL 00–64      Alt+R   Toista merkintä",
-                ".   Tyhjennä kenttä      1   Katkaisu      < tai §   Note off      / ja *   Oktaavi      Alt+0–9   Askel",
+                ".   Tyhjennä kenttä      1   Katkaisu      < tai §   Note off      / (Shift+7) ja *   Okt      Alt+0–9   Askel",
                 "Insert / Delete   Siirrä soluja alas / ylös      Shift mukana   Kaikki sarakkeet",
                 "BLOKKI    Shift+nuolet tai hiiriveto   Valitse      Alt+B / Alt+E   Merkitse alku / loppu",
                 "Alt+L   Sarake / koko patterni      Alt+D   Tahdin osa      Alt+U tai Esc   Poista valinta",

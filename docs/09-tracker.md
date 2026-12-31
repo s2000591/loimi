@@ -55,7 +55,7 @@ Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa
 | Home / End, PgUp / PgDn | Ensimmäinen / viimeinen rivi, 16 riviä ylös / alas |
 | Z S X D C V G B H N J M | Alempi oktaavi puolisävelaskelittain |
 | Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P | Ylempi koskettimisto |
-| / ja * | Oktaavi alas / ylös, myös numeronäppäimistöllä |
+| / ja * | Oktaavi alas / ylös, myös numeronäppäimistöllä. Suomalaisella näppäimistöllä / on Shift+7. Yläpalkin Okt-painikkeen vasen reuna laskee oktaavia. |
 | Alt+1–9 / Alt+0 | Riviaskeleen pituus / seuraava nuottisarake samalla rivillä |
 | Piste / Alt+R | Tyhjennä kursorin kenttä myös blokin ollessa valittuna / toista viimeinen syöte |
 | 1 / § tai < | Katkaisu / nuotin vapautus |
