@@ -24,3 +24,13 @@ Kehittäjän toive on tehdä myöhemmin oma selain ja hallinta kaikkien kappalei
 - Nimetyt merkit, koko kappaleen pienoiskuva, iskuasteikko, raitakorkeus, raitakansiot, raitojen uudelleenjärjestely, M/S, tyhjien raitojen piilotus ja kiinnitetyt raidat. Välitä nimet ja värit myös pianorullaan.
 - Kuuntele osaväli ohitettuna, jonota osia soitettavaksi ja tallenna toteutunut järjestys uutena sovituksena. Kokeile väliaikaista säilytysaluetta ja kokonaisen sovituksen versioita A/B/C.
 - Pianorullan haamunuotit ovat edelleen myöhempi erillinen kokeilu.
+
+## Vaihtoehtoiset sovitukset samassa projektissa
+
+Tee nykyisestä sovituksesta nimetty versio, esimerkiksi Alkuperäinen, Lyhyt intro, Uusi B-osa, Extended mix tai Radio edit. Vaihda versioita lataamatta soittimia uudelleen. Tämä on suunnitelma.
+
+- Jaa soittimet, mikseri, kuviovarasto ja WAV-lähdetiedostot. Pidä osajärjestys, sijoitukset, transponoinnit, mykistykset, WAV-leikkaukset ja kappaleautomaatio versiokohtaisina.
+- Näytä ennen jaetun kuvion muokkausta, missä muissa versioissa se soi. Tarjoa irrotus itsenäiseksi kopioksi. Kerro, että mikserin säätö vaikuttaa kaikkiin versioihin.
+- Aloita vaihdosta pysäytettynä. Kokeile myöhemmin tahdistettua A/B-vaihtoa nimetyissä kohdissa. Katkaise vanhat nuotit ja aseta uuden version automaatio oikeaan arvoon.
+- Tallenna aktiivinen versio ja kaikki vaihtoehdot. Vanha projekti aukeaa yhtenä versiona. Vie valittu versio nimettyyn WAV-tiedostoon. Estä viimeisen version poisto.
+- Testaa lyhentämällä vain B-version introa. A:n WAV-alueiden ja käyrien pitää säilyä myös tallennuksen ja uudelleenavauksen jälkeen. Testaa erikseen jaetun ja irrotetun basson muokkaus ja kumous.
