@@ -117,7 +117,11 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
             m.song.data[0][0]={60};m.song.data[1][0]={64};m.song.data[voices][0]={67};
             m.startBlock({0,0});m.move(1,0);key('.');
             check(m.song.data[0][0].note==60&&m.song.data[1][0].note==empty&&m.anchor,"dot targets cursor not old block");
-            m.move(voices,0);key(KeyPress::deleteKey);
+            m.song.data[1][0]={64};m.move(1,1);key(KeyPress::backspaceKey);
+            check(m.cursor.x==1&&m.cursor.y==0&&m.song.data[0][0].note==60&&m.song.data[1][0].note==empty,"backspace clears only previous field");
+            key(KeyPress::backspaceKey,ctrl);
+            check(m.cursor.y==1&&m.song.data[1][0].note==64,"undo backspace restores note and cursor");
+            key(KeyPress::backspaceKey);m.startBlock({0,0});m.move(voices,0);key(KeyPress::deleteKey);
             check(m.song.data[0][0].note==60&&m.song.data[voices][0].note==empty,"delete outside retained block");
             m.move(0,0);key(KeyPress::deleteKey);
             check(m.song.data[0][0].note==empty,"delete inside block");

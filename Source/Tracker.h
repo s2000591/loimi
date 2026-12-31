@@ -601,13 +601,25 @@ struct Grid : State {
         auto r=box();remember();
         for(int x=r.left;x<=r.right;x++)for(int y=r.top;y<=r.bottom && y<r.top+loopLength(x/voices);y++)fn(song.data[x][y%loopLength(x/voices)]);
     }
-    // The dot key edits the displayed field, independently of a retained block.
-    void eraseField(){
+    // Field edits ignore retained blocks and never shift surrounding notes.
+    bool clearFieldAt(int row){
+        auto& cell=song.data[cursor.x][row%loopLength(cursor.x/voices)];
+        if(volume ? (cell.volume==48 && !cell.exactVelocity) : cell==Cell{})return false;
         remember();
-        auto& cell=song.data[cursor.x][cursor.y%loopLength(cursor.x/voices)];
         if(volume)cell.setVolume(48);
         else cell={};
+        return true;
+    }
+    void eraseField(){
+        clearFieldAt(cursor.y);
         advance();
+    }
+    bool erasePreviousField(){
+        if(cursor.y==0)return false;
+        const int row=cursor.y-1;
+        const bool erased=clearFieldAt(row);
+        move(cursor.x,row);
+        return erased;
     }
     void erase(){
         bool single=!anchor;

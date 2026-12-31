@@ -1250,9 +1250,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             g.volume=false;
             g.move(((before+(shift||ctrl?g.count()-1:1))%g.count())*voices,y);finish();return;
         }
-        if(locked()&&((ctrl&&(code=='X'||code=='V'||code=='Z'||code=='Y'||code==KeyPress::backspaceKey))
+        if(locked()&&((ctrl&&(code=='X'||code=='V'||code=='Z'||code=='Y'))
             ||(alt&&(code=='Z'||code=='O'||code=='M'))
-            ||code==KeyPress::insertKey||code==KeyPress::deleteKey||code=='.'||ch=='.'
+            ||code==KeyPress::backspaceKey||code==KeyPress::insertKey||code==KeyPress::deleteKey||code=='.'||ch=='.'
             ||code==KeyPress::numberPadDecimalPoint||code==KeyPress::numberPadDelete)){
             info(tr("Muokkaus toiston aikana on pois. Ctrl+E ottaa sen käyttöön."));return;
         }
@@ -1325,7 +1325,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else if(ch=='.'||code=='.'||code==KeyPress::numberPadDecimalPoint||code==KeyPress::numberPadDelete){
             g.eraseField();edit();return;
         }else if(ch=='*'||code=='*'||code==KeyPress::numberPadMultiply){adjust(2,1);return;}
-        else if(code==KeyPress::backspaceKey){g.move(x,y-1);}
+        else if(code==KeyPress::backspaceKey){
+            if(g.erasePreviousField())edit();else finish();
+            return;
+        }
         else if(g.volume&&!locked()){
             if(code>='0'&&code<='9'){g.digit(code-'0');edit();}
             else if(code>=KeyPress::numberPad0&&code<=KeyPress::numberPad9){g.digit(code-KeyPress::numberPad0);edit();}
@@ -1764,7 +1767,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "BLOKKI    Shift+nuolet tai hiiriveto   Valitse      Alt+B / Alt+E   Merkitse alku / loppu",
                 "Alt+L   Sarake / koko patterni      Alt+D   Tahdin osa      Alt+U tai Esc   Poista valinta",
                 "Alt+Q / Alt+A   Nosta / laske puolisävel      Shift mukana   Oktaavi      Toimii toistossa",
-                "Delete blokin sisällä tyhjentää blokin. Piste vaikuttaa vain kursorin kenttään.",
+                "Backspace   Tyhjennä ylempi kenttä ja siirry siihen      Delete blokissa   Tyhjennä blokki",
                 "Ctrl+C / X / V   Kopioi / leikkaa / liitä      Ctrl+Shift+V   Täytä vain tyhjät",
                 "TYÖKALUT    Ctrl+M   Mikseri      Mikserissä hiiri kanavalle ja E tai 1–9   Avaa efekti",
                 "Ctrl+I   VST3   Shift mukana   FX    Enter   Soitin    Alt+I   Nuotin soitin    Ctrl+J   Soittimet    Ctrl+T   Raidat",

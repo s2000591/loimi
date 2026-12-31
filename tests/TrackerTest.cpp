@@ -18,6 +18,26 @@ int main(){
         fields.cycle(0,4);fields.move(0,7);fields.eraseField();
         REQUIRE(fields.song.data[0][3].note==empty);
     }
+    {
+        Grid g;
+        g.columns[0]=2;g.step=4;
+        g.song.data[0][3]={60};g.song.data[1][3]={62};g.song.data[1][4]={64};
+        g.move(0,3);g.startBlock(g.cursor);g.move(1,4,true);
+        REQUIRE(g.erasePreviousField());
+        REQUIRE(g.cursor.x==1&&g.cursor.y==3&&g.anchor&&g.box().bottom==4);
+        REQUIRE(g.song.data[0][3].note==60&&g.song.data[1][3].note==empty&&g.song.data[1][4].note==64);
+        REQUIRE(g.past.size()==1);
+        g.undo();REQUIRE(g.cursor.y==4&&g.song.data[1][3].note==62);
+        g.undo(true);REQUIRE(g.cursor.y==3&&g.song.data[1][3].note==empty);
+        REQUIRE(!g.erasePreviousField()&&g.cursor.y==2&&g.past.size()==1);
+        g.move(0,0);g.song.data[0][0]={72};
+        REQUIRE(!g.erasePreviousField()&&g.cursor.y==0&&g.song.data[0][0].note==72);
+        g.cycle(0,4);g.move(0,7);g.volume=true;g.volumeDigit=3;
+        g.song.data[0][2]={67,32};g.song.data[0][2].exactVelocity=65;
+        REQUIRE(g.erasePreviousField()&&g.cursor.y==6&&g.volumeDigit==-1);
+        REQUIRE(g.song.data[0][2]==Cell(67,48));
+        g.undo();REQUIRE(g.song.data[0][2].exactVelocity==65&&g.cursor.y==7);
+    }
     Grid b;
     b.song.data[0][2]={60};b.song.data[voices][4]={72};b.song.data[voices][5]={50};
     b.move(0,2);b.move(voices,4,true);b.move(voices*2,16);
