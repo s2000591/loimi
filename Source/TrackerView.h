@@ -321,6 +321,56 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     }
     std::deque<Mixer::Change> pendingMix;
     enum class TrackSwitch { mute,solo };
+    static juce::Rectangle<int> badgeBounds(TrackSwitch control){
+        return {control==TrackSwitch::mute?1:32,Bar::tracks+2,29,22};
+    }
+    std::optional<TrackSwitch> badgeAt(int x,int y)const{
+        for(auto control:{TrackSwitch::mute,TrackSwitch::solo})
+            if(badgeBounds(control).contains(x,y)){
+                for(int i=0;i<session->grid.count();++i){
+                    auto& track=session->track(i);
+                    if(control==TrackSwitch::solo?track.isSolo(false):track.isMuted(false))return control;
+                }
+            }
+        return {};
+    }
+    std::optional<TrackSwitch> hoveredBadge;
+    void hoverBadge(std::optional<TrackSwitch> next){
+        if(next==hoveredBadge)return;
+        hoveredBadge=next;
+        setMouseCursor(next?MouseCursor::PointingHandCursor:MouseCursor::NormalCursor);
+        repaint();
+    }
+    void mouseMove(const MouseEvent& e)override{
+        if(help||recording||capture||currentView()!=Bar::tracker)hoverBadge({});
+        else hoverBadge(badgeAt(e.x,e.y));
+    }
+    void mouseExit(const MouseEvent&)override{hoverBadge({});}
+    void clearTrackSwitches(TrackSwitch control){
+        const bool solo=control==TrackSwitch::solo;
+        std::vector<int> affected;
+        for(int i=0;i<grid().count();++i){
+            auto& track=session->track(i);
+            if(solo?track.isSolo(false):track.isMuted(false))affected.push_back(i);
+        }
+        if(affected.empty())return;
+        const int id=solo?3:2;
+        if(mixer)mixer->record(-1,id,1,0,false,affected);
+        else{
+            if(pendingMix.size()>=128)pendingMix.pop_front();
+            pendingMix.push_back({-1,id,1,0,affected});
+        }
+        for(int i:affected){
+            auto& track=session->track(i);
+            if(solo)track.setSolo(false);
+            else track.setMute(false);
+            if(mixer)for(auto& strip:mixer->strips)if(strip->index==i)
+                (solo?strip->solo:strip->mute).setToggleState(false,dontSendNotification);
+        }
+        dirty=true;
+        hoverBadge({});
+        info(tr(solo?"Soolot poistettu":"Mykistykset poistettu")+tr("   /   Kumoa mikserissä (Ctrl+M)"));
+    }
     void toggleTrack(int i,TrackSwitch control){
         const bool solo=control==TrackSwitch::solo;
         auto& track=session->track(i);
@@ -1429,6 +1479,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             }
             if(e.y>=top+visibleRows()*rh)return;
             if(e.x<left){
+                if(e.mods.isLeftButtonDown())if(auto control=badgeAt(e.x,e.y))clearTrackSwitches(*control);
                 if(e.y>=top)setMarker(e.mods.isPopupMenu()?-1:rowAt(e.y));
                 return;
             }
@@ -1548,14 +1599,20 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(!muteCount&&!soloCount)label(0,Bar::tracks,left,26,"RAITA",muted);
         else{
             // Always visible, even when the affected track is on another page.
-            auto badge=[&](int x,int count,const char* symbol,Colour light){
+            auto badge=[&](TrackSwitch control,int count,const char* symbol,Colour light){
                 if(!count)return;
-                rect(x,Bar::tracks+2,29,22,light);
+                auto bounds=badgeBounds(control);
+                int x=bounds.getX();
+                g.setColour(hoveredBadge==control?Colours::white:light.darker(.45f));
+                g.fillRoundedRectangle(bounds.expanded(0,1).toFloat(),4.f);
+                g.setColour(light);
+                g.fillRoundedRectangle(bounds.toFloat(),3.f);
+                rect(x+3,Bar::tracks+2,23,1,Colours::white.withAlpha(.65f));
                 g.setFont(FontOptions(count>9?12.f:15.f,Font::bold));
                 label(x,Bar::tracks+2,29,22,String(symbol)+String(count),ink);
             };
-            badge(1,muteCount,"M",muteLight);
-            badge(32,soloCount,"S",soloLight);
+            badge(TrackSwitch::mute,muteCount,"M",muteLight);
+            badge(TrackSwitch::solo,soloCount,"S",soloLight);
             g.setFont(FontOptions(14,Font::bold));
         }
         label(0,Bar::phrases,left,22,"OSA "+pad(m.part+1),mint);
@@ -1665,6 +1722,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(x,base+3,94,26,Colour(enabled?0xff34564f:0xff25353c));
             g.setFont(13.f);
             label(x,base+3,94,26,String(i?"Uudelleen ":"Kumoa ")+String(int((i?m.future:m.past).size())),enabled?mint:muted);
+        }
+        if(!help&&hoveredBadge&&!recording&&!capture){
+            const bool solo=*hoveredBadge==TrackSwitch::solo;
+            if(solo?soloCount:muteCount){
+                rect(3,Bar::phrases,246,28,solo?soloLight:muteLight);
+                g.setFont(FontOptions(15,Font::bold));
+                label(3,Bar::phrases,246,28,tr(solo?"Poista kaikki raitasoolot":"Poista kaikki raitamykistykset"),ink);
+            }
         }
         if(help){
             rect(0,0,getWidth(),getHeight(),Colours::black.withAlpha(.65f));

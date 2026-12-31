@@ -356,17 +356,17 @@ struct Mixer final:DocumentWindow {
     Session& session;
     bool& dirty;
     int page=0,channels=4;
-    struct Change {int channel,control;float before,after;};
+    struct Change {int channel,control;float before,after;std::vector<int> group{};};
     std::deque<Change> past,future;
     TextButton back{"Kumoa"},forward{"Uudelleen"};
     void buttons(){back.setEnabled(!past.empty());forward.setEnabled(!future.empty());}
     std::function<void()> trackSwitchChanged;
-    void record(int channel,int control,float a,float b,bool same){
+    void record(int channel,int control,float a,float b,bool same,std::vector<int> group={}){
         if(same&&!past.empty()&&past.back().channel==channel&&past.back().control==control)
             past.back().after=b;
         else{
             if(past.size()>=128)past.pop_front();
-            past.push_back({channel,control,a,b});
+            past.push_back({channel,control,a,b,std::move(group)});
         }
         future.clear();buttons();
         if((control==2||control==3)&&trackSwitchChanged)trackSwitchChanged();
@@ -379,8 +379,14 @@ struct Mixer final:DocumentWindow {
         float value=redo?a.after:a.before;
         if(a.control==0)session.fader(a.channel)->setSliderPos(value);
         if(a.control==1)session.fader(a.channel)->setPan(value);
-        if(a.control==2)session.track(a.channel).setMute(value!=0);
-        if(a.control==3)session.track(a.channel).setSolo(value!=0);
+        if(a.control==2||a.control==3){
+            auto apply=[&](int i){
+                if(a.control==2)session.track(i).setMute(value!=0);
+                else session.track(i).setSolo(value!=0);
+            };
+            if(a.group.empty())apply(a.channel);
+            else for(int i:a.group)apply(i);
+        }
         (redo?past:future).push_back(a);from.pop_back();
         if(a.channel>=0)page=a.channel/channels;
         dirty=true;buttons();refresh();

@@ -156,7 +156,17 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
             check(shot.getPixelAt(3,y)==muteLight&&shot.getPixelAt(34,y)==soloLight,"mute and solo badges");
             check(shot.getPixelAt(edge-88,y)==muteLight&&shot.getPixelAt(view.layout().x[1]-60,y)==soloLight,"active track lights");
         }
+        check(!view.badgeAt(31,WorkspaceBar::tracks+10),"badge gap");
+        view.toggleMute(0);
+        const auto muteBadge=view.badgeAt(10,WorkspaceBar::tracks+10);
+        check(muteBadge==View::TrackSwitch::mute,"mute badge hit");
+        view.clearTrackSwitches(*muteBadge);
+        check(!view.session->track(0).isMuted(false)&&!view.session->track(1).isMuted(false)
+              &&view.session->track(0).isSolo(false)&&!view.badgeAt(10,WorkspaceBar::tracks+10),"clear mutes only");
         view.showMixer();
+        view.mixer->history(false);
+        check(view.session->track(0).isMuted(false)&&view.session->track(1).isMuted(false),"undo grouped mutes");
+        view.mixer->history(false);
         check(view.mixer->strips.at(1)->mute.getToggleState(),"mute before opening mixer");
         view.mixer->history(false);
         check(!view.session->track(1).isMuted(false),"undo tracker mute");
@@ -166,8 +176,19 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         view.mixer->setVisible(false);
         view.toggleSolo(1);
         check(view.session->track(0).isSolo(false)&&view.session->track(1).isSolo(false),"multiple solos");
-        view.toggleSolo(1);
-        key(KeyPress::F10Key,ModifierKeys::shiftModifier);
+        view.toggleMute(1);
+        const auto soloBadge=view.badgeAt(40,WorkspaceBar::tracks+10);
+        check(soloBadge==View::TrackSwitch::solo,"solo badge hit");
+        auto savedAnchor=m.anchor;
+        m.anchor=Point{0,2};
+        view.clearTrackSwitches(*soloBadge);
+        check(m.cursor==cursorBeforeSolo&&m.anchor==Point{0,2}&&view.session->track(1).isMuted(false)
+              &&!view.session->track(0).isSolo(false)&&!view.session->track(1).isSolo(false),"clear solos preserves block and mutes");
+        m.anchor=savedAnchor;
+        view.mixer->history(false);
+        check(view.session->track(0).isSolo(false)&&view.session->track(1).isSolo(false),"undo grouped solos");
+        view.mixer->history(true);
+        view.toggleMute(1);
         check(!view.session->track(0).isSolo(false)&&!view.session->track(1).isSolo(false),"clear solo");
         key('4',alt);
         key(KeyPress::downKey);key(KeyPress::downKey);
