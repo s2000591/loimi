@@ -7,6 +7,7 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 <!-- Lisää tulevat käyttäjälle näkyvät muutokset tähän. -->
 
 ## 0.13.0
+- Trackerin tavalliset rivit pysyvät tummennettuina. Joka neljännen ja kuudennentoista rivin alkuperäiset korostusvärit on palautettu.
 
 - **Ctrl+D kopioi osan itsenäisesti.** Kopion MIDI-kuvioiden muokkaus jättää alkuperäisen ennalleen. Valitse osavalikosta Lisää linkitetty toisto, jos haluat jakaa nuotit. Vanhojen projektien linkit säilyvät.
 - Kuvion valinta varastosta ja Alt+vasen/oikea tuovat oman kopion. Ctrl+veto sovituksessa linkittää edelleen.
