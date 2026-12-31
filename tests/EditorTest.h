@@ -85,6 +85,13 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
             log<<"Lifecycle queued "<<queued.privateBytes<<" after dispatch "<<pass<<" bytes "<<stats.privateBytes<<" handles "<<stats.handles<<std::endl;
             if(pass==4)warmed=stats;
             if(pass==15){
+                // Record the tail separately: a two-second sample alone can
+                // confuse delayed engine cleanup with permanent retention.
+                for(int second=3;second<=15;++second){
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(1000);
+                    stats=processStats();
+                    log<<"Idle "<<second<<" bytes "<<stats.privateBytes<<" handles "<<stats.handles<<std::endl;
+                }
                 check(stats.privateBytes<=warmed.privateBytes+64ULL*1024*1024,"sustained process memory growth");
                 check(stats.handles<=warmed.handles+32,"sustained handle growth");
             }
