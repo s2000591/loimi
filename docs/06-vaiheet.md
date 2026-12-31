@@ -55,7 +55,7 @@ Alla olevat hyväksymiskokeet on ryhmitelty työnkulun mukaan. Versiojärjestys 
 
 ## 4 · Laajennukset käytön perusteella
 
-- [ ] Yksi SID-X-sarake, sitten Jousen ohjaustapa ja lopulta Pumin logiikkakoe. Tarkista [laajennusten ehdot](05-laajennukset.md) ennen omaa rajapintaa.
+- [ ] Ensin Pumin integraatio ja logiikkakoe (kehittäjän päätös 31.12.2026). SID-X-sarake ja Jousen ohjaustapa myöhemmin, kun Loimi on muuten jo toimiva. Tarkista [laajennusten ehdot](05-laajennukset.md) ennen omaa rajapintaa.
 - [ ] Arvioi EQ-pikavalintaa tai kanavakaistaa vain, jos oikeassa projektissa toistuva tarve löytyy.
 
 ## Mitä kirjataan testistä

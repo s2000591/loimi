@@ -91,7 +91,11 @@ Tilanne 31.12.2026. Haussa ei löytynyt formaattia, joka antaisi koko kappaleen 
 
 Ehdotus: oma pieni ja versioitu laajennus, joka ei riipu formaatista. Aluksi se kulkee VST3:n rinnalla. Nimet ja rakenne CLAPin tapaan. Selvitä ennen CLAPiin siirtymistä, voiko Tracktion isännöidä sitä. Arvioi myös, miten laajennus vaikuttaa suljettujen pluginien ja GPL-isännän [lisensointiin](07-lisenssit.md).
 
-## Ehdotettu kokeilujärjestys
+## Kokeilujärjestys
+
+**Kehittäjän päätös 31.12.2026:** ensin Pumin integraatio ja logiikkasekvensseri. Tämän muistion muut ideat jäävät myöhempään kehitysvaiheeseen, kun Loimi on muuten jo toimiva. Pumin [integraatiotapa](05-laajennukset.md) on yhä avoin ja päätetään ennen toteutusta.
+
+Clauden ehdotus myöhemmän vaiheen järjestykseksi:
 
 1. Kissan vokaalit soluissa ja nuottikohtaisesti perille. Virheen kuulee heti, ja kieli on pieni.
 2. Kissan suu grafiikkana samasta tiedosta.

@@ -23,7 +23,9 @@ Tavallinen VST-parametri vaikuttaa yleensä koko instanssiin. Älä esitä sitä
 
 ## Eteneminen omilla soittimilla
 
-1. **SID-X** on ensimmäinen ehdokas. Aloita ulkoisella VST3:lla ja tarkista sen todelliset parametrit. Kokeile esimerkiksi pulssinleveyttä, jos se on saatavilla. Pidä yhteisen synteesimoottorin suora käyttö erillisenä päätöksenä.
+**Kehittäjän päätös 31.12.2026:** Pumin integraatio ja logiikkasekvensseri kokeillaan ensin. Muut soittimet tulevat myöhemmin, kun Loimi on muuten jo toimiva. Alla oleva luettelo on aiempi suunnitelma, eikä sen numerointi enää määrää järjestystä.
+
+1. **SID-X**. Aloita ulkoisella VST3:lla ja tarkista sen todelliset parametrit. Kokeile esimerkiksi pulssinleveyttä, jos se on saatavilla. Pidä yhteisen synteesimoottorin suora käyttö erillisenä päätöksenä.
 2. **Jousi** testaa jatkuvaa ohjausta ja valintoja samalla pitkällä nuotilla. Mahdollisia kohteita ovat jousen paine ja artikulaatio. Varmista ensin, mitä soitin tarjoaa.
 3. **Pum** pysyy itsenäisenä. Kokeile ensin padien nimiä ja patternin vaihtoa, myöhemmin logiikkasekvensserin omia sarakkeita. Esimerkit ovat ehdotuksia, eivät luvattuja ominaisuuksia nykyisiin plugineihin.
 
