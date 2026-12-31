@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Mixer.h"
+#include "CommandSearch.h"
 #include "PlaybackOptions.h"
 #include "Rack.h"
 #include "WorkspaceBar.h"
@@ -693,9 +694,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     }
     void arrange(int action){
         auto& m=grid();blockStart.reset();
-        if(action<=1){
-            if(!m.insertPart(action==0)){info(tr("Rajana 64 osaa ja 64 kuviota raitaa kohti."));return;}
-            info(action==0?tr("Uusi tyhjä osa"):tr("Linkitetty toisto. Ctrl+Shift+D irrottaa valitun raidan kuvion."));
+        if(action<=1||action==5){
+            if(!m.insertPart(action==0,action==1)){info(tr("Rajana 64 osaa ja 64 kuviota raitaa kohti."));return;}
+            info(action==0?tr("Uusi tyhjä osa"):action==1?tr("Osa kopioitu. Muutokset koskevat vain kopiota."):tr("Linkitetty toisto. Ctrl+Shift+D irrottaa valitun raidan kuvion."));
         }else if(action==2){
             if(m.order.size()==1){info(tr("Ainoaa osaa ei voi poistaa."));return;}
             m.removePart();info(tr("Osa poistettu. Kuviot jäivät raidoille. Ctrl+Z kumoaa."));
@@ -709,7 +710,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         blockStart.reset();
         if(action<0){
             if(!m.fork(t,action==-1)){info("Raidalla on jo 64 kuviota.");return;}
-        }else m.choose(t,action);
+        }else if(!m.copyPhrase(t,action)){info("Raidalla on jo 64 kuviota.");return;}
         changed();
         info("Raita "+pad(t+1)+"   /   Kuvio "+pad(m.id(t)+1)+"   /   "+String(m.linked(t))+" osassa");
     }
@@ -727,7 +728,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             menu.addSeparator();
             for(int n=0;n<int(m.bank[t].size());n++){
                 int links=int(std::count_if(m.order.begin(),m.order.end(),[&](const Part& p){return p.ids[t]==n;}));
-                menu.addItem(n+1,"Kuvio "+pad(n+1)+"    /    "+String(links)+" osassa",true,m.id(t)==n);
+                menu.addItem(n+1,"Kopioi kuvio "+pad(n+1)+"    /    "+String(links)+" osassa",m.id(t)!=n,m.id(t)==n);
             }
         }
         int result=menu.showMenu(PopupMenu::Options().withTargetScreenArea(
@@ -845,13 +846,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }
         if(code==10){
             PopupMenu menu;
-            menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,"Toista linkitettynä");
+            menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,"Kopioi osa   Ctrl+D");menu.addItem(7,tr("Lisää linkitetty toisto"));
             menu.addItem(3,"Poista osa",m.order.size()>1);
             menu.addItem(4,tr("Siirrä vasemmalle"),m.part>0);
             menu.addItem(5,tr("Siirrä oikealle"),m.part+1<int(m.order.size()));
             menu.addItem(6,"Irrota kaikki kuviot");
             int choice=menu.showMenu(PopupMenu::Options().withTargetComponent(arranger.get()));
             if(!choice)return;
+            if(choice==7){arranger->clearSelection();arrange(5);return;}
             code=choice==6?13:choice==5?14:choice-1;
         }
         if(code<=3||code==14){arranger->clearSelection();arrange(code==14?4:code);}
@@ -928,11 +930,73 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else if(key==KeyPress::leftKey||key==KeyPress::rightKey||key==KeyPress::pageUpKey||key==KeyPress::pageDownKey){
             int d=(key==KeyPress::leftKey||key==KeyPress::pageUpKey)?-1:1;
             if(alt&&session->audio(t).empty()){
-                int size=int(m.bank[t].size());phrase(t,(m.id(t)+size+d)%size);
+                phrase(t,m.adjacentPhrase(t,d));
             }else if(ctrl&&shift){arranger->clearSelection();arrange(d<0?3:4);}
             else selectBlock(m.part+d,t,0);
         }
         arranger->audioRow=-1;arranger->reveal();
+    }
+    void commandSearch(){
+        release();
+        CommandSearch search;
+        auto add=[&](const char* title,const char* shortcut,const char* words,int code,int mods=0){
+            search.add(title,shortcut,words,[this,code,mods]{handle(KeyPress(code,ModifierKeys(mods),0));});
+        };
+        constexpr int ctrl=ModifierKeys::ctrlModifier,shift=ModifierKeys::shiftModifier,alt=ModifierKeys::altModifier;
+        if(arranger||currentView()==Bar::tracker){
+            add("Kopioi osa itsenäiseksi","Ctrl+D","patterni tuplaa monista riffi", 'D',ctrl);
+            add("Lisää tyhjä osa","Ctrl+Insert","uusi patterni",KeyPress::insertKey,ctrl);
+            search.add("Lisää linkitetty toisto","","osa sama kuvio linkki",[this]{
+                if(arranger)arranger->clearSelection();
+                arrange(5);
+            });
+            add("Seuraava osa","+","patterni",KeyPress::numberPadAdd);
+            add("Edellinen osa","-","patterni",KeyPress::numberPadSubtract);
+            if(session->audio(active()).empty()){
+                search.add("Kopioi kuvio varastosta","","valitse vaihda patterni",[this]{selectPhrase(active(),false);});
+                search.add("Muuta kuvion kiertoa","","pituus loop",[this]{selectPhrase(active(),true);});
+                add("Irrota kuvio omaksi kopioksi","Ctrl+Shift+D","linkki",'D',ctrl|shift);
+                add("Uusi tyhjä kuvio","Alt+N","patterni",'N',alt);
+            }
+            add(arranger?"Nosta sijoitusta":"Nosta blokkia tai nuottia","Alt+Q","transponoi ylös",'Q',alt);
+            add(arranger?"Laske sijoitusta":"Laske blokkia tai nuottia","Alt+A","transponoi alas",'A',alt);
+            add("Nosta oktaavi","Alt+Shift+Q","transponoi",'Q',alt|shift);
+            add("Laske oktaavi","Alt+Shift+A","transponoi",'A',alt|shift);
+            add("Ohje","F1","näppäimet komennot",KeyPress::F1Key);
+            if(!arranger){
+                add("Raidan soolo","Shift+F10","solo",KeyPress::F10Key,shift);
+                add("Vaihda raidan soitin","Ctrl+I","VST3 plugin",'I',ctrl);
+                add("Avaa soitin","Enter","editori",KeyPress::returnKey);
+                add("Raitavalikko","Ctrl+T","lisää poista raita",'T',ctrl);
+                add("Poista blokin valinta","Alt+U","tyhjennä valinta",'U',alt);
+                add("Valitse kaikki","Ctrl+A","blokki",'A',ctrl);
+                add("Merkitse blokin alku","Alt+B","valinta",'B',alt);
+                add("Merkitse blokin loppu","Alt+E","valinta",'E',alt);
+                add("Kopioi blokki","Ctrl+C","valinta",'C',ctrl);
+                add("Liitä blokki","Ctrl+V","valinta",'V',ctrl);
+                add("Aseta aloitusmerkki","Ctrl+F7","toisto",KeyPress::F7Key,ctrl);
+            }
+        }
+        search.add("Tracker","F2","nuotit",[this]{navigate(Bar::tracker);});
+        search.add("Pianorulla","F3","nuotit",[this]{navigate(Bar::roll);});
+        search.add("Automaatio","F4","käyrät",[this]{navigate(Bar::automation);});
+        search.add("Sovitus","Ctrl+G","arranger osat",[this]{navigate(Bar::arrange);});
+        search.add("Audioraita","F9","WAV",[this]{navigate(Bar::audio);});
+        search.add("Mikseri","Ctrl+M","efektit eq comp",[this]{showMixer();});
+        search.add("Soitinlista","Ctrl+J","VST3",[this]{showRack();});
+        search.add("Äänilaite","","asetukset ASIO",[this]{settings();});
+        search.add("Tallenna","Ctrl+S","projekti",[this]{save(false);});
+        search.add("Tallenna nimellä","Ctrl+Shift+S","projekti",[this]{save(true);});
+        search.add("Vie WAV","","renderöi vienti",[this]{render();});
+        add("Seuraa toistoa","Ctrl+F","vieritys",'F',ctrl);
+        add("Muokkaa toiston aikana","Ctrl+E","edit lukko",'E',ctrl);
+        add("Soita kappale alusta","F5","toisto",KeyPress::F5Key);
+        add("Soita osa kierrossa","F6","toisto loop",KeyPress::F6Key);
+        add("Pysäytä","F8","stop",KeyPress::F8Key);
+        add("Kumoa","Ctrl+Z","undo",'Z',ctrl);
+        add("Tee uudelleen","Ctrl+Y","redo",'Y',ctrl);
+        add("Koko näyttö","F11","fullscreen",KeyPress::F11Key);
+        search.show();
     }
     void handle(const KeyPress& k){
         auto& g=grid();
@@ -960,6 +1024,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             else if(code==KeyPress::F8Key||(ctrl&&code=='R'))endAudio();
             return;
         }
+        if(ctrl&&!shift&&!alt&&code=='K'){commandSearch();return;}
         if(!ctrl&&!alt&&(arranger||currentView()==Bar::tracker)){
             const bool next=code==KeyPress::numberPadAdd||ch=='+'||code=='+';
             const bool prev=code==KeyPress::numberPadSubtract||ch=='-'||code=='-';
@@ -967,7 +1032,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 int target=g.part+(next?1:-1);
                 if(target<0)info(tr("Ensimmäinen osa"));
                 else if(target>=int(g.order.size()))
-                    info(tr("Viimeinen osa. Ctrl+Insert lisää tyhjän, Ctrl+D linkitetyn osan."));
+                    info(tr("Viimeinen osa. Ctrl+Insert lisää tyhjän, Ctrl+D kopion."));
                 else{
                     if(arranger){arranger->clearSelection();arranger->audioRow=-1;}
                     switchPart(target);
@@ -1072,8 +1137,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code==KeyPress::upKey||code==KeyPress::downKey){cycleInstrument(code==KeyPress::upKey?-1:1);return;}
             if(code=='N'){phrase(before,-1);return;}
             if(code==KeyPress::leftKey||code==KeyPress::rightKey){
-                int count=int(g.bank[before].size());
-                phrase(before,(g.id(before)+count+(code==KeyPress::leftKey?-1:1))%count);
+                phrase(before,g.adjacentPhrase(before,code==KeyPress::leftKey?-1:1));
                 return;
             }
             if(code>='0'&&code<='9'){g.step=code-'0';dirty=true;repaint();return;}
@@ -1188,6 +1252,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         switch(action){
             case Bar::file:{
                 PopupMenu menu;
+                menu.addItem(6,"Komentohaku   Ctrl+K");menu.addSeparator();
                 menu.addItem(1,"Uusi");menu.addItem(2,tr("Avaa…"));
                 menu.addItem(3,tr("Tallenna nimellä…"));menu.addItem(4,"Vie WAV");
                 menu.addSeparator();menu.addItem(5,tr("Näppäinohje   F1"));
@@ -1196,6 +1261,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 if(k==1||k==2)open(k==1);
                 if(k==3)save(true);
                 if(k==4)render();
+                if(k==6)commandSearch();
                 if(k==5){navigate(Bar::tracker);help=true;repaint();}
                 break;
             }
@@ -1214,7 +1280,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     }
     void partMenu(){
         PopupMenu menu;
-        menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,tr("Lisää linkitetty osa   Ctrl+D"));
+        menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,"Kopioi osa   Ctrl+D");menu.addItem(6,tr("Lisää linkitetty toisto"));
         menu.addItem(3,"Poista osa",grid().order.size()>1);
         menu.addItem(4,tr("Siirrä vasemmalle"),grid().part>0);
         menu.addItem(5,tr("Siirrä oikealle"),grid().part+1<int(grid().order.size()));
@@ -1308,7 +1374,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         Bar bar(getWidth());
         rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
         g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
-        g.setFont(13.f);label(0,22,78,17,dirty?"0.12.1 *":"0.12.1",dirty?amber:muted);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.13.0 *":"0.13.0",dirty?amber:muted);
         if(capture||recording){
             g.setFont(FontOptions(15,Font::bold));
             rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);
@@ -1361,7 +1427,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(0,Bar::height,getWidth(),32,Colour(0xff1a282f));
             String controls[]={"BPM "+String(m.song.bpm),"Rivit "+String(m.song.length),
                 "Okt "+String(m.octave),"Askel "+String(m.step),"Raidat +","MIDI","REC","-",
-                "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),"+","+ Linkki"};
+                "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),"+","Kopioi"};
             for(int i=0;i<11;++i){
                 auto [x,w]=bar.controls[i];
                 int y=Bar::height+2;
@@ -1482,9 +1548,9 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "F7   Merkistä      Ctrl+F7   Aseta merkki      F8   Pysäytä      Ctrl+R   MIDI-otto",
                 "Ctrl+F   Seuraa toistoa      Ctrl+E   Muokkaa toiston aikana      Shift+F10   Raidan soolo",
                 "OSAT    − / + tai Ctrl+PgUp/PgDn   Edellinen / seuraava osa (kaikki raidat)",
-                "Ctrl+Insert   Tyhjä osa      Ctrl+D   Linkitetty toisto      Ctrl+Delete   Poista osa",
+                "Ctrl+Insert   Tyhjä osa      Ctrl+D   Kopioi osa      Ctrl+Delete   Poista osa",
                 "Ctrl+Shift+PgUp/PgDn   Siirrä osaa      Ctrl+G   Sovitus      Sovituksessa F1   Ohje",
-                "KUVIO    Alt+← / →   Vaihda raidan kuviota      Alt+N   Tyhjä      Ctrl+Shift+D   Irrota",
+                "KUVIO    Alt+← / →   Kopioi varastosta      Alt+N   Tyhjä      Ctrl+Shift+D   Irrota",
                 "NUOTIT    Z S X D C V G B H N J M    /    Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P",
                 "Tab / Shift+Tab   Vaihda raitaa      →   VOL 00–64      Alt+R   Toista merkintä",
                 ".   Tyhjennä      1   Katkaisu      < tai §   Note off      / ja *   Oktaavi      Alt+0–9   Askel",
@@ -1498,7 +1564,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Ctrl+I   VST3      Enter   Soitin      Alt+I   Nuotin soitin      Ctrl+J   Soittimet      Ctrl+T   Raidat",
                 "F2   Tracker      F3   Rulla      F4   Automaatio      F9   Audio      F11   Koko näyttö",
                 "Ctrl+Z / Y   Kumoa / tee uudelleen      Ctrl+N / O / S   Uusi / avaa / tallenna",
-                "Ctrl+Shift+S   Tallenna nimellä      F1   Näppäinohje"
+                "Ctrl+K   Komentohaku      Ctrl+Shift+S   Tallenna nimellä      F1   Näppäinohje"
             };
             g.setFont(15.f);
             int lineY=y+50;

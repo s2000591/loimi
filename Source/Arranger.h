@@ -25,8 +25,8 @@ struct Arranger final:Component,private ChangeListener {
         AlertWindow::showMessageBoxAsync(MessageBoxIconType::InfoIcon,
             utf("Sovitus – ensimmäisestä loopista kappaleeksi"),
             utf("Aika kulkee vasemmalta oikealle. Osa on yksi jakso kaikilla raidoilla. Kuvio on yhden raidan nuotit. Sama kuvio voi soida monessa osassa.\\n\\n"
-                "1. Valitse ensimmäinen osa. Lisää sen perään tyhjä osa painamalla + Osa tai toista nykyiset kuviot painamalla + Linkki. Vaihda osaa näppäimillä − ja +.\\n\\n"
-                "2. Kokeile rumpufilliä. Valitse linkitetyn toiston rumpukuvio, paina Irrota ja kaksoisnapsauta kuviota. Muokkaa nuotteja trackerissa. Ilman irrotusta myös alkuperäinen muuttuu. Palaa sovitukseen Ctrl+G:llä.\\n\\n"
+                "1. Valitse ensimmäinen osa. Lisää sen perään tyhjä osa painamalla + Osa tai tee itsenäinen kopio painamalla Kopioi (Ctrl+D). Vaihda osaa näppäimillä − ja +.\\n\\n"
+                "2. Kokeile rumpufilliä. Kaksoisnapsauta kopion rumpukuviota. Muokkaa nuotteja trackerissa. Alkuperäinen säilyy. Linkitetyn toiston saat osanumeron oikeasta painikkeesta. Palaa sovitukseen Ctrl+G:llä.\\n\\n"
                 "3. Vaihda sävellajia. Napsauta bassokuviota ja lisää melodia Shift+napsautuksella. Napsauta valintaa oikealla ja valitse Transponoi valinta. Alt+Q/A nostaa tai laskee puolisävelen, Alt+0 palauttaa. Linkit säilyvät.\\n\\n"
                 "4. F5 soittaa kappaleen alusta, F6 kierrättää osaa ja F8 pysäyttää. Ctrl+Z kumoaa.\\n\\n"
                 "Vedä kuviota siirtääksesi sitä. Kierto toistaa lyhyen kuvion osan sisällä. Pura loop tekee kierroista erikseen muokattavia."),utf("Sulje"));
@@ -150,7 +150,7 @@ struct Arranger final:Component,private ChangeListener {
         }
         if(midi&&e.mods.isPopupMenu()){
             PopupMenu options;
-            options.addItem(1,"Vaihda kuviota");
+            options.addItem(1,"Kopioi kuvio varastosta");
             options.addItem(2,utf("Irrota omaksi kopioksi"),g.linked(track)>1);
             options.addItem(3,utf("Ryhmä ja kesto"));
             PopupMenu pitch,whole;
@@ -241,7 +241,7 @@ struct Arranger final:Component,private ChangeListener {
         auto label=[&](int x,int y,int w,int h,String str,Colour c){
             gr.setColour(c);gr.drawText(str,x,y,w,h,Justification::centredLeft,true);
         };
-        const char* tools[]={"+ Osa","+ Linkki","Poista osa",multi?"Valitaan +":"Ryhmä","Kuvio","Kierto","Irrota","Pura loop","− Zoom","+ Zoom"};
+        const char* tools[]={"+ Osa","Kopioi","Poista osa",multi?"Valitaan +":"Ryhmä","Kuvio","Kierto","Irrota","Pura loop","− Zoom","+ Zoom"};
         for(int i=0;i<10;++i){
             box(10+i*90,6,86,32,Colour(i<4?0xff30434d:i<8?0xff30594f:0xff293a42));
             gr.setFont(14.f);label(14+i*90,6,81,32,utf(tools[i]),i==3&&multi?amber:paper);

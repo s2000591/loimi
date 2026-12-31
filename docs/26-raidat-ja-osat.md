@@ -10,7 +10,7 @@ Kehittäjä: trackerinäkymässä, kuvioiden järjestelyssä ja raitojen merkity
 
 **Kehittäjän periaate:** kukaan ei viittaa suoraan varastossa olevaan kuvioon, vaan varastosta kopioidaan.
 
-Nykyinen koodi toimii toisin. Osat viittaavat raidan kuvioiden numeroihin (`Part::ids`), ja Ctrl+D (`insertPart`) tekee osan, joka käyttää kaikilla raidoilla samoja kuvioita. Muutos kuuluu silloin molemmissa osissa. Ctrl+Shift+D (`fork`) irrottaa valitun raidan kuvion, ja `detachPart` irrottaa osan kaikki linkitetyt kuviot.
+Ennen versiota 0.13.0 koodi toimi toisin. Osat viittaavat raidan kuvioiden numeroihin (`Part::ids`), ja Ctrl+D (`insertPart`) tekee osan, joka käyttää kaikilla raidoilla samoja kuvioita. Muutos kuuluu silloin molemmissa osissa. Ctrl+Shift+D (`fork`) irrottaa valitun raidan kuvion, ja `detachPart` irrottaa osan kaikki linkitetyt kuviot.
 
 Clauden tulkinta seurauksista, kehittäjän kommentti "about noin":
 
@@ -19,7 +19,7 @@ Clauden tulkinta seurauksista, kehittäjän kommentti "about noin":
 - Sama korjaus pitää tehdä jokaiseen toistoon erikseen. Osan sisäinen kierto toimii kuten ennen.
 - 64 kuvion raja raitaa kohti tulee vastaan nopeammin.
 
-Auki: jääkö linkitetty toisto erilliseksi, selvästi nimetyksi komennoksi (Clauden ehdotus), ja miten vanhat projektit linkkeineen avataan.
+Versiossa 0.13.0 Ctrl+D ja varaston valinta kopioivat. Linkitetty toisto säilyy erikseen nimettynä osavalikossa. Vanhojen projektien linkit säilyvät.
 
 ## Raita: soitin vai nuottikaista
 

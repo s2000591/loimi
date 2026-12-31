@@ -30,6 +30,12 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     }
     const auto file=dir.getChildFile("test.loimi");
     {
+        CommandSearch search;
+        search.add("Kopioi osa","Ctrl+D","monista",[]{});
+        search.add("Mikseri","Ctrl+M","efektit",[]{});
+        search.filter("OSA kop");check(search.getNumRows()==1&&search.matches[0]==0,"command words");
+        search.filter("ctrl+m");check(search.getNumRows()==1&&search.matches[0]==1,"command shortcut");
+        search.filter("zzzz");check(search.getNumRows()==0,"no command");
         View view(engine);
         auto key=[&](int k,int mods=0){view.handle(KeyPress(k,ModifierKeys(mods),0));};
         constexpr int alt=ModifierKeys::altModifier,ctrl=ModifierKeys::ctrlModifier;
@@ -97,7 +103,9 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         m.move(0,2);view.first=0;
         view.session->save(file);
         key('D',ctrl);
-        check(m.order.size()==2 && m.linked(0)==2,"linked duplicate");
+        check(m.order.size()==2&&m.linked(0)==1&&m.id(0)==1,"independent duplicate");
+        key('Z',ctrl);view.arrange(5);
+        check(m.order.size()==2 && m.linked(0)==2,"explicit linked duplicate");
         key('D',ctrl|ModifierKeys::shiftModifier);
         check(m.id(0)==1 && m.linked(0)==1,"fork current track");
         m.cycle(0,16);view.changed();

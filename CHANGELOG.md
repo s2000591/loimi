@@ -6,6 +6,12 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 <!-- Lisää tulevat käyttäjälle näkyvät muutokset tähän. -->
 
+## 0.13.0
+
+- **Ctrl+D kopioi osan itsenäisesti.** Kopion MIDI-kuvioiden muokkaus jättää alkuperäisen ennalleen. Valitse osavalikosta Lisää linkitetty toisto, jos haluat jakaa nuotit. Vanhojen projektien linkit säilyvät.
+- Kuvion valinta varastosta ja Alt+vasen/oikea tuovat oman kopion. Ctrl+veto sovituksessa linkittää edelleen.
+- **Ctrl+K** avaa komentohaun. Kirjoita esimerkiksi soolo tai Ctrl+D. Valitse nuolilla ja paina Enter tai napsauta tulosta. Esc sulkee haun.
+
 ## 0.12.1
 
 - [Mikserin](docs/13-mikseri.md) kanavilla, busseilla ja masterilla on omat EQ- ja Comp-pikapaikat. Valitse efekti nuolesta ja avaa editori nimestä.

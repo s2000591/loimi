@@ -331,13 +331,21 @@ struct Grid : State {
         part=std::clamp(n,0,int(order.size())-1);
         resetSelection();
     }
-    bool insertPart(bool blank){
+    bool insertPart(bool blank,bool independent=false){
         if(order.size()>=maxParts)return false;
-        if(blank)for(auto& b:bank)if(b.size()>=maxParts)return false;
+        if(blank||independent)for(auto& b:bank)if(b.size()>=maxParts)return false;
         commit();remember();
         Part next=order[part];
         next.places.assign(count(),{});
-        if(!blank)for(int t=0;t<count();++t)next.places[t].semitones=order[part].places[t].semitones;
+        if(!blank)for(int t=0;t<count();++t){
+            next.places[t].semitones=order[part].places[t].semitones;
+            if(independent)next.places[t].length=order[part].places[t].length;
+            if(independent){
+                auto src=bank[t][id(t)];
+                next.ids[t]=int(bank[t].size());
+                bank[t].push_back(src);
+            }
+        }
         if(blank)for(int t=0;t<count();t++){
             next.ids[t]=int(bank[t].size());
             bank[t].push_back(std::make_shared<const Phrase>());
@@ -358,6 +366,34 @@ struct Grid : State {
         commit();remember();
         std::swap(order[part],order[part+d]);part+=d;
         resetSelection();
+    }
+    // Browse through the originals without allocating a new slot for each keystroke.
+    int browseTrack=-1,browseId=-1,browseSource=-1;
+    bool browsing(int t)const{
+        return t==browseTrack&&id(t)==browseId&&linked(t)==1&&browseSource>=0
+            &&browseSource<browseId&&browseId+1==int(bank[t].size())
+            &&bank[t][browseId]==bank[t][browseSource];
+    }
+    int adjacentPhrase(int t,int direction){
+        commit();
+        bool reuse=browsing(t);
+        int size=int(bank[t].size())-int(reuse);
+        return ((reuse?browseSource:id(t))+size+direction)%size;
+    }
+    bool copyPhrase(int t,int n){
+        if(n<0||n>=int(bank[t].size())||n==id(t))return true;
+        commit();
+        const bool reuse=browsing(t);
+        if(!reuse&&bank[t].size()>=maxParts)return false;
+        remember();
+        auto src=bank[t][n];
+        if(reuse)bank[t][id(t)]=src;
+        else{
+            order[part].ids[t]=int(bank[t].size());
+            bank[t].push_back(src);
+        }
+        browseTrack=t;browseId=id(t);browseSource=n;
+        resetSelection();return true;
     }
     void choose(int t,int n){
         if(n<0||n>=int(bank[t].size())||n==id(t))return;

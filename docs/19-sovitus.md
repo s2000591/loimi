@@ -1,4 +1,4 @@
-# Vaakasuuntainen sovitus · 0.7.2
+# Vaakasuuntainen sovitus
 
 Uudemman version veto- ja ryhmittelykomennot ovat [0.7.3-ohjeessa](20-kuviot-ja-soittimet.md).
 
@@ -7,10 +7,10 @@ Aloita suoraan trackerissa. Kirjoita kaikkien raitojen nuotit samaan 64 rivin os
 ## Kokeile rumpufilliä
 
 1. Aseta rumpujen kierroksi 16 riviä. Jätä bassolle 32 ja soinnuille 64. Kirjoita nuotteja jokaiselle raidalle.
-2. Avaa Sovitus ja paina Toista (Ctrl+D). Uusi osa käyttää edellisen osan kuvioita.
-3. Napsauta uuden osan rumpuraitaa ja paina **Avaa kierrot**. Saat tähän osaan erillisen 64 rivin rumpukuvion. Aiemman neljän toiston nuotit ja kestot säilyvät. Muokkaa vaikkapa kolmannen kierroksen viimeisiä rivejä trackerissa. Basso ja soinnut pysyvät linkitettyinä.
-4. Jos haluat säilyttää 16 rivin kierron ja muuttaa kaikkia neljää toistoa kerralla, käytä **Irrota** (Ctrl+Shift+D). Osan numeron oikeasta painikkeesta voit irrottaa myös kaikki osan kuviot samalla kertaa.
-5. Vedä hiirellä kuviota saman raidan toiseen osaan linkittääksesi sen. Kohteen vanha kuvio säilyy Kuvio-valikossa. Ctrl+Z kumoaa linkityksen. Oikea painike kuviolla avaa raitakohtaisen valikon.
+2. Avaa Sovitus ja paina **Kopioi** (Ctrl+D). Uuden osan jokaisella raidalla on oma kopio MIDI-kuviosta.
+3. Napsauta uuden osan rumpuraitaa ja paina **Pura loop**. Saat tähän osaan erillisen 64 rivin rumpukuvion. Aiemman neljän toiston nuotit ja kestot säilyvät. Muokkaa vaikkapa kolmannen kierroksen viimeisiä rivejä trackerissa.
+4. Jos haluat jakaa nuotit osien välillä, valitse osanumeron oikeasta valikosta **Lisää linkitetty toisto**. Irrota vain rumpuraita Ctrl+Shift+D:llä, jos haluat muuttaa sen nuotteja erikseen.
+5. Pidä Ctrl pohjassa ja vedä hiirellä kuviota saman raidan toiseen osaan linkittääksesi sen. Kohteen vanha kuvio säilyy Kuvio-valikossa. Ctrl+Z kumoaa linkityksen. Oikea painike kuviolla avaa raitakohtaisen valikon.
 
 ## Ohjaus
 
@@ -19,8 +19,8 @@ Aloita suoraan trackerissa. Kirjoita kaikkien raitojen nuotit samaan 64 rivin os
 | Avaa tai sulje sovitus | Ctrl+G |
 | Valitse raita tai osa | Nuolet |
 | Avaa valittu kohta trackerissa tai WAV-editorissa | Kaksoisnapsautus tai Enter |
-| Vaihda valitun raidan kuvio | Alt+vasen/oikea |
-| Lisää osa, toista tai poista | Ctrl+Insert, Ctrl+D, Ctrl+Delete |
+| Kopioi kuvio varastosta | Alt+vasen/oikea |
+| Lisää tyhjä osa, kopioi tai poista | Ctrl+Insert, Ctrl+D, Ctrl+Delete |
 | Siirrä koko osaa | Ctrl+Shift+Page Up / Page Down |
 | Zoomaa, selaa aikaa tai selaa raitoja | Ctrl+rulla, Shift+rulla, rulla |
 | Koko kappale, osa, kursorista, pysäytä | F5, F6, F7, F8 |
@@ -35,7 +35,7 @@ Ensimmäinen aikajana käyttää yhteisiä osarajoja. Eripituiset kierrot alkava
 
 ## Sovituksen pikaohje ja transponointi
 
-**?** osanumeron vieressä tai **F1** avaa ohjeen. Tee toinen osa painamalla **+ Linkki**. Valitse toisesta osasta basso, lisää melodia Shift+napsautuksella ja jätä rummut valitsematta. Napsauta valittua kuviota oikealla ja valitse **Transponoi valinta**. Koko osan komento vaikuttaa myös MIDI-rumpuihin. WAV-äänet eivät muutu.
+**?** osanumeron vieressä tai **F1** avaa ohjeen. Tee toinen osa painamalla **Kopioi**. Valitse toisesta osasta basso, lisää melodia Shift+napsautuksella ja jätä rummut valitsematta. Napsauta valittua kuviota oikealla ja valitse **Transponoi valinta**. Koko osan komento vaikuttaa myös MIDI-rumpuihin. WAV-äänet eivät muutu.
 
 **Alt+Q/A** nostaa tai laskee yhden puolisävelaskeleen, Shift mukana oktaavin. **Alt+0** nollaa siirron. **Ctrl+Z** kumoaa. Nämä komennot koskevat sovitusnäkymää. Trackerin Alt+Q/A muuttaa itse nuotteja.
 

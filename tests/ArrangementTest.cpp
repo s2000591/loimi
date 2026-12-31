@@ -4,6 +4,20 @@
 using namespace loimi::tracker;
 #define REQUIRE(x) do {if(!(x)){std::cerr<<"Failed line "<<__LINE__<<" "<<#x<<'\n';return 1;}}while(false)
 int main(){
+    Grid copy;
+    copy.put({61});copy.cycle(0,16);copy.placement({0,0}).semitones=3;
+    REQUIRE(copy.insertPart(false,true));
+    REQUIRE(copy.linked(0)==1&&copy.id(0)==1&&copy.loopLength(0)==16);
+    REQUIRE(copy.placement({1,0}).semitones==3);
+    copy.put({74});copy.commit();copy.selectPart(0);
+    REQUIRE(copy.song.data[0][0].note==61);
+    REQUIRE(copy.copyPhrase(0,1)&&copy.song.data[0][0].note==74);
+    for(int i=0;i<80;i++)REQUIRE(copy.copyPhrase(0,copy.adjacentPhrase(0,1)));
+    REQUIRE(copy.bank[0].size()==3);
+    copy.move(0,0);copy.put({70});copy.commit();
+    auto restoredCopy=readGrid(storeGrid(copy));
+    restoredCopy.selectPart(1);REQUIRE(restoredCopy.song.data[0][0].note==74);
+    copy.undo();REQUIRE(copy.song.data[0][0].note==74);
     Grid g;
     g.length(128);
     for(int t=0;t<3;t++){g.move(voices*t,0);g.put({48+t});}

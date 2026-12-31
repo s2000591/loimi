@@ -33,7 +33,8 @@ Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa
 | Ctrl+J / Ctrl+E | Soitinlista / trackerin muokkaus toiston aikana |
 | Ctrl+F | Vieritys toiston mukana päälle tai pois |
 | − / + | Edellinen / seuraava osa trackerissa ja sovituksessa, myös numeronäppäimistöllä. Ei luo uusia osia. |
-| Ctrl+Insert / Ctrl+D | Lisää tyhjä osa / linkitetty toisto nykyisen jälkeen |
+| Ctrl+K | Komentohaku. Kirjoita nimi tai pikanäppäin, valitse nuolilla ja suorita Enterillä. |
+| Ctrl+Insert / Ctrl+D | Lisää tyhjä osa / itsenäinen kopio nykyisen jälkeen |
 | Shift+F10 / raidan S | Kytke soolo päälle tai pois. Näppäin koskee kursorin raitaa. S ei siirrä kursoria. Useita raitoja voi soolottaa yhdessä mikserin kanssa. |
 | Nuolet, Tab, Shift+Tab | Kenttä kerrallaan, seuraava raita, edellinen raita |
 | Home / End, PgUp / PgDn | Ensimmäinen / viimeinen rivi, 16 riviä ylös / alas |
