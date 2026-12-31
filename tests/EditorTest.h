@@ -144,6 +144,20 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         const auto cursorBeforeSolo=m.cursor;
         key(KeyPress::F10Key,ModifierKeys::shiftModifier);
         check(view.session->track(0).isSolo(false)&&m.cursor==cursorBeforeSolo,"tracker solo");
+        key(KeyPress::F10Key,ctrl);
+        check(view.session->track(0).isMuted(false)&&view.session->track(0).isSolo(false),"mute keeps solo");
+        key(KeyPress::F10Key,ctrl);
+        const int edge=view.layout().x[2];
+        check(view.trackSwitchClick(1,edge-77,edge)&&view.session->track(1).isMuted(false)
+              &&!view.session->track(0).isMuted(false)&&m.cursor==cursorBeforeSolo,"mute other track without moving");
+        view.showMixer();
+        check(view.mixer->strips.at(1)->mute.getToggleState(),"mute before opening mixer");
+        view.mixer->history(false);
+        check(!view.session->track(1).isMuted(false),"undo tracker mute");
+        view.mixer->history(true);
+        view.toggleMute(1);
+        check(!view.mixer->strips.at(1)->mute.getToggleState()&&m.cursor==cursorBeforeSolo,"sync mixer mute");
+        view.mixer->setVisible(false);
         view.toggleSolo(1);
         check(view.session->track(0).isSolo(false)&&view.session->track(1).isSolo(false),"multiple solos");
         view.toggleSolo(1);

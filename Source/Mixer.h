@@ -355,7 +355,7 @@ struct Mixer final:DocumentWindow {
     std::deque<Change> past,future;
     TextButton back{"Kumoa"},forward{"Uudelleen"};
     void buttons(){back.setEnabled(!past.empty());forward.setEnabled(!future.empty());}
-    std::function<void()> soloChanged;
+    std::function<void()> trackSwitchChanged;
     void record(int channel,int control,float a,float b,bool same){
         if(same&&!past.empty()&&past.back().channel==channel&&past.back().control==control)
             past.back().after=b;
@@ -364,7 +364,7 @@ struct Mixer final:DocumentWindow {
             past.push_back({channel,control,a,b});
         }
         future.clear();buttons();
-        if(control==3&&soloChanged)soloChanged();
+        if((control==2||control==3)&&trackSwitchChanged)trackSwitchChanged();
     }
     void history(bool redo){
         for(auto& strip:strips)if(strip->dragging)return;
@@ -379,7 +379,7 @@ struct Mixer final:DocumentWindow {
         (redo?past:future).push_back(a);from.pop_back();
         if(a.channel>=0)page=a.channel/channels;
         dirty=true;buttons();refresh();
-        if(a.control==3&&soloChanged)soloChanged();
+        if((a.control==2||a.control==3)&&trackSwitchChanged)trackSwitchChanged();
     }
     Mixer(Session& s,bool& modified,int active):DocumentWindow("Loimi  /  Mikseri",Colour(0xff121c22),closeButton),
         session(s),dirty(modified),page(active/4){

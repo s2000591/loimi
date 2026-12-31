@@ -48,6 +48,7 @@ Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa
 | Ctrl+B | Avaa [kuviovarasto ja pikakuuntelu](29-kuviovarasto.md) |
 | Ctrl+K | Komentohaku. Kirjoita nimi tai pikanäppäin, valitse nuolilla ja suorita Enterillä. |
 | Ctrl+Insert / Ctrl+D | Lisää tyhjä osa / itsenäinen kopio nykyisen jälkeen |
+| Ctrl+F10 / raidan M | Mykistä raita tai palauta ääni. M ei siirrä kursoria. Ctrl+F10 koskee kursorin raitaa. Mykistys on yhteinen mikserin kanssa. |
 | Shift+F10 / raidan S | Kytke soolo päälle tai pois. Näppäin koskee kursorin raitaa. S ei siirrä kursoria. Useita raitoja voi soolottaa yhdessä mikserin kanssa. |
 | Nuolet, Tab, Shift+Tab | Kenttä kerrallaan, seuraava raita, edellinen raita |
 | Home / End, PgUp / PgDn | Ensimmäinen / viimeinen rivi, 16 riviä ylös / alas |

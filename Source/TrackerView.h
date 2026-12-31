@@ -319,23 +319,45 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(isShowing())piano->view.grabKeyboardFocus();
         repaint();
     }
-    void toggleSolo(int i){
+    std::deque<Mixer::Change> pendingMix;
+    enum class TrackSwitch { mute,solo };
+    void toggleTrack(int i,TrackSwitch control){
+        const bool solo=control==TrackSwitch::solo;
         auto& track=session->track(i);
-        const bool was=track.isSolo(false);
-        track.setSolo(!was);
+        const bool was=solo?track.isSolo(false):track.isMuted(false);
+        if(solo)track.setSolo(!was);
+        else track.setMute(!was);
+        const int id=solo?3:2;
         dirty=true;
         if(mixer){
-            mixer->record(i,3,was,!was,false);
+            mixer->record(i,id,was,!was,false);
             for(auto& strip:mixer->strips)if(strip->index==i)
-                strip->solo.setToggleState(!was,dontSendNotification);
+                (solo?strip->solo:strip->mute).setToggleState(!was,dontSendNotification);
+        }else{
+            if(pendingMix.size()>=128)pendingMix.pop_front();
+            pendingMix.push_back({i,id,float(was),float(!was)});
         }
-        info("Raita "+pad(i+1)+(was?"   Solo OFF":"   Solo ON"));
+        info("Raita "+pad(i+1)+(solo?"   Solo":"   Mute")+(was?" OFF":" ON"));
+    }
+    void toggleSolo(int i){toggleTrack(i,TrackSwitch::solo);}
+    void toggleMute(int i){toggleTrack(i,TrackSwitch::mute);}
+    static int switchX(int right,TrackSwitch control){
+        return right-(control==TrackSwitch::mute?90:62);
+    }
+    bool trackSwitchClick(int i,int px,int right){
+        for(auto control:{TrackSwitch::mute,TrackSwitch::solo}){
+            int x=switchX(right,control);
+            if(px>=x&&px<x+26){toggleTrack(i,control);return true;}
+        }
+        return false;
     }
     void showMixer(){
         release();
         if(!mixer){
             mixer=std::make_unique<Mixer>(*session,dirty,active());
-            mixer->soloChanged=[this]{repaint();};
+            mixer->past.swap(pendingMix);
+            mixer->buttons();
+            mixer->trackSwitchChanged=[this]{repaint();};
             mixer->transportKey=[this](const KeyPress& key){return keyPressed(key);};
         }else if(mixer->page!=active()/mixer->channels){
             mixer->page=active()/mixer->channels;mixer->refresh();
@@ -364,7 +386,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         bool visible=mixer&&mixer->isVisible();
         juce::Rectangle<int> bounds;
         if(visible)bounds=mixer->getBounds();
-        mixer.reset();
+        mixer.reset();pendingMix.clear();
         if(result==2)windows[old].reset();
         session->resizeTracks(result==1?-1:old);
         if(result==2){
@@ -541,7 +563,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(choice!=2)return;
             if(automation)toggleAutomation();
             if(piano)toggleRoll();
-            stop();mixer.reset();session->resizeTracks();dirty=true;i=grid().count()-1;
+            stop();mixer.reset();pendingMix.clear();session->resizeTracks();dirty=true;i=grid().count()-1;
         }
         if(automation)toggleAutomation();
         if(piano)toggleRoll();
@@ -769,7 +791,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(cell.instrument>=0)cell.instrument=-2;
             for(auto& n:cell.extra)if(n.instrument>=0)n.instrument=-2;
         }
-        arranger.reset();wave.reset();automation.reset();piano.reset();document.reset();mixer.reset();windows={};session=std::move(next);project=restored?File{}:dest;
+        arranger.reset();wave.reset();automation.reset();piano.reset();document.reset();mixer.reset();pendingMix.clear();windows={};session=std::move(next);project=restored?File{}:dest;
         playback.input=-1;refreshRack();blockStart.reset();dirty=restored;first=0;info(restored?tr("Palautettu kopio. Tallenna nimellä (Ctrl+S)."):fresh?"Uusi patterni":dest.getFileName());
         routeKeyboard(inputTrack());grabKeyboardFocus();
         for(int i=0;i<grid().count();++i)for(auto* w:session->audio(i)){
@@ -1146,6 +1168,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(ctrl&&code=='L'){showOrder=!showOrder;lastOrder=-1;repaint();return;}
         if(ctrl&&code==KeyPress::returnKey){orderMenu();return;}
         if(ctrl&&code=='P'){editTitle(shift);return;}
+        if(code==KeyPress::F10Key&&ctrl&&!shift&&!alt){toggleMute(before);return;}
         if(code==KeyPress::F10Key&&shift&&!ctrl&&!alt){toggleSolo(before);return;}
         if(k.isKeyCode(KeyPress::F1Key)){help=true;repaint();return;}
         if(k.isKeyCode(KeyPress::F8Key)){stop();return;}
@@ -1411,7 +1434,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             }
             auto l=layout();int x=laneAt(e.x),i=x/voices,old=active();
             if(e.y<Bar::phrases){
-                if(e.x>=l.x[i+1]-62&&e.x<l.x[i+1]-36){toggleSolo(i);return;}
+                if(trackSwitchClick(i,e.x,l.x[i+1]))return;
                 grid().move(x,grid().cursor.y);route(old);repaint();
                 if(!session->audio(i).empty())openWave(i);
                 else if(e.x>=l.x[i+1]-36)columnMenu(i);
@@ -1526,10 +1549,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(x,Bar::tracks,3,26,accent);
             auto* p=session->plugins[i];
             auto audio=session->audio(i);
-            const bool solo=session->track(i).isSolo(false);
-            rect(x+w-62,Bar::tracks+2,26,22,solo?amber:Colour(0xff19252b));
-            label(x+w-62,Bar::tracks+2,26,22,"S",solo?ink:paper);
-            label(x+7,Bar::tracks,w-70,26,pad(i+1)+"   "+(!m.labels[i].name.empty()?tr(m.labels[i].name.c_str()):p?p->getName():audio.empty()?tr("+ VST3"):audio.front()->getName()),paper,Justification::centredLeft);
+            auto drawSwitch=[&](TrackSwitch control,bool on,Colour lit){
+                int bx=switchX(x+w,control);
+                rect(bx,Bar::tracks+2,26,22,on?lit:Colour(0xff19252b));
+                label(bx,Bar::tracks+2,26,22,control==TrackSwitch::mute?"M":"S",on?ink:paper);
+            };
+            drawSwitch(TrackSwitch::mute,session->track(i).isMuted(false),Colour(0xffff8980));
+            drawSwitch(TrackSwitch::solo,session->track(i).isSolo(false),amber);
+            label(x+7,Bar::tracks,w-98,26,pad(i+1)+"   "+(!m.labels[i].name.empty()?tr(m.labels[i].name.c_str()):p?p->getName():audio.empty()?tr("+ VST3"):audio.front()->getName()),paper,Justification::centredLeft);
             label(x+w-36,Bar::tracks,32,26,audio.empty()?String(m.columns[i])+"+":String("WAV"),amber);
             rect(x,Bar::phrases,cw-2,22,Colour(0xff233940));
             rect(x+cw,Bar::phrases,cw-4,22,Colour(0xff233940));
@@ -1550,7 +1577,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         for(int y=first;y<std::min(first+visibleRows(),m.song.length);++y){
             int py=top+(y-first)*rh;
             const bool majorRow=y%16==0;
-            auto shade=Colour(majorRow?0xff335153:y%4==0?0xff26363e:0xff162127);
+            auto shade=Colour(majorRow?0xff335153:y%4==0?0xff1e2b32:0xff162127);
             if(y==m.cursor.y)shade=Colour(0xff3d505c);
             bool here=playingPart==m.part && y==playing;
             if(here)shade=Colour(0xff4a422f);
@@ -1621,7 +1648,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             const char* lines[]{
                 "TOISTO    Space   Soita / seis      F5   Kappale      F6   Osa      Ctrl+F6   Kursorista",
                 "F7   Merkistä      Ctrl+F7   Aseta merkki      F8   Pysäytä      Ctrl+R   MIDI-otto",
-                "Ctrl+F   Seuraa toistoa      Ctrl+E   Muokkaa toiston aikana      Shift+F10   Raidan soolo",
+                "Ctrl+F Seuraa   Ctrl+E Muokkaa soidessa   Ctrl+F10 Mykistys (M)   Shift+F10 Soolo (S)",
                 "OSAT    Ctrl+L   Osalista    − / +   Vaihda osaa    Ctrl+Enter   Toista osa    Ctrl+P   Nimi",
                 "Ctrl+Insert   Tyhjä osa      Ctrl+D   Kopioi osa      Ctrl+Delete   Poista osa",
                 "Ctrl+Shift+PgUp/PgDn   Siirrä osaa      Ctrl+G   Sovitus      Sovituksessa F1   Ohje",

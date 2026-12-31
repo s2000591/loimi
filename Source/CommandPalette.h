@@ -41,6 +41,7 @@ struct CommandPalette {
                 add("Lisää aiempi osa linkitettynä","Ctrl+Enter","toista järjestys",KeyPress::returnKey,ctrl);
                 add("Nimeä ja väritä osa","Ctrl+P","nimi väri",'P',ctrl);
                 add("Nimeä ja väritä raita","Ctrl+Shift+P","nimi väri rummut",'P',ctrl|shift);
+                search.add("Raidan mykistys","Ctrl+F10","mute vaimenna",[&view]{view.toggleMute(view.active());});
                 add("Raidan soolo","Shift+F10","solo",KeyPress::F10Key,shift);
 
                 add("Avaa soitin","Enter","editori",KeyPress::returnKey);
