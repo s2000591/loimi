@@ -43,7 +43,12 @@ try {
         Invoke-LoimiTool $cmake @('-S','.','-B',$build,'-A','x64',"-DLOIMI_PATTERNS_ONLY=$mode")
     }
     Invoke-LoimiTool $cmake @('--build',$build,'--config','Release','--parallel',"$Jobs")
-    Invoke-LoimiTool $ctest @('--test-dir',$build,'-C','Release','--output-on-failure','--no-tests=error')
+    try { Invoke-LoimiTool $ctest @('--test-dir',$build,'-C','Release','--output-on-failure','--no-tests=error')
+    } catch {
+        $testLog = Join-Path $build "test.log"
+        if (!$QuickTest -and (Test-Path -LiteralPath $testLog)) { Get-Content -LiteralPath $testLog -Tail 30 }
+        throw
+    }
     Write-Host ('Loimi build and tests: {0:n1} s' -f $timer.Elapsed.TotalSeconds)
     if (-not $QuickTest) {
         if (!(Test-Path -LiteralPath $exe)) { throw "Missing $exe" }

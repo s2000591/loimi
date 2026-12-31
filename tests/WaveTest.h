@@ -47,6 +47,9 @@ inline void waveTest(te::Engine& engine,const File& dir,std::ostream& log){
         key('G',ctrl);
         check(view.arranger&&view.arranger->partAt(170)==0,"open horizontal arranger");
         key('D',ctrl);
+        check(m.part==1&&m.linked(1)==1&&m.id(1)!=m.order[0].ids[1]&&s.audio(0).size()==1,"copy MIDI without duplicating WAV");
+        key('Z',ctrl);check(m.part==0&&m.order.size()==1,"undo independent part");
+        view.arrange(5);
         check(m.part==1&&m.linked(1)==2&&s.audio(0).size()==1,"repeat patterns only");
         key(KeyPress::upKey);key(KeyPress::upKey);
         check(view.active()==1,"arranger row navigation");
