@@ -37,6 +37,8 @@ Esimerkissä Pum saa rytmit A ja B, laskee itse A XOR B:n ja näyttää tuloksen
 
 Clauden tulkinta, ei kehittäjän päätös: kone saa laskea, jos käyttäjä näkee mistä tulos tulee ja voi ottaa sen omaksi kuviokseen käsin muokattavaksi. Kokeile myös eripituisia lähteitä. 16 ja 12 rivin kierrot tuottavat XOR:lla 48 rivin kokonaisuuden.
 
+**Avoin, kehittäjä 31.12.2026: ratkaistaan myöhemmin.** Miten logiikkasekvensseri integroidaan: pysyykö logiikka Pumissa niin, että Loimi vain näyttää sen rytmit ja tallentaa tuloksen kuvioksi, vai tuleeko se Loimeen kaikkien soittimien käyttöön? Clauden alustava ehdotus on ensimmäinen vaihtoehto. Älä toteuta kumpaakaan ennen päätöstä.
+
 Myöhemmän kokeen on ratkaistava seuraavat asiat.
 
 - Yhteinen aika, tempo, alku, pysäytys, hyppy ja loopin rajakohta. Lähde voi ilmoittaa, vaatiiko hyppy uudelleenkäynnistyksen tai aiemman tilan laskemisen.
