@@ -4,6 +4,7 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 ## Seuraava versio
 
+- Pianorullan tahtiviivaimen napsautus siirtää myös käynnissä olevan toiston valittuun kohtaan. Vihreä viiva näyttää aloitusmerkin nuottialueella.
 - Trackerin Shift+Delete ei enää siirrä soluja eikä tyhjennä blokkia. Shift+Insert toimii kuten ennen.
 - Trackerin Backspace tyhjentää edellisen rivin kentän samasta sarakkeesta ja siirtyy siihen. VOL-kentässä se palauttaa voimakkuudeksi 48. Ensimmäisellä rivillä se ei tee mitään.
 - Numeronäppäimistön / laskee oktaavia myös silloin, kun Windows antaa sille miinuksen näppäinkoodin. Shift+7 toimii edelleen.

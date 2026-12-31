@@ -516,6 +516,19 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
     auto span=ordered.transport().getLoopRange();
     check(std::abs(span.getStart().inSeconds()-8.)<.0001 &&
         std::abs(span.getEnd().inSeconds()-16.)<.0001,"active section loop");
+    auto& transport=ordered.transport();
+    transport.looping=true;
+    ordered.seekClip(0,72);
+    check(std::abs(transport.getPosition().inSeconds()-9.)<.0001&&
+          std::abs(transport.getLoopRange().getStart().inSeconds()-8.)<.0001,"roll seeks within whole pattern loop");
+    ordered.loopFromMarker=true;
+    ordered.seekClip(0,76);
+    check(std::abs(transport.getLoopRange().getStart().inSeconds()-9.5)<.0001&&
+          std::abs(transport.getLoopRange().getEnd().inSeconds()-16.)<.0001,"roll moves marked loop start");
+    ordered.loopFromMarker=false;
+    transport.looping=false;
+    transport.setLoopRange(span);
+    transport.setPosition(span.getStart());
     auto full=dir.getChildFile("song.wav");
     ordered.render(full);
     juce::AudioFormatManager fm;

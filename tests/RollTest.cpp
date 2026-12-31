@@ -6,6 +6,14 @@ using namespace loimi::tracker;
 using namespace loimi::roll;
 #define REQUIRE(x) do {if(!(x)){std::cerr<<"Failed line "<<__LINE__<<" "<<#x<<'\n';return 1;}}while(false)
 int main(){
+    {
+        Grid moved;
+        moved.order[0].places[0].start=37;
+        moved.order[0].places[0].length=12;
+        RollDocument doc(moved,0);
+        REQUIRE(doc.playbackRow(0)==37&&doc.playbackRow(8)==45);
+        REQUIRE(doc.playbackRow(12)==48&&doc.playbackRow(-1)==37);
+    }
     VelocityMode mode;
     mode.press(10);mode.press(480);mode.release(490);REQUIRE(!mode.active());
     mode.press(500);mode.release(560);REQUIRE(mode.locked);

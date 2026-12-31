@@ -19,6 +19,10 @@ struct RollDocument final:roll::Document {
     std::function<void()> changed;
     std::function<void(const char*)> warning;
     explicit RollDocument(Grid& g,int t):grid(g),track(t){read({});}
+    // Transport positions are absolute, even for clips moved in the arrangement.
+    int playbackRow(int localRow)const{
+        return grid.startRow(grid.part,track)+std::clamp(localRow,0,grid.clipRows(grid.part,track)-1);
+    }
     int length()const override{return grid.loopLength(track)*rowTicks;}
     const roll::Notes& notes()const override{return visible;}
     ID nextId()override{return ++last;}

@@ -284,8 +284,23 @@ struct Session {
         }
         syncedRows=rows;syncedFrom=from;syncedLength=pattern.length;syncedBpm=pattern.bpm;
     }
-    void start(int row,bool loop,bool beginning=false,int shift=0,int durationRows=0){
+    bool loopFromMarker=false;
+    void seekClip(int track,int target){
+        auto& t=transport();
+        const auto position=timeAt(grid.song.seconds(target));
+        if(t.looping.get()){
+            const auto span=t.getLoopRange();
+            if(loopFromMarker||position<span.getStart()||position>=span.getEnd()){
+                const int first=grid.startRow(grid.part,track);
+                const int end=first+grid.clipRows(grid.part,track);
+                t.setLoopRange({timeAt(grid.song.seconds(loopFromMarker?target:first)),timeAt(grid.song.seconds(end))});
+            }
+        }
+        t.setPosition(position);
+    }
+    void start(int row,bool loop,bool beginning=false,int shift=0,int durationRows=0,bool fromMarker=false){
         sync();
+        loopFromMarker=loop&&fromMarker;
         auto& t=transport();
         if(loop){
             int first=grid.offset(grid.part)+shift;

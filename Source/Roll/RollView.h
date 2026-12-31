@@ -365,6 +365,15 @@ struct RollView final:Component,private ScrollBar::Listener,private FocusChangeL
         {Graphics::ScopedSaveState s(g);g.reduceClipRegion(keys);paintKeys(g);}
         {Graphics::ScopedSaveState s(g);g.reduceClipRegion(ruler);paintRuler(g);}
         if(!velocity.active())paintLane(g);
+        if(getStart){
+            const int start=getStart();
+            if(start>=0&&start*trackerRow<doc.length()){
+                Graphics::ScopedSaveState clip(g);
+                g.reduceClipRegion(roll);
+                g.setColour(Colour(0xff83ddbb).withAlpha(.55f));
+                g.drawVerticalLine(roundToInt(xOf(start*trackerRow)),float(roll.getY()),float(roll.getBottom()));
+            }
+        }
         paintPlayhead(g);
     }
 private:

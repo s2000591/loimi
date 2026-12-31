@@ -300,7 +300,18 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon,"Loimi",tr(msg));
         };
         piano=std::make_unique<roll::PianoRoll>(*document);
-        piano->view.setStart=[this](int row){setMarker(row);};
+        piano->view.setStart=[this](int row){
+            auto& t=session->transport();
+            if(!t.isPlaying()||t.isRecording()||t.isRecordingStopping()||recording||capture){
+                setMarker(row);return;
+            }
+            const int track=document->track;
+            const int target=document->playbackRow(row);
+            const int local=target-grid().startRow(grid().part,track);
+            setMarker(local);
+            session->seekClip(track,target);
+            piano->setPlayhead(double(local)*rowTicks);
+        };
         piano->view.getStart=[this]{return grid().mark;};
         piano->view.onPreviewStart=[this](int pitch,int velocity,int instrument){
             release();
@@ -652,7 +663,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         int shift=(wave||automation)?0:m.startRow(m.part,active())-m.offset(m.part);
         int length=(wave||automation)?m.song.length:m.clipRows(m.part,active());
         const int offset=fromMark?std::clamp(at,0,length-1):0;
-        session->start(at+shift,loop,all,shift+offset,length-offset);
+        session->start(at+shift,loop,all,shift+offset,length-offset,fromMark);
         info(loop?tr("Patternin toisto    /    F8 pysäyttää"):tr("Toisto    /    F8 pysäyttää"));
     }
     void reveal(int row){

@@ -1,5 +1,9 @@
 # Loimi 0.8.1 · Sama kuvio kahdessa editorissa
 
+## Toiston aloituskohta
+
+Napsauta pianorullan yläreunan tahtiviivainta numeroiden 1, 1.2, 1.3 kohdalla. Vihreä viiva näyttää aloitusmerkin trackerin rivin tarkkuudella. Pysäytettynä F7 aloittaa merkistä. Toiston aikana napsautus siirtää soiton suoraan valittuun kohtaan. Koko kuvion kierto säilyy. Kun kierrät merkistä loppuun, myös kierron alku siirtyy. Äänityksen aikana soitto ei hyppää. Viivaimen vetäminen vierittää tai zoomaa.
+
 ## Kokeile ensin
 
 1. Avaa Muuntaja ensimmäiselle raidalle. Valitse Alt+4 ja kirjoita B Q E Q. Aloita kierto F6:lla.
