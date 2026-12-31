@@ -52,6 +52,53 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         browser.changeRole(false);
         check(browser.getNumRows()==1&&browser.matches[0].name=="Delta","browser effects");
     }
+    {
+        Recovery recovery;
+        recovery.root=dir.getChildFile("recovery-"+juce::Uuid().toString());
+        auto project=dir.getChildFile("stress.loimi");
+        ProcessStats warmed;
+        for(int pass=0;pass<16;++pass){
+            {
+                Session s(engine);s.create(dir.getChildFile("stress.tracktionedit"));
+                s.install(0,vst);s.install(0,vst);
+                auto* fx=s.install(0,effect,false);
+                fx->deleteFromParent();s.edit().restartPlayback();
+                s.install(0,effect,false);
+                s.grid.put({60+pass});
+                if(!pass){
+                    check(!recovery.tick(s,File{},recovery.due-1,true),"early backup");
+                    check(!recovery.tick(s,File{},recovery.due,false),"busy backup");
+                    check(recovery.tick(s,File{},recovery.due,true),"untitled recovery");
+                    check(recovery.contains(recovery.last)&&!recovery.contains(project),"backup paths");
+                }
+                recovery.write(s,project);
+            }
+            {
+                Session copy(engine);copy.restore(recovery.last);
+                check(copy.plugins[0]&&copy.effects(0).size()==1&&copy.grid.song.data[0][0].note==60+pass,"stress recall");
+            }
+            // This test runs inside JUCEApplication::initialise. Returning to the
+            // message loop is necessary for deferred release of VST instances.
+            auto queued=processStats();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(pass==15?2000:300);
+            auto stats=processStats();
+            log<<"Lifecycle queued "<<queued.privateBytes<<" after dispatch "<<pass<<" bytes "<<stats.privateBytes<<" handles "<<stats.handles<<std::endl;
+            if(pass==4)warmed=stats;
+            if(pass==15){
+                // Record the tail separately: a two-second sample alone can
+                // confuse delayed engine cleanup with permanent retention.
+                for(int second=3;second<=15;++second){
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(1000);
+                    stats=processStats();
+                    log<<"Idle "<<second<<" bytes "<<stats.privateBytes<<" handles "<<stats.handles<<std::endl;
+                }
+                check(stats.privateBytes<=warmed.privateBytes+64ULL*1024*1024,"sustained process memory growth");
+                check(stats.handles<=warmed.handles+32,"sustained handle growth");
+            }
+        }
+        check(recovery.directory(project).findChildFiles(File::findFiles,false,"*.loimi").size()==5,"backup rotation");
+        recovery.root.deleteRecursively();
+    }
     const auto file=dir.getChildFile("test.loimi");
     {
         CommandSearch search;

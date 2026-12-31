@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Arrangement.h"
+#include "TimelineCache.h"
 #include "Automation.h"
 #include "AudioClips.h"
 #include <sstream>
@@ -12,6 +13,7 @@ inline juce::Colour trackColour(const LabelData& l,juce::Colour fallback){
 struct Session {
     Bench host;
     Grid grid;
+    TimelineCache timelineCache;
     std::vector<te::MidiClip*> clips;
     std::vector<te::ExternalPlugin*> plugins;
     std::vector<std::vector<Event>> compiled;
@@ -269,7 +271,7 @@ struct Session {
             if(!timing&&transport().looping.get()&&transport().isPlaying())
                 transport().setPosition(te::TimePosition::fromSeconds(pattern.seconds(from)));
         }
-        auto events=grid.timelines();
+        auto events=timelineCache.build(grid);
         for(int i=0;i<grid.count();++i){
             auto& next=events[i];
             if(!force&&next==compiled[i])continue;

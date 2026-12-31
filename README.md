@@ -2,9 +2,11 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista kuvioista.
 
-**0.15.0 · Windows x64** — [Muutosloki](CHANGELOG.md) · [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
+**0.16.0 · Windows x64** — [Muutosloki](CHANGELOG.md) · [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
 
-**0.15.0** · [Pluginiselain](docs/21-pluginikirjasto.md) avautuu soittimiin Ctrl+I:llä ja efekteihin Ctrl+Shift+I:llä. [Kuntokartoitus ja koekappaleen testilista](docs/31-kuntokartoitus.md).
+**0.16.0** · [Palautuskopiot ja diagnostiikka](docs/32-vakaus.md) löytyvät komentohaulla Ctrl+K. [Testitulokset](docs/34-testitulokset-016.md) · [Arkkitehtuuri ja skriptit](docs/33-arkkitehtuuri.md).
+
+[Pluginiselain](docs/21-pluginikirjasto.md) avautuu soittimiin Ctrl+I:llä ja efekteihin Ctrl+Shift+I:llä. [Kuntokartoitus ja koekappaleen testilista](docs/31-kuntokartoitus.md).
 
 Ctrl+L avaa [trackerin osalistan](docs/09-tracker.md). Ctrl+Enter lisää aiemman osan uudelleen. [Sovituksessa](docs/19-sovitus.md) Shift valitsee osavälin ja F6 kierrättää sen. Ctrl+B avaa [kuviovaraston](docs/29-kuviovarasto.md). Tallenna kokeilut uudella nimellä (L8).
 
