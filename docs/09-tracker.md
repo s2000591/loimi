@@ -61,3 +61,9 @@ Yksi 1–128 rivin patterni, neljä VST3-raitaa ja kaksi nuottisaraketta soitint
 Leikepöytä toimii Loimin sisällä myös projektista toiseen. Liittäminen rajautuu patterniin. Kumoushistoria koskee ruudukkoa, tempoa ja pituutta. Soittimen vaihtoa tai pluginin omia säätöjä ei voi kumota siinä. MIDI-koskettimisto on soittamista varten. Nuottien kirjoitus tapahtuu tietokoneen näppäimistöllä. VST3:t toimivat samassa prosessissa, joten tallenna ennen uuden soittimen testaamista. Puuttuva soitin estää projektin avaamisen tässä versiossa.
 
 Vanha koepenkki käynnistyy komennolla `Loimi.exe --bench`. Sen .tracktionedit-tiedostot ovat erillisiä trackerin .loimi-projekteista.
+
+## Blokin transponointi toiston aikana
+
+Merkitse alku Alt+B:llä ja loppu Alt+E:llä tai valitse Shift+nuolilla. Tavallinen kursorin siirto, Tab ja nuottiruudun napsautus säilyttävät blokin rajat. Alt+Q nostaa ja Alt+A laskee blokin säveliä puolisävelaskeleen, Shift mukana oktaavin. Transponointi toimii myös toiston aikana Edit OFF -tilassa. Ilman blokkia vain kursorin solu muuttuu. Trackerissa muutos kuuluu saman kuvion kaikissa linkitetyissä toistoissa.
+
+Esc tai Alt+U poistaa valinnan. Jos siirrät kursorin kopioinnin jälkeen, liittäminen alkaa kursorista. Delete kohdistuu edelleen merkittyyn blokkiin.

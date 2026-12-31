@@ -356,7 +356,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }
         int count=pending->started;
         pending.reset();
-        blockStart.reset();grid().anchor.reset();changed();
+        blockStart.reset();grid().clearBlock();changed();
         info("MIDI   /   "+String(count)+" nuottia    F3 pianorulla    Ctrl+Z kumoaa oton");
     }
     void midiMenu(){
@@ -1015,14 +1015,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }
         auto finish=[&]{route(before);reveal(g.cursor.y);};
         auto edit=[&]{changed();finish();};
-        if(k.isKeyCode(KeyPress::escapeKey)){blockStart.reset();g.anchor.reset();g.volumeDigit=-1;finish();return;}
+        if(k.isKeyCode(KeyPress::escapeKey)){blockStart.reset();g.clearBlock();g.volumeDigit=-1;finish();return;}
         if(k.isKeyCode(KeyPress::F2Key)){finish();return;}
         if(k.isKeyCode(KeyPress::tabKey)){
             g.volume=false;
             g.move(((before+(shift||ctrl?g.count()-1:1))%g.count())*voices,y);finish();return;
         }
         if(locked()&&((ctrl&&(code=='X'||code=='V'||code=='Z'||code=='Y'||code==KeyPress::backspaceKey))
-            ||(alt&&(code=='Z'||code=='O'||code=='M'||code=='Q'||code=='A'))
+            ||(alt&&(code=='Z'||code=='O'||code=='M'))
             ||code==KeyPress::insertKey||code==KeyPress::deleteKey||code=='.'||ch=='.'
             ||code==KeyPress::numberPadDecimalPoint||code==KeyPress::numberPadDelete)){
             info(tr("Muokkaus toiston aikana on pois. Ctrl+E ottaa sen käyttöön."));return;
@@ -1062,11 +1062,11 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             }
             if(code>='0'&&code<='9'){g.step=code-'0';dirty=true;repaint();return;}
             switch(code){
-                case 'B':blockStart=g.cursor;g.anchor=g.cursor;info(tr("Valinnan alku merkitty. Siirry loppuun ja paina Alt+E."));break;
-                case 'E':g.anchor=blockStart.value_or(Point{0,0});g.anchor->y=std::min(g.anchor->y,g.song.length-1);break;
+                case 'B':blockStart=g.cursor;g.startBlock(g.cursor);info(tr("Valinnan alku merkitty. Siirry loppuun ja paina Alt+E."));break;
+                case 'E':g.startBlock(blockStart.value_or(Point{0,0}));g.anchor->y=std::min(g.anchor->y,g.song.length-1);break;
                 case 'L':g.selectColumn();break;
                 case 'D':g.chunk();break;
-                case 'U':blockStart.reset();g.anchor.reset();break;
+                case 'U':blockStart.reset();g.clearBlock();break;
                 case 'C':g.copy();info("Kopioitu");return;
                 case 'Z':g.copy(true);edit();return;
                 case 'O':case 'M':g.paste(code=='M');edit();return;
@@ -1273,6 +1273,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 int rel=e.x-l.laneX(x),width=l.width[i];
                 bool choose=e.mods.isPopupMenu()||(rel>=width/2&&rel<width*3/4);
                 if(!choose||!grid().anchor||!grid().box().contains({x,rowAt(e.y)})){
+                    if(choose)grid().clearBlock();
                     grid().volume=rel>=width*3/4;
                     grid().move(x,rowAt(e.y),e.mods.isShiftDown());route(old);repaint();
                 }
@@ -1469,7 +1470,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "Shift+nuolet tai hiiriveto   Valitse      Alt+B / E   Alku / loppu",
                 "Alt+L   Sarake / koko patterni     Alt+D   Tahdin osa     Alt+U   Poista valinta",
                 "Ctrl+C / X / V   Kopioi / leikkaa / liitä      Ctrl+Shift+V   Täytä vain tyhjät",
-                "Ctrl+Z / Y   Kumoa / tee uudelleen       Alt+Q / A   Nosta / laske puolisävel",
+                "Ctrl+Z / Y   Kumoa / tee uudelleen       Alt+Q / A   Blokki ±1   Shift ±12",
                 "Insert / Delete   Siirrä soluja alas / ylös     Shift mukana   Kaikki sarakkeet",
                 "F5   Alusta      F6   Kierto      Ctrl+F6   Kursorista      F8   Stop    Ctrl+R   REC    Ctrl+G   Sovitus",
                 "F7   Merkistä    Shift+F10   Soolo    F9   Audio    F11   Koko näyttö    Alt+I   Soitin    Ctrl+J   Soitinlista",

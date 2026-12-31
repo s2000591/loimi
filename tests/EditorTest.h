@@ -63,6 +63,9 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         key(KeyPress::downKey);key(KeyPress::downKey);
         for(char note:std::string_view("BQEQ"))key(note);
         check(m.song.data[0][2].note==55&&m.song.data[0][10].note==64,"note keys");
+        m.move(0,2);key('B',alt);m.move(0,6);key('E',alt);key(KeyPress::tabKey);
+        key('Q',alt);check(m.song.data[0][2].note==56&&m.song.data[0][6].note==61&&m.song.data[0][10].note==64,"transpose retained block");
+        key('A',alt);key('U',alt);m.move(0,0);
         key(KeyPress::homeKey);
         key(KeyPress::downKey);key(KeyPress::downKey);key('.');
         check(m.song.data[0][2].note==empty && m.song.data[0][6].note==60,"dot");

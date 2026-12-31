@@ -4,6 +4,15 @@
 using namespace loimi::tracker;
 #define REQUIRE(x) do {if(!(x)){std::cerr<<"Failed line "<<__LINE__<<" "<<#x<<'\n';return 1;}}while(false)
 int main(){
+    Grid b;
+    b.song.data[0][2]={60};b.song.data[voices][4]={72};b.song.data[voices][5]={50};
+    b.move(0,2);b.move(voices,4,true);b.move(voices*2,16);
+    b.transpose(1);
+    REQUIRE(b.song.data[0][2].note==61&&b.song.data[voices][4].note==73);
+    REQUIRE(b.song.data[voices][5].note==50&&b.cursor.y==16);
+    b.move(0,40);b.transpose(-1);REQUIRE(b.song.data[0][2].note==60);
+    b.copy();b.paste();REQUIRE(b.song.data[0][40].note==60);
+    b.move(0,10,true);b.clearBlock();REQUIRE(b.box().top==10&&b.box().bottom==10);
     Grid g;g.columns[0]=2;g.columns[1]=4;g.step=4;
     for(char c:std::string_view("BQEQ"))g.put({g.pitch(c)});
     REQUIRE(g.cursor.y==16 && g.song.data[0][4].note==60 && g.song.data[0][8].note==64);

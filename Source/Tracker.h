@@ -213,7 +213,9 @@ struct Grid : State {
     int step=1,octave=4,mark=-1,volumeDigit=-1;
     bool volume=false;
     Cell last;
-    std::optional<Point> anchor;
+    std::optional<Point> anchor,frozenEnd;
+    void clearBlock(){anchor.reset();frozenEnd.reset();}
+    void startBlock(Point at){anchor=at;frozenEnd.reset();}
     std::vector<std::vector<Cell>> clipboard;
     std::deque<State> past,future;
     // Topology belongs to both the grid and the audio graph. A pattern
@@ -322,7 +324,7 @@ struct Grid : State {
         past.clear();future.clear();resetSelection();
     }
     void resetSelection(){
-        anchor.reset();volumeDigit=-1;mark=-1;readPart();
+        clearBlock();volumeDigit=-1;mark=-1;readPart();
     }
     void selectPart(int n){
         commit();
@@ -412,13 +414,14 @@ struct Grid : State {
         resetSelection();
     }
     Box box()const{
-        auto a=anchor.value_or(cursor);
-        return {std::min(cursor.x,a.x),std::min(cursor.y,a.y),
-                std::max(cursor.x,a.x),std::max(cursor.y,a.y)};
+        auto a=anchor.value_or(cursor),b=frozenEnd.value_or(cursor);
+        return {std::min(b.x,a.x),std::min(b.y,a.y),
+                std::max(b.x,a.x),std::max(b.y,a.y)};
     }
     void move(int x,int y,bool extend=false){
-        if(!extend)anchor.reset();
-        else if(!anchor)anchor=cursor;
+        if(extend){
+            if(!anchor||frozenEnd)startBlock(cursor);
+        }else if(anchor&&!frozenEnd)frozenEnd=cursor;
         cursor={std::clamp(x,0,width()-1),std::clamp(y,0,song.length-1)};
         volumeDigit=-1;
     }
@@ -426,17 +429,17 @@ struct Grid : State {
         if(step==0)move(adjacent(cursor.x,1)%width(),cursor.y);
         else move(cursor.x,(cursor.y+step)%loopLength(cursor.x/voices));
     }
-    void selectAll(){anchor=Point{};cursor={lastColumn(),song.length-1};}
+    void selectAll(){startBlock({});cursor={lastColumn(),song.length-1};}
     void selectColumn(){
         auto r=box();
         if(anchor && r.top==0 && r.bottom==song.length-1)selectAll();
-        else{anchor=Point{cursor.x,0};cursor.y=song.length-1;}
+        else{startBlock({cursor.x,0});cursor.y=song.length-1;}
     }
     void chunk(){
         int start=cursor.y/4*4;
         if(anchor)start=box().top;
         int end=anchor?box().bottom+4:start+3;
-        anchor=Point{cursor.x,start};cursor.y=std::min(end,song.length-1);
+        startBlock({cursor.x,start});cursor.y=std::min(end,song.length-1);
     }
     void remember(){
         if(past.size()>=128)past.pop_front();
@@ -448,11 +451,11 @@ struct Grid : State {
         if(src.empty())return;
         dst.push_back(*this);
         static_cast<State&>(*this)=src.back();src.pop_back();
-        anchor.reset();volumeDigit=-1;
+        clearBlock();volumeDigit=-1;
         if(mark>=song.length)mark=-1;
     }
     void length(int n){
-        remember();song.length=std::clamp(n,1,capacity);
+        clearBlock();remember();song.length=std::clamp(n,1,capacity);
         move(cursor.x,cursor.y);if(mark>=song.length)mark=-1;
     }
     void put(Cell c){
@@ -492,13 +495,14 @@ struct Grid : State {
     void paste(bool mix=false){
         if(clipboard.empty())return;
         remember();
+        if(frozenEnd)clearBlock();
         const auto r=box();
         for(int x=0,col=r.left;x<int(clipboard.size())&&col<width();x++,col=adjacent(col,1))
             for(int y=0;y<int(clipboard[x].size())&&r.top+y<song.length&&y<loopLength(col/voices);y++){
                 auto& dest=song.data[col][(r.top+y)%loopLength(col/voices)];
                 if(!mix||dest.note==empty)dest=clipboard[x][y];
             }
-        move(r.left,r.top);
+        clearBlock();move(r.left,r.top);
     }
     void shift(bool insert,bool all){
         remember();
