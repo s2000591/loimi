@@ -1,6 +1,6 @@
 # Loimi 0.14.0 · Kuntokartoitus 31.12.2026
 
-Lähtökohtana päähaaran 8c44865. Arvio perustuu lähdekoodiin, käyttöohjeisiin ja testien tarkastukseen. Windows-koonti 52 läpäisi yhdeksän testiä. Oikeiden ASIO-laitteiden viivettä, ulkopuolisia plugineja ja tuntien mittaista työskentelyä ei ole tässä mitattu.
+Lähtökohtana päähaaran 8c44865. Arvio perustuu lähdekoodiin, käyttöohjeisiin ja testien tarkastukseen. Windows-koonti 52 läpäisi täyden 12 testin sarjan (mukana Muuntaja, uudelleenavaus ja editori) sekä erilliset yhdeksän pikatestiä. Oikeiden ASIO-laitteiden viivettä, ulkopuolisia plugineja ja tuntien mittaista työskentelyä ei ole tässä mitattu.
 
 **Suositus** — Tee kokonainen koekappale. Tallenna numeroituja kopioita ja pidä lähdeäänet mukana. Suurin kesken jäämisen riski liittyy työn palauttamiseen. Tavallisen stereomiksauksen voi jo viedä WAV-tiedostoon.
 
