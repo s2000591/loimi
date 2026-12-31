@@ -1,9 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../Source/Tracker.h"
+#include "../Source/PhraseInfo.h"
 #include <iostream>
 using namespace loimi::tracker;
 #define REQUIRE(x) do {if(!(x)){std::cerr<<"Failed line "<<__LINE__<<" "<<#x<<'\n';return 1;}}while(false)
 int main(){
+    {
+        Grid grid;
+        auto phrase=std::make_shared<Phrase>();
+        phrase->data[0][0]=60;
+        phrase->data[0][0].extra={{64},{67}};
+        phrase->data[1][1]={61,0};
+        phrase->data[1][2]=66;phrase->data[1][2].instrument=-2;
+        phrase->data[0][4]=71;
+        grid.bank[0][0]=phrase;
+        auto& place=grid.order[0].places[0];
+        place.semitones=2;place.length=4;
+        auto info=PhraseInfo::clip(grid,0,0);
+        REQUIRE(info.notes=="D F# A"&&info.chords=="D"&&info.lo==62&&info.hi==69);
+        place.length=16;phrase->loop=4;
+        REQUIRE(PhraseInfo::clip(grid,0,0).notes=="D F# A");
+        grid.labels[0].drums=true;
+        auto drum=PhraseInfo::clip(grid,0,0);
+        REQUIRE(drum.notes.empty()&&drum.chords.empty()&&drum.count==3);
+    }
     {
         Grid fields;
         fields.columns[0]=2;

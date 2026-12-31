@@ -4,6 +4,8 @@ Uudemman version veto- ja ryhmittelykomennot ovat [0.7.3-ohjeessa](20-kuviot-ja-
 
 Aloita suoraan trackerissa. Kirjoita kaikkien raitojen nuotit samaan 64 rivin osaan. Voit jatkaa näin koko kappaleen ajan. Paina **Sovitus** tai **Ctrl+G** nähdäksesi samat nuotit ja WAV-raidat aikajanalla. Yläreunan numerot ovat kappaleen osia, niiden alla ovat rivinumerot. Jokainen vaakaraita näyttää omien kuvioidensa numerot, toistot ja nuotit.
 
+Kuvion yläreunassa näkyvät samalla rivillä alkavista nuoteista tunnistetut soinnut ja pisteen jälkeen käytetyt sävelet ilman oktaaveja. Esimerkiksi **01 +2   D   ·   D F# A** on kaksi puolisävelaskelta nostettu kuvio. Nuottikuva ja nimet seuraavat transponointia. Kapeissa kuvioissa näet valitun osan sävelet vasemmalla raidan nimen alla. Valitse **Raita: nimi → Raidan tyyppi → Rummut**, jos haluat vain rytmikuvan.
+
 ## Valitse, kuuntele ja siirrä
 
 Napsauta osanumeroa ja sen jälkeen Shift pohjassa toista osanumeroa. Valinta kattaa kaikki välissä olevat osat ja raidat. Tumman alueen yläreunan viiva näyttää valinnan. Aikajana näyttää tahdin numeron ja minuutit sekä sekunnit. Yksi tahti on 16 riviä (4/4). Alareunassa näkyvät osanumerot, valinnan tahdit ja kesto sekä kokonaiskesto. **Sovita** palauttaa koko aikajanan näkyviin.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "Session.h"
+#include "PhraseInfo.h"
 namespace loimi::tracker {
 using namespace juce;
 // A projection of the same order and phrase bank used by the tracker.
@@ -24,7 +25,7 @@ struct Arranger final:Component,private ChangeListener {
     void showGuide(){
         AlertWindow::showMessageBoxAsync(MessageBoxIconType::InfoIcon,
             utf("Sovitus – ensimmäisestä loopista kappaleeksi"),
-            utf("Valitse osaväli napsauttamalla ensimmäistä ja Shift pohjassa viimeistä osanumeroa. F6 kierrättää valintaa. M mykistää valitun kuvion. Varasto avaa pikakuuntelun. Osa on yksi jakso kaikilla raidoilla. Kuvio on yhden raidan nuotit. Sama kuvio voi soida monessa osassa.\\n\\n"
+            utf("Valitse osaväli napsauttamalla ensimmäistä ja Shift pohjassa viimeistä osanumeroa. F6 kierrättää valintaa. M mykistää valitun kuvion. Kuvion yläreuna näyttää soinnut ja sävelet. Vasemmalla näkyvät valitun osan sävelet. Raita: nimi → Rummut piilottaa sävelnimet. Varasto avaa pikakuuntelun. Osa on yksi jakso kaikilla raidoilla. Kuvio on yhden raidan nuotit. Sama kuvio voi soida monessa osassa.\\n\\n"
                 "1. Valitse ensimmäinen osa. Lisää sen perään tyhjä osa painamalla + Osa tai tee itsenäinen kopio painamalla Kopioi (Ctrl+D). Vaihda osaa näppäimillä − ja +.\\n\\n"
                 "2. Kokeile rumpufilliä. Kaksoisnapsauta kopion rumpukuviota. Muokkaa nuotteja trackerissa. Alkuperäinen säilyy. Linkitetyn toiston saat osanumeron oikeasta painikkeesta. Palaa sovitukseen Ctrl+G:llä.\\n\\n"
                 "3. Vaihda sävellajia. Napsauta bassokuviota ja lisää melodia Shift+napsautuksella. Napsauta valintaa oikealla ja valitse Transponoi valinta. Alt+Q/A nostaa tai laskee puolisävelen, Alt+0 palauttaa. Linkit säilyvät.\\n\\n"
@@ -93,7 +94,7 @@ struct Arranger final:Component,private ChangeListener {
         dialog.addComboBox("colour",StringArray{"Oletus","Minttu","Sininen","Violetti","Oranssi","Ruusu","Turkoosi","Oliivi"},utf("Väri"));
         dialog.getComboBoxComponent("colour")->setSelectedItemIndex(currentLabel.colour);
         if(isTrack){
-            dialog.addComboBox("type",StringArray{"Soitin","Rummut"},"Varaston suodatus");
+            dialog.addComboBox("type",StringArray{"Soitin","Rummut"},"Raidan tyyppi");
             dialog.getComboBoxComponent("type")->setSelectedItemIndex(currentLabel.drums?1:0);
         }
         dialog.addButton("Tallenna",1,KeyPress(KeyPress::returnKey));
@@ -314,8 +315,11 @@ struct Arranger final:Component,private ChangeListener {
             box(10,y,head-14,height-3,Colour(i==active()?0xff30594f:0xff263943));
             auto& meta=g.labels[i];
             box(10,y,4,height-3,trackColour(meta,muted));
-            label(17,y+5,head-25,21,num(i)+"   "+(!meta.name.empty()?String::fromUTF8(meta.name.c_str()):s.plugins[i]?s.plugins[i]->getName():waves.empty()?"Tracker":"WAV"),paper);
-            label(17,y+28,head-25,20,waves.empty()?"Kuvio "+num(g.id(i))+"  /  "+String(g.loopLength(i)):waves.front()->getName(),muted);
+            auto notes=waves.empty()?utf(PhraseInfo::clip(g,g.part,i).notes.c_str()):String();
+            const bool showNotes=notes.isNotEmpty();
+            label(17,y+(showNotes?1:5),head-25,19,num(i)+"   "+(!meta.name.empty()?String::fromUTF8(meta.name.c_str()):s.plugins[i]?s.plugins[i]->getName():waves.empty()?"Tracker":"WAV"),paper);
+            label(17,y+(showNotes?19:28),head-25,18,waves.empty()?"Kuvio "+num(g.id(i))+"  /  "+String(g.loopLength(i)):waves.front()->getName(),muted);
+            if(showNotes)label(17,y+36,head-25,17,notes,mint);
         }
         {
             Graphics::ScopedSaveState save(gr);
@@ -352,31 +356,35 @@ struct Arranger final:Component,private ChangeListener {
                     if(end<=origin||start>=origin+span)continue;
                     int id=section.ids[i];auto& phrase=*g.bank[i][id];
                     int period=phrase.loop?phrase.loop:section.length;
-                    int lo=128,hi=-1;
-                    for(auto& lane:phrase.data)for(int r=0;r<std::min(period,section.length);++r)
-                        if(lane[r].note>=0){lo=std::min(lo,lane[r].note);hi=std::max(hi,lane[r].note);}
+                    const auto info=PhraseInfo::clip(g,k,i);
+                    int lo=info.lo,hi=info.hi;
                     auto col=Colour::fromHSV(std::fmod(.43f+.119f*i+.065f*id,1.f),.55f,.52f,1.f);
                     col=trackColour(g.labels[i],col);
                     if(place.muted)col=Colour(0xff30373b);
                     int links=int(std::count_if(g.order.begin(),g.order.end(),[&](const auto& a){return a.ids[i]==id;}));
                     box(pos(start)+1,y+3,std::max(1,pos(end)-pos(start)-2),height-6,hi<0?Colour(0xff273942):col);
+                    int left=std::max(head,pos(start));
+                    int available=std::min(head+w,pos(end))-left-8;
+                    if(available>18){
+                        String title=(place.muted?String("M "):String())+num(id);
+                        if(place.semitones)title+=(place.semitones>0?" +":" ")+String(place.semitones);
+                        if(place.group)title+="  G"+String(place.group);
+                        if(links>1)title+=utf("  ×")+String(links);
+                        if(place.start>=0)title+="  @"+String(start);
+                        if(!info.chords.empty())title+="   "+utf(info.chords.c_str());
+                        if(!info.notes.empty())title+=utf("   ·   ")+utf(info.notes.c_str());
+                        label(left+5,y+4,available,17,title,hi<0||place.muted?muted:paper);
+                    }
                     for(int base=start;base<end;base+=period){
                         int limit=std::min(end,base+period);
                         if(limit<=origin||base>=origin+span)continue;
                         int x=pos(base);
                         if(base!=start)for(int dy=6;dy<height-5;dy+=7)box(x,y+dy,1,4,paper.withAlpha(.56f));
-                        if(base==start||base-period<origin){
-                            String title=(place.muted?String("M "):String())+num(id);
-                            if(place.semitones)title+=(place.semitones>0?" +":" ")+String(place.semitones);
-                            if(place.group)title+="  G"+String(place.group);
-                            if(links>1)title+=utf("  ×")+String(links);
-                            if(place.start>=0)title+="  @"+String(start);
-                            int left=std::max(head,pos(start));
-                            if(pos(end)-left>26)label(left+5,y+4,pos(end)-left-8,17,title,hi<0?muted:paper);
-                        }
                         for(auto& lane:phrase.data)visitLane(lane,limit-base,[&](const Tone& n,int,int,int tick,int len){
+                            if(!PhraseInfo::routed(n,g.count()))return;
+                            int pitch=PhraseInfo::shifted(n,place.semitones);
                             int xx=pos(base+double(tick)/rowTicks);
-                            int yy=y+46-std::clamp((n.note-lo)*22/std::max(1,hi-lo),0,22);
+                            int yy=y+46-std::clamp((pitch-lo)*22/std::max(1,hi-lo),0,22);
                             box(xx,yy,std::max(1,pos(base+double(tick+len)/rowTicks)-xx-1),3,paper.withAlpha(place.muted?.18f:.84f));
                         });
                     }

@@ -4,6 +4,8 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 ## Seuraava versio
 
+- Sovituksen kuvioissa näkyvät tunnistetut soinnut ja käytetyt sävelet transponoinnin jälkeen. Valitun osan sävelet näkyvät myös raitanimen alla. Rummuiksi merkityillä raidoilla sävelnimet jäävät pois.
+
 - Mikserin kanavat, bussit ja master näyttävät efektit allekkain käsittelyjärjestyksessä. Jokaisella rivillä on Avaa, ohitus, siirtonuolet ja poisto. Nuolilla tehdyn siirron voi kumota. Oletusikkunassa näkyy kuusi efektiä, pidemmät ketjut voi vierittää.
 
 - Pianorullan tahtiviivaimen napsautus siirtää myös käynnissä olevan toiston valittuun kohtaan. Vihreä viiva näyttää aloitusmerkin nuottialueella.
