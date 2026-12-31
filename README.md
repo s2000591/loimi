@@ -2,7 +2,9 @@
 
 Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiikkia voi kirjoittaa trackerilla, muotoilla pianorullassa ja sovittaa itsenäisesti toistuvista kuvioista.
 
-**0.9.0 · Windows x64** — [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
+**0.12.0 · Windows x64** — [Kuviot ja soittimet](docs/20-kuviot-ja-soittimet.md) · [Audioraidat](docs/18-audio.md) · [MIDI-äänitys](docs/17-midi.md) · [Automaatio](docs/16-automaatio.md) · [Pianorulla](docs/15-pianorulla.md) · [Mikseri ja raidat](docs/13-mikseri.md) · [Sovitus 0.7.2](docs/19-sovitus.md) · [Trackerin perusnäppäimet](docs/09-tracker.md) · [Käytettävyyskatsaus](docs/21-kaytettavyys.md)
+
+**0.12.0** päivittää trackerin F1-ohjeen. Vaihda osaa miinuksella ja plussalla. Shift+F10 soolottaa raidan. Alt+Q/A transponoi valitun blokin myös toiston aikana. Mikserissä E tai 1–9 avaa efektin hiiren alla olevalta kanavalta. [Sovituksessa](docs/19-sovitus.md) F1 avaa pikaohjeen. Tallenna sovituksessa transponoitu projekti uudella nimellä, sillä vanhemmat versiot eivät lue L7-muotoa.
 
 **0.9.0** lisää [mikseriin](docs/13-mikseri.md) säätyvän koon, leveämmät liukusäätimet, VST3-efektihaun, ryhmäbussit ja VST3-soittimien erillislähdöt. Tallenna bussiprojekti uudella nimellä. Vanha versio ei avaa lisäkanavia.
 

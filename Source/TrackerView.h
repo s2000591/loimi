@@ -1308,7 +1308,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         Bar bar(getWidth());
         rect(0,0,getWidth(),Bar::height,Colour(0xff10191f));
         g.setFont(FontOptions(19,Font::bold));label(0,2,78,22,"LOIMI",paper);
-        g.setFont(13.f);label(0,22,78,17,dirty?"0.11.0 *":"0.11.0",dirty?amber:muted);
+        g.setFont(13.f);label(0,22,78,17,dirty?"0.12.0 *":"0.12.0",dirty?amber:muted);
         if(capture||recording){
             g.setFont(FontOptions(15,Font::bold));
             rect(88,5,160,32,mint);label(88,5,160,32,"F8  Lopeta otto",ink);
@@ -1477,27 +1477,39 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             rect(x,y,788,532,Colour(0xff213238));
             g.setFont(FontOptions(20,Font::bold));
             label(x+22,y+12,740,35,tr("Näppäimet     /     Palaa painamalla mitä tahansa näppäintä"),mint);
-            g.setFont(16.f);
             const char* lines[]{
-                "Z S X D C V G B H N J M    /    Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P     Nuotit",
-                "Nuoli oikealle   VOL 00–64      /      Tab ja Shift+Tab   Vaihda raitaa",
-                ".   Tyhjennä       1   Katkaisu       < tai §   Note off       Alt+R   Toista merkintä",
-                "Alt+1–9   Askel      Alt+0   Seuraava sarake      / ja *   Oktaavi",
-                "Shift+nuolet tai hiiriveto   Valitse      Alt+B / E   Alku / loppu",
-                "Alt+L   Sarake / koko patterni     Alt+D   Tahdin osa     Alt+U   Poista valinta",
+                "TOISTO    Space   Soita / seis      F5   Kappale      F6   Osa      Ctrl+F6   Kursorista",
+                "F7   Merkistä      Ctrl+F7   Aseta merkki      F8   Pysäytä      Ctrl+R   MIDI-otto",
+                "Ctrl+F   Seuraa toistoa      Ctrl+E   Muokkaa toiston aikana      Shift+F10   Raidan soolo",
+                "OSAT    − / + tai Ctrl+PgUp/PgDn   Edellinen / seuraava osa (kaikki raidat)",
+                "Ctrl+Insert   Tyhjä osa      Ctrl+D   Linkitetty toisto      Ctrl+Delete   Poista osa",
+                "Ctrl+Shift+PgUp/PgDn   Siirrä osaa      Ctrl+G   Sovitus      Sovituksessa F1   Ohje",
+                "KUVIO    Alt+← / →   Vaihda raidan kuviota      Alt+N   Tyhjä      Ctrl+Shift+D   Irrota",
+                "NUOTIT    Z S X D C V G B H N J M    /    Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P",
+                "Tab / Shift+Tab   Vaihda raitaa      →   VOL 00–64      Alt+R   Toista merkintä",
+                ".   Tyhjennä      1   Katkaisu      < tai §   Note off      / ja *   Oktaavi      Alt+0–9   Askel",
+                "Insert / Delete   Siirrä soluja alas / ylös      Shift mukana   Kaikki sarakkeet",
+                "BLOKKI    Shift+nuolet tai hiiriveto   Valitse      Alt+B / Alt+E   Merkitse alku / loppu",
+                "Alt+L   Sarake / koko patterni      Alt+D   Tahdin osa      Alt+U tai Esc   Poista valinta",
+                "Alt+Q / Alt+A   Nosta / laske puolisävel      Shift mukana   Oktaavi      Toimii toistossa",
+                "Valinta säilyy kursoria siirrettäessä. Delete tyhjentää valinnan. Ctrl+A valitsee kaiken.",
                 "Ctrl+C / X / V   Kopioi / leikkaa / liitä      Ctrl+Shift+V   Täytä vain tyhjät",
-                "Ctrl+Z / Y   Kumoa / tee uudelleen       Alt+Q / A   Blokki ±1   Shift ±12",
-                "Insert / Delete   Siirrä soluja alas / ylös     Shift mukana   Kaikki sarakkeet",
-                "F5   Alusta      F6   Kierto      Ctrl+F6   Kursorista      F8   Stop    Ctrl+R   REC    Ctrl+G   Sovitus",
-                "F7   Merkistä    Shift+F10   Soolo    F9   Audio    F11   Koko näyttö    Alt+I   Soitin    Ctrl+J   Soitinlista",
-                "Ctrl+I   VST3     Enter   Soitin     Ctrl+M   Mikseri     Ctrl+T   Raidat    F1   Ohje     Ctrl+F   Seuranta",
-                "Ctrl+N / O / S   Uusi / avaa / tallenna       Ctrl+Shift+S   Tallenna nimellä",
-                "Space   Soita / seis     Ctrl+E   Muokkaus toistossa    Ctrl+A   Kaikki    Esc   Poista valinta",
-                "Ctrl+Ins   Uusi osa     Ctrl+D   Linkitetty toisto     Ctrl+Del   Poista osa",
-                "− / +   Edellinen / seuraava osa     Ctrl+Shift+PgUp/Dn   Siirrä osaa",
-                "Alt+vasen/oikea   Vaihda kuviota     Alt+N   Tyhjä     Ctrl+Shift+D   Oma kopio"
+                "TYÖKALUT    Ctrl+M   Mikseri      Mikserissä hiiri kanavalle ja E tai 1–9   Avaa efekti",
+                "Ctrl+I   VST3      Enter   Soitin      Alt+I   Nuotin soitin      Ctrl+J   Soittimet      Ctrl+T   Raidat",
+                "F2   Tracker      F3   Rulla      F4   Automaatio      F9   Audio      F11   Koko näyttö",
+                "Ctrl+Z / Y   Kumoa / tee uudelleen      Ctrl+N / O / S   Uusi / avaa / tallenna",
+                "Ctrl+Shift+S   Tallenna nimellä      F1   Näppäinohje"
             };
-            for(int i=0;i<17;i++)label(x+26,y+54+i*28,742,26,tr(lines[i]),i%2?muted:paper,Justification::centredLeft);
+            g.setFont(15.f);
+            int lineY=y+50;
+            int lineIndex=0;
+            for(auto* line:lines){
+                const int i=lineIndex++;
+                bool heading=i==0||i==3||i==6||i==7||i==11||i==16;
+                g.setColour(heading?mint:paper);
+                g.drawFittedText(tr(line),x+26,lineY,738,22,Justification::centredLeft,1);
+                lineY+=22;
+            }
         }
     }
 };

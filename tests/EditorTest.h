@@ -47,7 +47,7 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         key('+');check(m.order.size()==2&&m.part==1,"do not create on plus");
         key('G',ctrl);key('-');check(m.part==0,"arranger previous section");
         key('+');check(m.part==1,"arranger next section");key('G',ctrl);
-        key(KeyPress::deleteKey,ctrl);check(m.order.size()==1,"remove test section");
+        key('Z',ctrl);check(m.order.size()==1&&m.bank[0].size()==1,"undo test section");
         m.move(0,16);key(KeyPress::F7Key,ctrl);
         m.move(0,0);key(KeyPress::F3Key);
         check(view.piano->view.getStart()==16,"roll reads tracker start");
