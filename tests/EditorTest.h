@@ -48,8 +48,8 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         key(KeyPress::F2Key);view.setMarker(-1);
         check(view.playback.writeDuringPlay&&!view.follow,"live editing without scrolling");
         key('F',ctrl);check(view.follow&&view.playback.writeDuringPlay,"independent follow");
-        key('F',ctrl);
-        key('E',ctrl);check(!view.playback.writeDuringPlay,"protect live entry");
+        view.workspaceAction(WorkspaceBar::follow);check(!view.follow,"follow button");
+        view.workspaceAction(WorkspaceBar::write);check(!view.playback.writeDuringPlay,"protect live entry");
         key('E',ctrl);check(view.playback.writeDuringPlay,"enable live entry");
         key('4',alt);
         key(KeyPress::downKey);key(KeyPress::downKey);

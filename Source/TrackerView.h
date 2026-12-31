@@ -261,7 +261,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         for(int i=0;i<m.count();++i)
             options.addItem(i+3,pad(i+1)+"   "+(session->plugins[i]?session->plugins[i]->getName():session->audio(i).empty()?tr("Tyhjä"):"WAV "+session->audio(i).front()->getName()),true,i==active());
         auto result=options.showMenu(PopupMenu::Options().withTargetScreenArea(
-            localAreaToGlobal(juce::Rectangle<int>{Bar(getWidth()).controls[5].x,Bar::height,78,32})));
+            localAreaToGlobal(juce::Rectangle<int>{Bar(getWidth()).controls[4].x,Bar::height,78,32})));
         if(!result)return;
         int old=active();
         if(result>=3){
@@ -363,7 +363,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             options.addItem(5,tr("Hylkää odottava otto"));
         }
         auto result=options.showMenu(PopupMenu::Options().withTargetComponent(this)
-            .withTargetScreenArea(localAreaToGlobal(juce::Rectangle<int>{Bar(getWidth()).controls[6].x,Bar::height,54,32})));
+            .withTargetScreenArea(localAreaToGlobal(juce::Rectangle<int>{Bar(getWidth()).controls[5].x,Bar::height,54,32})));
         if(result==1){
             engine.getDeviceManager().rescanMidiDeviceList();retries=5;
             info(tr("Avaa MIDI uudelleen ja valitse koskettimisto."));
@@ -929,6 +929,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             return;
         }
         if(ctrl&&code=='J'){showRack();return;}
+        if(ctrl&&code=='F'){workspaceAction(Bar::follow);return;}
         if(ctrl&&code=='E'){toggleWrite();return;}
         if(ctrl&&code=='G'){toggleArranger();return;}
         if(code==KeyPress::F3Key&&wave){navigate(Bar::roll);return;}
@@ -1015,7 +1016,6 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(code=='Z'||code=='Y'||code==KeyPress::backspaceKey){bool redo=code=='Y'||shift;
                 if((redo?g.future:g.past).empty()){info("Historia on tyhjä");return;}
                 g.undo(redo);edit();info(redo?"Tehty uudelleen":"Kumottu");return;}
-            if(code=='F'){follow=!follow;repaint();return;}
         }
         if(alt){
             if(code=='R'){if(g.last.note!=empty){enter(g.last,code,true);if(!locked())finish();}return;}
@@ -1157,6 +1157,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             case Bar::mixer:showMixer();break;
             case Bar::device:settings();break;
             case Bar::spaceMode:chooseMode();break;
+            case Bar::follow:follow=!follow;repaint();break;
             case Bar::write:toggleWrite();break;
             case Bar::rack:showRack();break;
             default:if(action>=Bar::tracker&&action<=Bar::audio)navigate(action);
@@ -1172,7 +1173,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         for(int i=0;i<int(grid().order.size());++i)
             menu.addItem(100+i,"Osa "+pad(i+1)+"    /    "+String(grid().order[i].length)+tr(" riviä"),true,i==grid().part);
         int n=menu.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
-            juce::Rectangle<int>{Bar(getWidth()).controls[9].x,Bar::height,100,30})));
+            juce::Rectangle<int>{Bar(getWidth()).controls[8].x,Bar::height,100,30})));
         if(n>=100)switchPart(n-100);
         else if(n)arrange(n-1);
     }
@@ -1184,14 +1185,13 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             auto item=bar.controls[i];
             int pos=x-item.x;
             if(pos<22||pos>=item.w-22)adjust(i,(pos<22?-1:1)*(shift?4:1));
-        }else if(i==4){follow=!follow;repaint();}
-        else if(i==5)trackMenu();
-        else if(i==6)midiMenu();
-        else if(i==7)beginRecording();
-        else if(i==9)partMenu();
-        else if(i==11)arrange(1);
+        }else if(i==4)trackMenu();
+        else if(i==5)midiMenu();
+        else if(i==6)beginRecording();
+        else if(i==8)partMenu();
+        else if(i==10)arrange(1);
         else{
-            int n=grid().part+(i==8?-1:1);
+            int n=grid().part+(i==7?-1:1);
             if(n>=0&&n<int(grid().order.size()))switchPart(n);
         }
     }
@@ -1280,12 +1280,24 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             g.setFont(FontOptions(getWidth()<1120?12.f:14.f,Font::bold));
             for(int i=0;i<Bar::count;++i){
                 auto [x,w]=bar.buttons[i];
+                if(i==Bar::follow||i==Bar::write){
+                    const bool scroll=i==Bar::follow;
+                    const bool on=scroll?follow:playback.writeDuringPlay;
+                    const auto accent=scroll?mint:amber;
+                    g.setColour(Colour(!on?0xff23333c:scroll?0xff31584e:0xff55452e));
+                    g.fillRoundedRectangle(float(x),5.f,float(w),32.f,4.f);
+                    Graphics::ScopedSaveState saveState(g);
+                    g.setFont(FontOptions(12.f,Font::bold));
+                    g.setColour(on?accent:paper);g.drawFittedText(String(scroll?"Seuraa":"Edit")+(on?" ON":" OFF"),x+1,5,w-2,17,Justification::centred,1);
+                    g.setFont(11.f);
+                    label(x,21,w,15,scroll?"Ctrl+F":"Ctrl+E",on?accent:muted);
+                    continue;
+                }
                 bool selected=i==currentView();
                 Colour bg=selected?Colour(0xff31584e):i==Bar::loop?mint:i==Bar::song?Colour(0xff23443f):Colour(0xff23333c);
                 g.setColour(bg);g.fillRoundedRectangle(float(x),5.f,float(w),32.f,4.f);
                 if(selected)rect(x+4,35,w-8,2,mint);
                 if(i==Bar::spaceMode)label(x,5,w,32,tr(modes[playback.mode])+tr(" ▾"),paper);
-                else if(i==Bar::write)label(x,5,w,32,playback.writeDuringPlay?"Edit ON":"Edit OFF",playback.writeDuringPlay?amber:muted);
                 else if(i==Bar::rack)label(x,5,w,32,playback.input<0?String("Soittimet"):"INS "+pad(playback.input+1),mint);
                 else label(x,5,w,32,getWidth()>=1270?wide[i]:getWidth()>=1120?names[i]:compact[i],
                            i==Bar::loop?ink:selected||i==Bar::song?mint:paper);
@@ -1297,17 +1309,17 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             if(currentView()!=Bar::tracker)return;
             rect(0,Bar::height,getWidth(),32,Colour(0xff1a282f));
             String controls[]={"BPM "+String(m.song.bpm),"Rivit "+String(m.song.length),
-                "Okt "+String(m.octave),"Askel "+String(m.step),"Seuraa","Raidat +","MIDI","REC","<",
+                "Okt "+String(m.octave),"Askel "+String(m.step),"Raidat +","MIDI","REC","<",
                 "Osa "+pad(m.part+1)+" / "+pad(int(m.order.size())),">","+ Linkki"};
-            for(int i=0;i<12;++i){
+            for(int i=0;i<11;++i){
                 auto [x,w]=bar.controls[i];
                 int y=Bar::height+2;
-                rect(x,y,w,27,Colour(i==7?0xff813d48:i==4&&follow?0xff31584e:0xff253640));
+                rect(x,y,w,27,Colour(i==6?0xff813d48:0xff253640));
                 if(i<4){
                     label(x,y,22,27,"-",mint);label(x+w-22,y,22,27,"+",mint);
                 }
-                bool disabled=(i==8&&m.part==0)||(i==10&&m.part+1==int(m.order.size()));
-                label(x,y,w,27,controls[i],disabled?muted:i==9||i==5||(i==4&&follow)?mint:paper);
+                bool disabled=(i==7&&m.part==0)||(i==9&&m.part+1==int(m.order.size()));
+                label(x,y,w,27,controls[i],disabled?muted:i==8||i==4?mint:paper);
             }
         }
         auto l=layout();
