@@ -1250,6 +1250,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             g.volume=false;
             g.move(((before+(shift||ctrl?g.count()-1:1))%g.count())*voices,y);finish();return;
         }
+        if(shift&&!ctrl&&(code==KeyPress::deleteKey||code==KeyPress::numberPadDelete))return;
         if(locked()&&((ctrl&&(code=='X'||code=='V'||code=='Z'||code=='Y'))
             ||(alt&&(code=='Z'||code=='O'||code=='M'))
             ||code==KeyPress::backspaceKey||code==KeyPress::insertKey||code==KeyPress::deleteKey||code=='.'||ch=='.'
@@ -1763,7 +1764,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "NUOTIT    Z S X D C V G B H N J M    /    Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P",
                 "Tab / Shift+Tab   Vaihda raitaa      →   VOL 00–64      Alt+R   Toista merkintä",
                 ".   Tyhjennä kenttä      1   Katkaisu      < tai §   Note off      / (Shift+7) ja *   Okt      Alt+0–9   Askel",
-                "Insert / Delete   Siirrä soluja alas / ylös      Shift mukana   Kaikki sarakkeet",
+                "Insert / Delete   Solut alas / ylös      Shift+Insert   Alas kaikissa sarakkeissa",
                 "BLOKKI    Shift+nuolet tai hiiriveto   Valitse      Alt+B / Alt+E   Merkitse alku / loppu",
                 "Alt+L   Sarake / koko patterni      Alt+D   Tahdin osa      Alt+U tai Esc   Poista valinta",
                 "Alt+Q / Alt+A   Nosta / laske puolisävel      Shift mukana   Oktaavi      Toimii toistossa",

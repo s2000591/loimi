@@ -115,7 +115,14 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         {
             m.columns[0]=2;
             m.song.data[0][0]={60};m.song.data[1][0]={64};m.song.data[voices][0]={67};
-            m.startBlock({0,0});m.move(1,0);key('.');
+            const auto priorEdits=m.past.size();
+            m.move(1,0);key(KeyPress::deleteKey,ModifierKeys::shiftModifier);
+            check(m.past.size()==priorEdits&&m.song.data[0][0].note==60&&m.song.data[1][0].note==64&&m.song.data[voices][0].note==67,"shift delete ignored across tracks");
+            m.startBlock({0,0});m.move(1,0,true);
+            key(KeyPress::deleteKey,ModifierKeys::shiftModifier);
+            key(KeyPress::numberPadDelete,ModifierKeys::shiftModifier);
+            check(m.past.size()==priorEdits&&m.anchor&&m.cursor.x==1&&m.song.data[1][0].note==64,"shift delete ignores block");
+            key('.');
             check(m.song.data[0][0].note==60&&m.song.data[1][0].note==empty&&m.anchor,"dot targets cursor not old block");
             m.song.data[1][0]={64};m.move(1,1);key(KeyPress::backspaceKey);
             check(m.cursor.x==1&&m.cursor.y==0&&m.song.data[0][0].note==60&&m.song.data[1][0].note==empty,"backspace clears only previous field");

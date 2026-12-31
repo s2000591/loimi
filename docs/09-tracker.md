@@ -60,7 +60,7 @@ Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa
 | Piste / Alt+R | Tyhjennä kursorin kenttä myös blokin ollessa valittuna / toista viimeinen syöte |
 | 1 / § tai < | Katkaisu / nuotin vapautus |
 | VOL ja kaksi numeroa | Voimakkuus 00–64. Piste palauttaa oletuksen 48. |
-| Insert / Delete | Siirrä soluja alas / ylös aktiivisessa sarakkeessa. Shift mukana siirtää kaikissa. Delete blokin sisällä tyhjentää valinnan. |
+| Insert / Delete | Siirrä soluja alas / ylös aktiivisessa sarakkeessa. Shift+Insert siirtää soluja alas kaikissa sarakkeissa. Shift+Delete ei tee mitään. Delete blokin sisällä tyhjentää valinnan. |
 | Shift+nuolet / hiiriveto | Suorakulmainen valinta |
 | Alt+B / Alt+E | Merkitse valinnan alku ja loppu |
 | Alt+D / Alt+L / Alt+U | Valitse neljän rivin ryhmiä / sarake, toistettuna koko patterni / poista valinta |
