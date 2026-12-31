@@ -4,6 +4,8 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 
 ## Seuraava versio
 
+- Piste tyhjentää kursorin nuottisolun myös vanhan blokkivalinnan aikana. VOL-kentässä piste palauttaa arvon 48. Delete tyhjentää blokin vain kursorin ollessa sen sisällä.
+- Soittimen esikuuntelu alustetaan jo ladatessa myös ilman MIDI-tuloa. Toistoa ei tarvitse ensin käynnistää F6:lla.
 - Trackerin vasemman reunan M-laskuri poistaa kaikki raitamykistykset ja S-laskuri kaikki raitasoolot. Yksi kumous mikserissä palauttaa aiemmat valinnat.
 - Trackerin raidan M-painike mykistää raidan tai palauttaa äänen siirtämättä kursoria. Ctrl+F10 tekee saman kursorin raidalle. Mykistyksen voi kumota mikserissä.
 - Aktiivinen M näkyy punaisena ja S keltaisena. Raitaotsikon vasemmassa reunassa näkyvät mykistettyjen ja soolotettujen raitojen määrät.

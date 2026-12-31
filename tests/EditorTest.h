@@ -112,6 +112,17 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         constexpr int alt=ModifierKeys::altModifier,ctrl=ModifierKeys::ctrlModifier;
         auto& m=view.grid();
         view.setSize(1480,760);
+        {
+            m.columns[0]=2;
+            m.song.data[0][0]={60};m.song.data[1][0]={64};m.song.data[voices][0]={67};
+            m.startBlock({0,0});m.move(1,0);key('.');
+            check(m.song.data[0][0].note==60&&m.song.data[1][0].note==empty&&m.anchor,"dot targets cursor not old block");
+            m.move(voices,0);key(KeyPress::deleteKey);
+            check(m.song.data[0][0].note==60&&m.song.data[voices][0].note==empty,"delete outside retained block");
+            m.move(0,0);key(KeyPress::deleteKey);
+            check(m.song.data[0][0].note==empty,"delete inside block");
+            m.clearBlock();m.columns[0]=1;m.past.clear();m.future.clear();
+        }
         check(view.visibleRows()==28&&view.rowAt(View::top+27*View::rh)==27,"laptop row geometry");
         for(int target:{WorkspaceBar::arrange,WorkspaceBar::roll,WorkspaceBar::automation,WorkspaceBar::audio,WorkspaceBar::tracker}){
             view.workspaceAction(target);
@@ -209,10 +220,14 @@ inline void editorTest(te::Engine& engine,const File& vst,const File& effect,con
         key('Z',ctrl);key('Y',ctrl);key(KeyPress::escapeKey);
         key(KeyPress::homeKey,ctrl);
         m.move(0,18);key('1');
-        view.session->install(0,vst);
+        view.loadSynth(0,vst);
+        check(!view.session->transport().isPlaying()&&view.session->transport().getCurrentPlaybackContext()!=nullptr,
+              "first instrument ready before F6");
         m.move(voices,0);view.selectInput(0);
         check(view.active()==1&&view.inputTrack()==0,"input instrument independent of lane");
-        key('Q');view.release();
+        key('Q');
+        check(view.previewTrack==0&&!view.session->transport().isPlaying(),"first tracker preview without F6");
+        view.release();
         check(m.song.data[voices][0].instrument==0,"INS from rack");
         key('R',alt);view.release();
         check(m.song.data[voices][4].instrument==0,"Alt+R repeats INS");

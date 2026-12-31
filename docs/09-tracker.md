@@ -57,10 +57,10 @@ Avaa Soittimet (Ctrl+J). Valitse soitin klikkaamalla sen nimeä. Uusi nuotti saa
 | Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P | Ylempi koskettimisto |
 | / ja * | Oktaavi alas / ylös, myös numeronäppäimistöllä |
 | Alt+1–9 / Alt+0 | Riviaskeleen pituus / seuraava nuottisarake samalla rivillä |
-| Piste / Alt+R | Tyhjennä paikallaan / toista viimeinen syöte |
+| Piste / Alt+R | Tyhjennä kursorin kenttä myös blokin ollessa valittuna / toista viimeinen syöte |
 | 1 / § tai < | Katkaisu / nuotin vapautus |
 | VOL ja kaksi numeroa | Voimakkuus 00–64. Piste palauttaa oletuksen 48. |
-| Insert / Delete | Siirrä soluja alas / ylös aktiivisessa sarakkeessa. Shift mukana siirtää kaikissa. Delete valinnalla tyhjentää valinnan. |
+| Insert / Delete | Siirrä soluja alas / ylös aktiivisessa sarakkeessa. Shift mukana siirtää kaikissa. Delete blokin sisällä tyhjentää valinnan. |
 | Shift+nuolet / hiiriveto | Suorakulmainen valinta |
 | Alt+B / Alt+E | Merkitse valinnan alku ja loppu |
 | Alt+D / Alt+L / Alt+U | Valitse neljän rivin ryhmiä / sarake, toistettuna koko patterni / poista valinta |
@@ -84,4 +84,4 @@ Vanha koepenkki käynnistyy komennolla `Loimi.exe --bench`. Sen .tracktionedit-t
 
 Merkitse alku Alt+B:llä ja loppu Alt+E:llä tai valitse Shift+nuolilla. Tavallinen kursorin siirto, Tab ja nuottiruudun napsautus säilyttävät blokin rajat. Alt+Q nostaa ja Alt+A laskee blokin säveliä puolisävelaskeleen, Shift mukana oktaavin. Transponointi toimii myös toiston aikana Edit OFF -tilassa. Ilman blokkia vain kursorin solu muuttuu. Trackerissa muutos kuuluu saman kuvion kaikissa linkitetyissä toistoissa.
 
-Esc tai Alt+U poistaa valinnan. Jos siirrät kursorin kopioinnin jälkeen, liittäminen alkaa kursorista. Delete kohdistuu edelleen merkittyyn blokkiin.
+Esc tai Alt+U poistaa valinnan. Jos siirrät kursorin kopioinnin jälkeen, liittäminen alkaa kursorista. Blokin ulkopuolella Delete siirtää kursorin sarakkeen soluja ylöspäin. Backspace siirtää kursoria rivin ylöspäin. Piste ei siirrä muita nuotteja.

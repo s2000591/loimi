@@ -8,6 +8,8 @@ Loimi on omaan musiikintekoon suunniteltu Windows-työasema. Siinä samaa musiik
 
 [Pluginiselain](docs/21-pluginikirjasto.md) avautuu soittimiin Ctrl+I:llä ja efekteihin Ctrl+Shift+I:llä. [Kuntokartoitus ja koekappaleen testilista](docs/31-kuntokartoitus.md).
 
+Soittimen lataamisen jälkeen voit koesoittaa nuotteja suoraan trackerissa ennen F6:ta. Piste tyhjentää kursorin kentän myös silloin, kun muualla on blokkivalinta.
+
 Trackerin raitaotsikon M mykistää raidan ja S soolottaa sen. Kursorin raidalla vastaavat näppäimet ovat Ctrl+F10 ja Shift+F10. Vasemman reunan M- ja S-laskureista poistat kaikki raitamykistykset tai raitasoolot kerralla.
 
 Ctrl+L avaa [trackerin osalistan](docs/09-tracker.md). Ctrl+Enter lisää aiemman osan uudelleen. [Sovituksessa](docs/19-sovitus.md) Shift valitsee osavälin ja F6 kierrättää sen. Ctrl+B avaa [kuviovaraston](docs/29-kuviovarasto.md). Tallenna kokeilut uudella nimellä (L8).

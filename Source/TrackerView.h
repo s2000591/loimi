@@ -306,6 +306,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             release();
             int dest=instrument==-1?active():instrument;
             if(dest>=0&&dest<grid().count()&&session->plugins[dest]){
+                preparePreview();
                 previewTrack=dest;
                 session->track(previewTrack).playGuideNote(pitch,te::MidiChannel(1),velocity,true,true);
             }
@@ -460,9 +461,15 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(previewTrack>=0)session->track(previewTrack).turnOffGuideNotes();
         previewTrack=-1;previewKey=0;
     }
+    // Guide notes need a live playback graph even with no physical MIDI input.
+    void preparePreview(){
+        auto& transport=session->transport();
+        if(!transport.getCurrentPlaybackContext())transport.ensureContextAllocated();
+    }
     void preview(int lane,Cell c,int key){
         release();
         if(c.note>=0 && c.volume>0 && session->plugins[lane]){
+            preparePreview();
             previewTrack=lane;previewKey=key;
             session->track(lane).playGuideNote(c.note,te::MidiChannel(1),std::min(127,2*c.volume),true,true);
         }
@@ -748,7 +755,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         session->install(i,f,true,picked);dirty=true;
         if(mixer)mixer->repaint();
         grid().move(i*voices,grid().cursor.y);grid().volume=false;
-        refreshRack();routeKeyboard(inputTrack());
+        refreshRack();routeKeyboard(inputTrack());preparePreview();
         info(session->plugins[i]->getName()+tr("    /    Kirjoita Z X C V tai Q W E R. F6 soittaa."));
         if(isShowing())grabKeyboardFocus();
     }
@@ -1304,13 +1311,13 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }else if(code>=KeyPress::F9Key&&code<=KeyPress::F12Key){
             g.move(x,(code-KeyPress::F9Key)*g.song.length/4,shift);
         }else if(code==KeyPress::insertKey||code==KeyPress::deleteKey){
-            if(g.anchor&&code==KeyPress::deleteKey)g.erase();
+            if(g.anchor&&code==KeyPress::deleteKey&&g.box().contains(g.cursor))g.erase();
             else g.shift(code==KeyPress::insertKey,shift);
             edit();return;
         }else if(code==KeyPress::returnKey){panel(before);return;}
         else if(ctrl)return;
         else if(ch=='.'||code=='.'||code==KeyPress::numberPadDecimalPoint||code==KeyPress::numberPadDelete){
-            g.erase();edit();return;
+            g.eraseField();edit();return;
         }else if(ch=='/'||code==KeyPress::numberPadDivide){adjust(2,-1);return;}
         else if(ch=='*'||code==KeyPress::numberPadMultiply){adjust(2,1);return;}
         else if(code==KeyPress::backspaceKey){g.move(x,y-1);}
@@ -1747,12 +1754,12 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 "KUVIO    Alt+← / →   Kopioi varastosta      Alt+N   Tyhjä      Ctrl+Shift+D   Irrota",
                 "NUOTIT    Z S X D C V G B H N J M    /    Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P",
                 "Tab / Shift+Tab   Vaihda raitaa      →   VOL 00–64      Alt+R   Toista merkintä",
-                ".   Tyhjennä      1   Katkaisu      < tai §   Note off      / ja *   Oktaavi      Alt+0–9   Askel",
+                ".   Tyhjennä kenttä      1   Katkaisu      < tai §   Note off      / ja *   Oktaavi      Alt+0–9   Askel",
                 "Insert / Delete   Siirrä soluja alas / ylös      Shift mukana   Kaikki sarakkeet",
                 "BLOKKI    Shift+nuolet tai hiiriveto   Valitse      Alt+B / Alt+E   Merkitse alku / loppu",
                 "Alt+L   Sarake / koko patterni      Alt+D   Tahdin osa      Alt+U tai Esc   Poista valinta",
                 "Alt+Q / Alt+A   Nosta / laske puolisävel      Shift mukana   Oktaavi      Toimii toistossa",
-                "Valinta säilyy kursoria siirrettäessä. Delete tyhjentää valinnan. Ctrl+A valitsee kaiken.",
+                "Delete blokin sisällä tyhjentää blokin. Piste vaikuttaa vain kursorin kenttään.",
                 "Ctrl+C / X / V   Kopioi / leikkaa / liitä      Ctrl+Shift+V   Täytä vain tyhjät",
                 "TYÖKALUT    Ctrl+M   Mikseri      Mikserissä hiiri kanavalle ja E tai 1–9   Avaa efekti",
                 "Ctrl+I   VST3   Shift mukana   FX    Enter   Soitin    Alt+I   Nuotin soitin    Ctrl+J   Soittimet    Ctrl+T   Raidat",

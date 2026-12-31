@@ -601,6 +601,14 @@ struct Grid : State {
         auto r=box();remember();
         for(int x=r.left;x<=r.right;x++)for(int y=r.top;y<=r.bottom && y<r.top+loopLength(x/voices);y++)fn(song.data[x][y%loopLength(x/voices)]);
     }
+    // The dot key edits the displayed field, independently of a retained block.
+    void eraseField(){
+        remember();
+        auto& cell=song.data[cursor.x][cursor.y%loopLength(cursor.x/voices)];
+        if(volume)cell.setVolume(48);
+        else cell={};
+        advance();
+    }
     void erase(){
         bool single=!anchor;
         each([&](Cell& c){if(volume&&single)c.setVolume(48);else c={};});
