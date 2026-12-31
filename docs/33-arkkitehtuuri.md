@@ -2,6 +2,19 @@
 
 Suunnittelumuistio 31.12.2026. **Loimi 0.16.0 ei suorita käyttäjäskriptejä.** Julkaisun voi tehdä ilman niitä. Ensin tarvitaan vakaa tapa lukea valinta ja toteuttaa peruttavia muokkauksia ilman näppäimistön tai ikkunan jäljittelyä.
 
+## Päätös 31.12.2026
+
+**Kehittäjä:** skriptejä ei tehdä nyt. Uudet ominaisuudet voi aina tehdä suoraan koodiin. Arkkitehtuuri pidetään silti sellaisena, että skriptit voi lisätä myöhemmin. Alla oleva Lua-suunnitelma on varalla eikä sillä ole toteutuslupaa. Uuden koodin neljä sääntöä ovat tiedostossa [AGENTS.md](../AGENTS.md).
+
+Tilanne versiossa 0.16.0 ja Clauden suositus etenemisestä:
+
+| Sääntö | Nyt | Milloin |
+| --- | --- | --- |
+| Muokkaus erillään ikkunasta | Osien muokkauksella on oma komento. Moni Ctrl+K:n toiminto kulkee vielä näppäinkäsittelijän kautta. | Vähitellen, luontevasti `TrackerView.h`:ta pilkottaessa |
+| Yksi muutos, yksi kumousaskel | Toimii nuoteissa. Mikserillä, audiolla ja automaatiolla on omat historiansa. | Uusissa toiminnoissa heti. Yhteinen historia ei ole etusijalla. |
+| Pysyvät tunnisteet | Puuttuvat | Pian sen jälkeen, kun [raidan merkitys](26-raidat-ja-osat.md) on päätetty. Muuttaa tallennusmuotoa, joten vanhojen projektien muunnos on testattava. |
+| Pysyvät komentonimet | Puuttuvat | Komentohakua seuraavan kerran muokattaessa |
+
 ## Toteutettu raja
 
 - Tracker.h omistaa musiikkitilan. Grid::Snapshot jakaa muuttumattomat kuviot, tallentaa osajärjestyksen ja palauttaa aktiivisen työpuskurin tarvittaessa. Tämä edellyttää commit-kutsua ennen tilannekuvaa. Raidan lisääminen tai poistaminen tyhjentää edelleen historian.
