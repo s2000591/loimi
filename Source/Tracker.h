@@ -9,6 +9,7 @@
 #include <optional>
 #include <string_view>
 #include <vector>
+#include "Meter.h"
 
 namespace loimi::tracker {
 constexpr int tracks=4, maxTracks=32, voices=4, lanes=tracks*voices, capacity=128;
@@ -92,6 +93,7 @@ constexpr int maxRow=capacity*maxParts-1;
 struct Part {
     LabelData label;
     int length=64;
+    Meter meter; // display only, never moves a note
     std::vector<Placement> places=std::vector<Placement>(tracks);
     std::vector<int> ids=std::vector<int>(tracks);
 };
@@ -164,6 +166,22 @@ struct State {
         return row;
     }
     int total()const{return offset(int(order.size()));}
+    // First row of every bar. Each section starts a new bar, also after an uneven one.
+    std::vector<int> bars(int until)const{
+        std::vector<int> result;
+        int at=0;
+        for(auto& p:order){
+            for(int r=0;r<p.length;r+=p.meter.bar())result.push_back(at+r);
+            at+=p.length;
+        }
+        for(;at<until;at+=Meter{}.bar())result.push_back(at);
+        return result;
+    }
+    double barCount(int a,int b)const{
+        double n=0;
+        for(int k=a;k<=b;++k)n+=double(order.at(k).length)/order[k].meter.bar();
+        return n;
+    }
     int sectionAt(int row)const{
         for(int k=0;k<int(order.size());++k)
             if((row-=order[k].length)<0)return k;
@@ -582,6 +600,14 @@ struct Grid : State {
         src.back().restore(*this);src.pop_back();
         clearBlock();volumeDigit=-1;
         if(mark>=song.length)mark=-1;
+    }
+    // osa.tahtilaji: sections a..b, one undo step.
+    bool setMeter(int a,int b,const Meter& next){
+        if(a<0||b<a||b>=int(order.size()))return false;
+        if(std::all_of(order.begin()+a,order.begin()+b+1,[&](auto& p){return p.meter==next;}))return false;
+        commit();remember();
+        for(int k=a;k<=b;++k)order[k].meter=next;
+        return true;
     }
     void length(int n){
         clearBlock();remember();song.length=std::clamp(n,1,capacity);

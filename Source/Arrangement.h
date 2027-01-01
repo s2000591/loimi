@@ -20,14 +20,20 @@ inline std::string storeGrid(Grid& g){
         rich|=row.size()>maxParts;
         for(auto& p:row)rich|=p->star||!p->name.empty();
     }
+    const bool metered=std::any_of(g.order.begin(),g.order.end(),[](auto& p){return !p.meter.groups.empty();});
+    rich|=metered;
     pitched|=rich;
     auto label=[&](const LabelData& l){s<<' '<<std::quoted(l.name)<<' '<<l.colour<<' '<<l.drums;};
-    s<<(rich?"L8 ":pitched?"L7 ":"L6 ")<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
+    s<<(metered?"L9 ":rich?"L8 ":pitched?"L7 ":"L6 ")<<g.count()<<' '<<g.song.bpm<<' '<<g.step<<' '<<g.octave<<' '<<g.part<<' '<<g.order.size();
     for(int n:g.columns)s<<' '<<n;
     if(rich)for(auto& l:g.labels)label(l);
     for(const auto& section:g.order){
         if(rich)label(section.label);
         s<<' '<<section.length;
+        if(metered){
+            s<<' '<<section.meter.groups.size();
+            for(int n:section.meter.groups)s<<' '<<n;
+        }
         for(int id:section.ids)s<<' '<<id;
         for(auto a:section.places){
             s<<' '<<a.start<<' '<<a.group<<' '<<a.length;
@@ -63,7 +69,7 @@ inline Grid readGrid(const std::string& data){
     std::string version;input>>version;
     auto name=[&](){std::string n;if(!(input>>std::quoted(n))||n.size()>1024)throw std::runtime_error("Invalid name");return n;};
     auto label=[&](LabelData& l){l.name=name();l.colour=value(0,7);l.drums=value(0,1)!=0;};
-    const bool rich=version=="L8",pitched=rich||version=="L7",freeClips=pitched||version=="L6",wide=freeClips||version=="L5",precise=wide||version=="L4";
+    const bool metered=version=="L9",rich=metered||version=="L8",pitched=rich||version=="L7",freeClips=pitched||version=="L6",wide=freeClips||version=="L5",precise=wide||version=="L4";
     auto cell=[&]{
         Cell c{value(cut,precise?127:119),value(0,64)};
         if(precise&&c.note>=0){
@@ -98,6 +104,13 @@ inline Grid readGrid(const std::string& data){
             if(rich)label(section.label);
             section.ids.resize(g.count());section.places.resize(g.count());
             section.length=value(1,capacity);
+            if(metered){
+                std::vector<int> rows(size_t(value(0,Meter::maxBeats)));
+                for(int& n:rows)n=value(1,Meter::maxBar);
+                auto meter=Meter::make(std::move(rows));
+                if(!meter)throw std::runtime_error("Invalid meter");
+                section.meter=*meter;
+            }
             for(auto& id:section.ids)id=value(0,rich?2147483646:maxParts-1);
             if(freeClips)for(auto& a:section.places){
                 a.start=value(-1,maxRow);a.group=value(0,maxParts*maxTracks);a.length=value(0,capacity);

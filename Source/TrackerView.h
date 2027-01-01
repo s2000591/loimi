@@ -1443,11 +1443,69 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             default:if(action>=Bar::tracker&&action<=Bar::audio)navigate(action);
         }
     }
+    void applyMeter(const Meter& next,bool all){
+        auto& m=grid();
+        const int n=int(m.order.size());
+        if(!m.setMeter(all?0:m.part,all?n-1:m.part,next))return;
+        changed();
+        if(piano)piano->repaint();
+        if(arranger)arranger->repaint();
+        repaint();
+        auto text="Tahtilaji "+tr(next.name().c_str());
+        const int bar=next.bar(),over=m.song.length%bar;
+        if(over){
+            const int down=m.song.length-over,up=down+bar;
+            text+=tr("   /   Viimeinen tahti jää vajaaksi. Tasan menisi ")
+                +(down?String(down):String())+(down&&up<=capacity?" tai ":"")+(up<=capacity?String(up):String())+tr(" riviä.");
+        }
+        info(text);
+    }
+    void meterMenu(){
+        if(locked())return;
+        release();
+        auto& m=grid();
+        const auto now=m.order[m.part].meter;
+        const auto& presets=Meter::presets();
+        constexpr int everywhere=100,custom=90;
+        PopupMenu all;
+        PopupMenu menu;
+        bool known=false;
+        for(int i=0;i<int(presets.size());++i){
+            auto name=tr(presets[i].name);
+            auto detail=name+"      "+tr(Meter{presets[i].rows}.rows().c_str());
+            const bool here=presets[i].rows==now.beats();known|=here;
+            menu.addItem(1+i,detail,true,here);
+            all.addItem(everywhere+1+i,detail);
+        }
+        all.addItem(everywhere+custom,tr("Oma jako…"));
+        menu.addItem(custom,known?tr("Oma jako…"):tr("Oma jako…      ")+tr(now.rows().c_str()),true,!known);
+        menu.addSeparator();
+        menu.addSubMenu("Kaikkiin osiin",all,m.order.size()>1);
+        const auto slot=Bar(getWidth()).controls[1];
+        int n=menu.showMenu(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(
+            juce::Rectangle<int>{slot.x,Bar::height,slot.w,30})));
+        if(!n)return;
+        const bool toAll=n>everywhere;
+        if(toAll)n-=everywhere;
+        if(n==custom)customMeter(now,toAll);
+        else if(auto next=Meter::make(presets[n-1].rows))applyMeter(*next,toAll);
+        grabKeyboardFocus();
+    }
+    void customMeter(const Meter& now,bool all){
+        AlertWindow box("Tahtilaji",tr("Iskujen pituudet riveinä, esimerkiksi 4+4+6. Kahdeksasosa on 2 riviä, neljäsosa 4."),MessageBoxIconType::NoIcon);
+        box.addTextEditor("rows",tr(now.rows().c_str()));
+        box.addButton("OK",1,KeyPress(KeyPress::returnKey));
+        box.addButton("Peru",0,KeyPress(KeyPress::escapeKey));
+        if(!box.runModalLoop())return;
+        if(auto next=Meter::parse(box.getTextEditorContents("rows").toStdString()))applyMeter(*next,all);
+        else info(tr("Kirjoita iskut muodossa 6+6+4+4+4. Tahti on enintään 128 riviä."));
+    }
     void partMenu(){
         PopupMenu menu;
         menu.addItem(7,"Osalista   Ctrl+L",true,showOrder);
         menu.addItem(8,tr("Toista aiempi osa…   Ctrl+Enter"));
         menu.addItem(9,tr("Nimi ja väri   Ctrl+P"));
+        menu.addItem(10,"Tahtilaji   "+tr(grid().order[grid().part].meter.name().c_str())+tr("…"),!locked());
         menu.addSeparator();
         menu.addItem(1,tr("Lisää tyhjä osa"));menu.addItem(2,"Kopioi osa   Ctrl+D");menu.addItem(6,tr("Lisää linkitetty toisto"));
         menu.addItem(3,"Poista osa",grid().order.size()>1);
@@ -1462,6 +1520,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         else if(n==7){showOrder=!showOrder;lastOrder=-1;repaint();}
         else if(n==8)orderMenu();
         else if(n==9)editTitle(false);
+        else if(n==10)meterMenu();
         else if(n)arrange(n-1);
     }
     void controlAction(int x,bool shift){
@@ -1472,6 +1531,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             auto item=bar.controls[i];
             int pos=x-item.x;
             if(pos<22||pos>=item.w-22)adjust(i,(pos<22?-1:1)*(shift?4:1));
+            else if(i==1)meterMenu();
         }else if(i==4)trackMenu();
         else if(i==5)midiMenu();
         else if(i==6)beginRecording();
@@ -1688,13 +1748,14 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         auto region=m.box();
         for(int y=first;y<std::min(first+visibleRows(),m.song.length);++y){
             int py=top+(y-first)*rh;
-            const bool majorRow=y%16==0;
-            auto shade=Colour(majorRow?0xff335153:y%4==0?0xff1e2b32:0xff162127);
+            const auto accent=m.order[m.part].meter.at(y);
+            const bool majorRow=accent==Meter::Row::bar,beatRow=accent==Meter::Row::beat;
+            auto shade=Colour(majorRow?0xff335153:beatRow?0xff1e2b32:0xff162127);
             if(y==m.cursor.y)shade=Colour(0xff3d505c);
             bool here=playingPart==m.part && y==playing;
             if(here)shade=Colour(0xff4a422f);
             rect(6,py,getWidth()-22,rh-1,shade);
-            label(6,py,left-6,rh,pad(y,3),here?amber:majorRow?mint:y%4==0?paper:muted);
+            label(6,py,left-6,rh,pad(y,3),here?amber:majorRow?mint:beatRow?paper:muted);
             if(y==m.mark)rect(6,py,4,rh-1,mint);
             if(here)rect(12,py,4,rh-1,amber);
             for(int i=startTrack*voices;i<endTrack*voices;i++){

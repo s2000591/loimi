@@ -13,6 +13,8 @@
 | **Kierto** | Kuvion oma toistopituus osan sisällä | loop | `Phrase::loop` |
 | **Varasto** | Kuviot, joista otetaan kopio | pankki | `bank` on lähin vastine, mutta siihen viitataan |
 | **Sijoitus** | Kuvion esiintymä tietyssä osassa ja tietyllä raidalla | | `Placement` |
+| **Tahtilaji** | Osan tahdin jako iskuihin. Vaikuttaa vain näyttöön | rytmi | `Part::meter`, `Meter` |
+| **Isku** | Tahdin osa, pituus riveinä | tahtiosa | `Meter::groups` |
 | **Jakso** | Suunniteltu nimetty osaväli | | Myöhempi kokeilu |
 | **Kanava** | Vain mikserin kanava. MIDI-kanavasta sanotaan aina MIDI-kanava. | | `Mixer.h` |
 

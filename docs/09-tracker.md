@@ -20,7 +20,8 @@ Ctrl+G näyttää saman järjestyksen [sovituksessa](19-sovitus.md). Voit siirt�
 2. Paina Alt+4 ja sitten B Q E Q. Näet G-4, C-5, E-5 ja C-5 riveillä 000, 004, 008 ja 012.
 3. Päätä viimeinen nuotti riville 016 näppäimellä 1. Kokeile F6 ja F8. Uusi nuotti päättää aiemman saman sarakkeen nuotin. Ilman lopetusta ääni jatkuu patternin loppuun.
 4. Muuta pituutta Rivit-kentän painikkeilla tai hiiren rullalla. Shift ja painike muuttavat neljä kerrallaan. Lyhennyksen piilottamat rivit säilyvät myös tiedostossa.
-5. Tallenna Ctrl+S:llä. Avaaminen onnistuu Ctrl+O:lla. Vie WAV pysäyttää toiston ja kirjoittaa patternin kahden sekunnin jälkisoinnilla Musiikki-kansion Loimi-alikansioon. Tiedostonimi näkyy alareunassa.
+5. Vaihda tahtilaji napsauttamalla Rivit-kentän keskeltä. Valikossa näkyvät iskujen pituudet riveinä: 3/4 on 4+4+4, 7/8 on 4+4+6 ja bulería 6+6+4+4+4. Tahdin ensimmäinen rivi ja iskut korostuvat. Nuotit eivät siirry. Jos viimeinen tahti jää vajaaksi, alareuna kertoo sopivat osan pituudet.
+6. Tallenna Ctrl+S:llä. Avaaminen onnistuu Ctrl+O:lla. Vie WAV pysäyttää toiston ja kirjoittaa patternin kahden sekunnin jälkisoinnilla Musiikki-kansion Loimi-alikansioon. Tiedostonimi näkyy alareunassa.
 
 ## Toisto ja syöttö
 

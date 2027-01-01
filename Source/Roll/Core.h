@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "../Meter.h"
 
 namespace loimi::roll {
 constexpr int beat=960;             // pulses in a quarter note
@@ -53,6 +54,7 @@ struct Document {
     virtual ~Document()=default;
     virtual const Notes& notes()const=0;
     virtual int length()const=0;    // pattern length in pulses
+    virtual Meter meter()const{return {};}
     virtual std::uint64_t nextId()=0;
     virtual void apply(const Edit&)=0;
     virtual bool canUndo()const=0;

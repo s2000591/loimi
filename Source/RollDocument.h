@@ -24,6 +24,7 @@ struct RollDocument final:roll::Document {
         return grid.startRow(grid.part,track)+std::clamp(localRow,0,grid.clipRows(grid.part,track)-1);
     }
     int length()const override{return grid.loopLength(track)*rowTicks;}
+    Meter meter()const override{return grid.order[grid.part].meter;}
     const roll::Notes& notes()const override{return visible;}
     ID nextId()override{return ++last;}
     bool canUndo()const override{return depth>0&&!grid.past.empty();}

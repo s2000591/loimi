@@ -404,8 +404,12 @@ struct Arranger final:Component,TooltipClient,private ChangeListener {
                 box(x,70,1,rows()*height+22,Colour(0xff66818a));
             }
             gr.setFont(13.f);
-            int step=16;while(double(step)*w/span<94)step*=2;
-            for(int r=origin/step*step;r<origin+span;r+=step)label(pos(r)+4,69,92,21,String(1+r/16)+"  /  "+clockText(r*seconds),muted);
+            const auto bars=g.bars(origin+span);
+            int shortest=Meter{}.bar(),stride=1;
+            for(auto& p:g.order)shortest=std::min(shortest,p.meter.bar());
+            while(double(stride)*shortest*w/span<94)stride*=2;
+            for(int b=0;b<int(bars.size());b+=stride)
+                if(bars[b]>=origin&&bars[b]<origin+span)label(pos(bars[b])+4,69,92,21,String(1+b)+"  /  "+clockText(bars[b]*seconds),muted);
             auto moving=dragPart>=0?g.members({dragPart,dragTrack}):std::vector<Key>{};
             for(int i=first;i<std::min(first+rows(),g.count());++i){
                 int y=top+(i-first)*height;
@@ -470,7 +474,7 @@ struct Arranger final:Component,TooltipClient,private ChangeListener {
             label(17+i*100,getHeight()-87,86,31,utf(actions[i]),paper);
         }
         int len=g.offset(lastPart())+g.order[lastPart()].length-g.offset(firstPart());
-        String summary=num(firstPart())+"-"+num(lastPart())+"   "+String(len/16.,1)+" tahtia   "+clockText(len*seconds)+" / "+clockText(extent()*seconds);
+        String summary=num(firstPart())+"-"+num(lastPart())+"   "+String(g.barCount(firstPart(),lastPart()),1)+" tahtia   "+clockText(len*seconds)+" / "+clockText(extent()*seconds);
         label(14,getHeight()-44,264,22,summary,mint);
         label(280,getHeight()-44,getWidth()-292,22,hint,paper);
         label(14,getHeight()-23,getWidth()-28,21,utf("Shift + osanumero   Valitse osaväli     Ctrl+D   Kopioi     Ctrl+Z   Kumoa     Ctrl+rulla   Zoom     Oikea painike   Valikko"),muted);

@@ -621,15 +621,22 @@ private:
     // Vertical lines, thinned out when they would be closer than 7 px.
     template<class F> void lines(F draw)const{
         const double pulse=beatWidth/beat;
-        const int step=grid>1&&grid*pulse>=7?grid:beat*pulse>=7?beat:4*beat;
+        const auto meter=doc.meter();
+        const int bar=meter.bar()*trackerRow;
+        const int step=grid>1&&grid*pulse>=7?grid:beat*pulse>=7?beat:bar;
         const int until=std::min(doc.length(),int(timeAt(roll.getRight()))+1);
-        auto pass=[&](int s,int skip,Colour c){
-            for(int t=std::max(0,floorTo(int(timeAt(roll.getX())),s));t<=until;t+=s)
-                if(!skip||t%skip!=0)draw(t,c);
-        };
-        if(step<beat)pass(step,beat,colour::line);
-        if(step<=beat)pass(beat,4*beat,colour::beatLine);
-        pass(4*beat,0,colour::barLine);
+        const int from=int(timeAt(roll.getX()));
+        if(step<beat)for(int t=std::max(0,floorTo(from,step));t<=until;t+=step)
+            if(t%trackerRow||meter.at(t/trackerRow)==Meter::Row::plain)draw(t,colour::line);
+        for(int start=std::max(0,floorTo(from,bar));start<=until;start+=bar){
+            draw(start,colour::barLine);
+            if(step>beat)continue;
+            int t=start;
+            for(int n:meter.beats()){
+                if(t!=start&&t<=until)draw(t,colour::beatLine);
+                t+=n*trackerRow;
+            }
+        }
     }
     void paintRows(Graphics& g)const{
         for(int p=pitchAt(roll.getBottom());p<=pitchAt(roll.getY());++p){
@@ -698,16 +705,22 @@ private:
     void paintRuler(Graphics& g)const{
         g.setColour(colour::panel);g.fillRect(ruler);
         g.setFont(FontOptions(15.f,Font::bold));
-        const bool beats=beatWidth>=56;
-        for(int t=0;t<doc.length();t+=beats?beat:4*beat){
+        const auto meter=doc.meter();
+        const bool beats=beatWidth*meter.shortest()*trackerRow/beat>=56;
+        auto mark=[&](int t,bool first,const String& text){
             const float x=float(xOf(t));
-            if(x>ruler.getRight()||x<ruler.getX()-60)continue;
-            const bool first=t%(4*beat)==0;
+            if(x>ruler.getRight()||x<ruler.getX()-60)return;
             g.setColour(first?colour::barLine:colour::beatLine);
             g.fillRect(x,float(ruler.getY()+(first?0:14)),1.f,float(ruler.getHeight()));
             g.setColour(first?colour::paper:colour::muted);
-            g.drawText(String(t/(4*beat)+1)+(first?String():"."+String(t/beat%4+1)),
-                juce::Rectangle<float>(x+6,float(ruler.getY()),54,float(ruler.getHeight())),Justification::centredLeft,false);
+            g.drawText(text,juce::Rectangle<float>(x+6,float(ruler.getY()),54,float(ruler.getHeight())),Justification::centredLeft,false);
+        };
+        for(int t=0,bar=1;t<doc.length();++bar){
+            int count=1;
+            for(int n:meter.beats()){
+                if(t<doc.length()&&(beats||count==1))mark(t,count==1,String(bar)+(count==1?String():"."+String(count)));
+                t+=n*trackerRow;++count;
+            }
         }
         const int start=getStart?getStart():-1;
         if(start>=0&&start*trackerRow<doc.length()){

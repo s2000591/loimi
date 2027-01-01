@@ -39,6 +39,7 @@ struct CommandPalette {
             if(!view.arranger){
                 add("Osalista","Ctrl+L","soittojärjestys tracker order",'L',ctrl);
                 add("Lisää aiempi osa linkitettynä","Ctrl+Enter","toista järjestys",KeyPress::returnKey,ctrl);
+                search.add("Tahtilaji","","osa meter iskut korostus 3/4 6/8 7/8 12/8 bulería",[&view]{view.meterMenu();});
                 add("Nimeä ja väritä osa","Ctrl+P","nimi väri",'P',ctrl);
                 add("Nimeä ja väritä raita","Ctrl+Shift+P","nimi väri rummut",'P',ctrl|shift);
                 search.add("Raidan mykistys","Ctrl+F10","mute vaimenna",[&view]{view.toggleMute(view.active());});
