@@ -7,6 +7,10 @@ Uusin versio on ylimpänä. Vanhemmista versioista on koottu tärkeimmät muutok
 - Osalla on tahtilaji. Napsauta trackerin Rivit-kentän keskeltä, valitse osavalikosta Tahtilaji tai hae Ctrl+K:lla. Valmiina ovat 4/4, 2/4, 3/4, 5/4, 6/8, 7/8, 9/8, 12/8 ja bulería. Oma jako kirjoitetaan riveinä, esimerkiksi 4+4+6. Valinnan voi asettaa kerralla kaikkiin osiin ja kumota Ctrl+Z:lla.
 - Trackerin korostukset, pianorullan viivat ja asteikko sekä sovituksen tahtinumerot seuraavat osan tahtilajia. Nuotit ja osan pituus eivät muutu.
 - Sovituksessa jokainen osa alkaa uudesta tahdista. Numerot muuttuvat 4/4-kappaleissa vain, jos jonkin osan pituus ei ole 16:lla jaollinen.
+- PgUp ja PgDn siirtyvät trackerissa yhden tahdin. Alt+D valitsee iskun ja jokainen uusi painallus seuraavan. 4/4:ssä ne ovat yhä 16 ja 4 riviä.
+- Shift ja Rivit-kentän − tai + muuttavat osan pituuden seuraavaan täyteen tahtiin. Aiemmin askel oli neljä riviä.
+- Alarivillä näkyvät kursorin tahti ja isku, esimerkiksi 2.3. Saman rivin vihje vaihtuu sen mukaan, onko kursori nuotissa, VOL-kentässä vai onko blokki valittuna.
+- Tallentamattoman projektin nimi on Uusi kappale, ja tallennus ehdottaa nimeä Kappale.
 - **Yhteensopivuus:** projekti tallentuu L9-muodossa vain, jos jossakin osassa on muu kuin 4/4. Vanhempi Loimi ei avaa L9-tiedostoa. Kaikki vanhat projektit avautuvat.
 - Sovituksen MIDI-kuvion ja raidan nimen pikavalikossa on nyt **Avaa pianorullassa** (F3).
 

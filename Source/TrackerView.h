@@ -817,7 +817,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         release();
         File dest=project;
         if(saveAs||dest==File{}){
-            FileChooser chooser("Tallenna Loimi",folder.getNonexistentChildFile("Pattern",".loimi",false),"*.loimi");
+            FileChooser chooser("Tallenna Loimi",folder.getNonexistentChildFile("Kappale",".loimi",false),"*.loimi");
             if(!chooser.browseForFileToSave(true))return;
             dest=chooser.getResult().withFileExtension("loimi");
             if(dest!=chooser.getResult()&&dest.existsAsFile()&&!AlertWindow::showOkCancelBox(MessageBoxIconType::WarningIcon,"Loimi","Korvataanko "+dest.getFileName()+"?"))return;
@@ -860,7 +860,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
             for(auto& n:cell.extra)if(n.instrument>=0)n.instrument=-2;
         }
         arranger.reset();wave.reset();automation.reset();piano.reset();document.reset();mixer.reset();pendingMix.clear();windows={};session=std::move(next);project=restored?File{}:dest;
-        playback.input=-1;refreshRack();blockStart.reset();dirty=restored;first=0;info(restored?tr("Palautettu kopio. Tallenna nimellä (Ctrl+S)."):fresh?"Uusi patterni":dest.getFileName());
+        playback.input=-1;refreshRack();blockStart.reset();dirty=restored;first=0;info(restored?tr("Palautettu kopio. Tallenna nimellä (Ctrl+S)."):fresh?"Uusi kappale":dest.getFileName());
         routeKeyboard(inputTrack());grabKeyboardFocus();
         for(int i=0;i<grid().count();++i)for(auto* w:session->audio(i)){
             auto file=w->getOriginalFile();
@@ -935,7 +935,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
     void adjust(int which,int delta){
         auto& g=grid();g.volumeDigit=-1;
         if(which==0){g.remember();g.song.bpm=std::clamp(g.song.bpm+delta,30,300);changed();}
-        if(which==1){g.length(g.song.length+delta);changed();}
+        if(which==1&&delta){g.length(g.song.length+delta);changed();}
         if(which==2)g.octave=std::clamp(g.octave+delta,0,7);
         if(which==3)g.step=std::clamp(g.step+delta,0,9);
         if(which>=2)dirty=true;
@@ -1326,7 +1326,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         }else if(code==KeyPress::homeKey||code==KeyPress::endKey){
             g.move(ctrl?(code==KeyPress::homeKey?0:g.lastColumn()):x,code==KeyPress::homeKey?0:g.song.length-1,shift);
         }else if(code==KeyPress::pageUpKey||code==KeyPress::pageDownKey){
-            g.move(x,y+(code==KeyPress::pageUpKey?-16:16),shift);
+            g.move(x,y+(code==KeyPress::pageUpKey?-1:1)*g.order[g.part].meter.bar(),shift);
         }else if(code>=KeyPress::F9Key&&code<=KeyPress::F12Key){
             g.move(x,(code-KeyPress::F9Key)*g.song.length/4,shift);
         }else if(code==KeyPress::insertKey||code==KeyPress::deleteKey){
@@ -1530,7 +1530,10 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         if(i<4){
             auto item=bar.controls[i];
             int pos=x-item.x;
-            if(pos<22||pos>=item.w-22)adjust(i,(pos<22?-1:1)*(shift?4:1));
+            const int direction=pos<22?-1:1;
+            const auto& m=grid();
+            if(pos<22||pos>=item.w-22)adjust(i,i==1&&shift
+                ?m.order[m.part].meter.stepLength(m.song.length,direction,capacity)-m.song.length:direction*(shift?4:1));
             else if(i==1)meterMenu();
         }else if(i==4)trackMenu();
         else if(i==5)midiMenu();
@@ -1788,18 +1791,21 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
         int base=getHeight()-Bar::footer;
         rect(0,base,getWidth(),Bar::footer,Colour(0xff213037));
         g.setFont(15.f);
-        auto title=project==File{}?String("Uusi patterni"):project.getFileName();
+        auto title=project==File{}?String("Uusi kappale"):project.getFileName();
         int tw=std::min(250,getWidth()/5);
         label(12,base,tw-16,32,(dirty?"*  ":"")+title,paper,Justification::centredLeft);
         auto& current=m.song.data[m.cursor.x][m.cursor.y%m.loopLength(active())];
-        String routeText=pad(active()+1)+" / "+pad(m.cursor.y,3);
+        const auto place=m.order[m.part].meter.place(m.cursor.y);
+        String routeText=pad(active()+1)+" / "+pad(m.cursor.y,3)+"   "+String(place.bar+1)+"."+String(place.beat+1);
         if(current.note>=0){
             bool mixed=std::any_of(current.extra.begin(),current.extra.end(),[&](auto& n){return n.instrument!=current.instrument;});
             routeText+=tr("  →  ")+(mixed?tr("Useita soittimia"):instrumentName(current.instrument==-1?active():current.instrument));
         }
         int routeWidth=std::min(430,getWidth()/3);
         label(tw,base,routeWidth,32,routeText,current.instrument>=0?amber:mint,Justification::centredLeft);
-        String detail=tr("Ctrl+L  Osalista      Ctrl+G  Sovitus      Ctrl+M  Mikseri      F1  Ohje");
+        String detail=tr(m.anchor?"Ctrl+C / X  Kopioi / leikkaa      Alt+Q / A  Transponoi      Delete  Tyhjennä      Esc  Poista valinta"
+            :m.volume?"00–64  Kaksi numeroa      Piste  Palauta 48      ←  Nuotti      F1  Ohje"
+            :"Z–M, Q–P  Nuotit      1  Katkaisu      Piste  Tyhjennä      →  VOL      Ctrl+K  Komennot      F1  Ohje");
         if(showUntil>0)detail=message;
         else if(current.note>=0&&(current.gate||current.delay||!current.extra.empty()))
             detail=tr("Viive +")+String(current.delay)+"   /   Kesto "+(current.gate?String(current.gate):String("auto"))
@@ -1839,7 +1845,7 @@ struct View final:Component,FileDragAndDropTarget,private Timer {
                 ".   Tyhjennä kenttä      1   Katkaisu      < tai §   Note off      / (Shift+7) ja *   Okt      Alt+0–9   Askel",
                 "Insert / Delete   Solut alas / ylös      Shift+Insert   Alas kaikissa sarakkeissa",
                 "BLOKKI    Shift+nuolet tai hiiriveto   Valitse      Alt+B / Alt+E   Merkitse alku / loppu",
-                "Alt+L   Sarake / koko patterni      Alt+D   Tahdin osa      Alt+U tai Esc   Poista valinta",
+                "Alt+L   Sarake / koko patterni      Alt+D   Isku      Alt+U tai Esc   Poista valinta",
                 "Alt+Q / Alt+A   Nosta / laske puolisävel      Shift mukana   Oktaavi      Toimii toistossa",
                 "Backspace   Tyhjennä ylempi kenttä ja siirry siihen      Delete blokissa   Tyhjennä blokki",
                 "Ctrl+C / X / V   Kopioi / leikkaa / liitä      Ctrl+Shift+V   Täytä vain tyhjät",

@@ -577,9 +577,10 @@ struct Grid : State {
         else{startBlock({cursor.x,0});cursor.y=song.length-1;}
     }
     void chunk(){
-        int start=cursor.y/4*4;
-        if(anchor)start=box().top;
-        int end=anchor?box().bottom+4:start+3;
+        // One beat, then one beat more with every repeat.
+        const auto& meter=order[part].meter;
+        const auto beat=meter.place(anchor?box().bottom+1:cursor.y);
+        const int start=anchor?box().top:beat.start,end=beat.start+beat.length-1;
         startBlock({cursor.x,start});cursor.y=std::min(end,song.length-1);
     }
     void remember(){

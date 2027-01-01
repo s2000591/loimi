@@ -29,4 +29,4 @@ Clauden lisäykset, joita [raitamuistio](26-raidat-ja-osat.md) tarvitsee:
 
 Clauden tarkennus: vanhoja dokumentteja ja koodin nimiä ei muuteta erikseen. Korjaa vanha termi, kun muokkaat kyseistä kohtaa muutenkin. Koodin `Pattern` on muokattavan osan työkopio, ei kuvio.
 
-Käyttöliittymässä sana patterni näkyy vielä toistovalikossa, toiston tilarivillä, uuden projektin nimessä ja näppäinohjeessa (`TrackerView.h`). Uuden projektin "Uusi patterni" voisi olla "Uusi kappale".
+Käyttöliittymässä sana patterni näkyy vielä toistovalikossa, toiston tilarivillä ja näppäinohjeessa (`TrackerView.h`).

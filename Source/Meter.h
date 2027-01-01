@@ -27,6 +27,21 @@ struct Meter {
         }
         return Row::plain;
     }
+    struct Place {int bar,beat,start,length;}; // bar and beat from zero, start is a row
+    Place place(int row)const{
+        Place p{row/bar(),0,row/bar()*bar(),0};
+        for(int n:beats()){
+            p.length=n;
+            if(row<p.start+n)break;
+            p.start+=n;++p.beat;
+        }
+        return p;
+    }
+    // Nearest whole number of bars above or below. Returns the old length at either limit.
+    int stepLength(int rows,int direction,int limit)const{
+        const int next=direction>0?(rows/bar()+1)*bar():(rows-1)/bar()*bar();
+        return next<1||next>limit?rows:next;
+    }
     // 4/4 has one representation, so old projects keep their old file version.
     static std::optional<Meter> make(std::vector<int> rows){
         if(rows.empty()||rows==common())return Meter{};

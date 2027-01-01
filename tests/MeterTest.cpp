@@ -18,6 +18,23 @@ int main(){
     REQUIRE(Meter::parse("4+4+4+4")==Meter{}&&Meter::parse(" 4 + 4 + 6 ")->bar()==14);
     for(const char* bad:{"","+","4+","4++4","4 4","0+4","-4","3/4","abc","129","64+65","99999999999999"})REQUIRE(!Meter::parse(bad));
 
+    for(int y=0;y<128;++y){
+        auto p=Meter{}.place(y);REQUIRE(p.bar==y/16&&p.beat==y%16/4&&p.start==y/4*4&&p.length==4);
+        auto b=buleria.place(y);
+        REQUIRE(b.start<=y&&y<b.start+b.length&&b.bar==y/24&&buleria.at(b.start)!=Row::plain);
+    }
+    REQUIRE(buleria.place(31).bar==1&&buleria.place(31).beat==1);
+    REQUIRE(buleria.stepLength(64,1,128)==72&&buleria.stepLength(64,-1,128)==48&&buleria.stepLength(72,-1,128)==48);
+    REQUIRE(buleria.stepLength(120,1,128)==120&&buleria.stepLength(24,-1,128)==24&&Meter{}.stepLength(64,1,128)==80);
+    {
+        Grid c;c.setMeter(0,0,buleria);c.move(0,8);
+        c.chunk();REQUIRE(c.box().top==6&&c.box().bottom==11);
+        c.chunk();REQUIRE(c.box().top==6&&c.box().bottom==15);
+        Grid d;d.move(0,5);d.chunk();REQUIRE(d.box().top==4&&d.box().bottom==7);
+        d.chunk();REQUIRE(d.box().top==4&&d.box().bottom==11);
+        d.move(0,63);d.clearBlock();d.chunk();d.chunk();REQUIRE(d.box().bottom==63);
+    }
+
     Grid g;g.move(0,0);g.put({60});g.commit();
     auto notes=g.timelines();
     REQUIRE(storeGrid(g).starts_with("L6 "));
